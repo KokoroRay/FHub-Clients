@@ -1,6 +1,38 @@
+import { normalizeMediaUrl } from './mediaUtils';
+
 /**
  * Shared formatting utilities for FHub Mobile
  */
+
+export function extractImagesFromContent(raw?: string | null): string[] {
+  if (!raw) return [];
+  const urls: string[] = [];
+  const add = (u: string) => {
+    const clean = normalizeMediaUrl(u.trim());
+    if (clean && !urls.includes(clean)) urls.push(clean);
+  };
+
+  // HTML <img src="...">
+  const imgTagRe = /<img[^>]+src=["']([^"']+)["'][^>]*>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = imgTagRe.exec(raw)) !== null) {
+    if (m[1]) add(m[1]);
+  }
+
+  // Markdown ![alt](url)
+  const mdImgRe = /!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+  while ((m = mdImgRe.exec(raw)) !== null) {
+    if (m[1]) add(m[1]);
+  }
+
+  // Markdown [file.png](url)
+  const mdFileImgRe = /\[[^\]]+\.(?:png|jpe?g|webp|gif)\]\(([^)\s]+)\)/gi;
+  while ((m = mdFileImgRe.exec(raw)) !== null) {
+    if (m[1]) add(m[1]);
+  }
+
+  return urls;
+}
 
 export function formatRelativeTime(dateInput?: string | Date | null): string {
   if (!dateInput) return '';

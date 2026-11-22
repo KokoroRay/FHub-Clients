@@ -307,6 +307,60 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               style={styles.createOption}
               onPress={() => {
                 setCreateModalVisible(false);
+                navigation.navigate('CreateArticle');
+              }}
+            >
+              <View style={[styles.createIcon, { backgroundColor: colors.moduleArticlesBg }]}>
+                <Feather name="file-text" size={18} color={colors.moduleArticles} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.modalItemTitle, { color: colors.text }]}>Viết bài viết mới</Text>
+                <Text style={[styles.modalItemSub, { color: colors.textMuted }]}>
+                  Chia sẻ kinh nghiệm học tập, OJT, đồ án
+                </Text>
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.createOption}
+              onPress={() => {
+                setCreateModalVisible(false);
+                navigation.navigate('CreateWorkflow');
+              }}
+            >
+              <View style={[styles.createIcon, { backgroundColor: colors.moduleWorkflowsBg }]}>
+                <Feather name="git-branch" size={18} color={colors.moduleWorkflows} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.modalItemTitle, { color: colors.text }]}>Chia sẻ Workflow</Text>
+                <Text style={[styles.modalItemSub, { color: colors.textMuted }]}>
+                  Hướng dẫn từng bước làm bài lab & dự án
+                </Text>
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.createOption}
+              onPress={() => {
+                setCreateModalVisible(false);
+                navigation.navigate('AddMaterial');
+              }}
+            >
+              <View style={[styles.createIcon, { backgroundColor: colors.moduleMaterialsBg }]}>
+                <Feather name="upload" size={18} color={colors.moduleMaterials} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.modalItemTitle, { color: colors.text }]}>Đăng tài liệu học tập</Text>
+                <Text style={[styles.modalItemSub, { color: colors.textMuted }]}>
+                  Tải tệp PDF/DOCX hoặc gắn liên kết Drive/GitHub
+                </Text>
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.createOption}
+              onPress={() => {
+                setCreateModalVisible(false);
                 navigation.navigate('CreateReview');
               }}
             >

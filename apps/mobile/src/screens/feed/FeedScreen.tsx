@@ -8,7 +8,6 @@ import {
   RefreshControl,
   Image,
   Share,
-  Alert,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -22,12 +21,19 @@ import { CardSkeletonList } from '../../components/common/SkeletonLoader';
 import { ErrorState } from '../../components/common/ErrorState';
 import { EmptyState } from '../../components/common/EmptyState';
 import { useTheme } from '../../context/ThemeContext';
+import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../hooks/useAuth';
 import { articleApi, questionApi, workflowApi } from '../../services/api/contentApi';
-import { bookmarkApi, voteApi } from '../../services/api/studentApi';
+import {
+  bookmarkApi,
+  profileApi,
+  studentReputationApi,
+  voteApi,
+} from '../../services/api/studentApi';
 import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
 import {
   extractApiError,
+  extractImagesFromContent,
   formatRelativeTime,
   getInitials,
   stripHtmlAndMarkdown,
@@ -57,11 +63,25 @@ export const FeedScreen: React.FC = () => {
   const navigation = useNavigation<NavProp>();
   const queryClient = useQueryClient();
   const { colors } = useTheme();
+  const toast = useToast();
   const { currentUser } = useAuth();
 
   const [sourceTab, setSourceTab] = useState<SourceTab>('ALL');
   const [sortMode, setSortMode] = useState<SortMode>('newest');
   const [votedMap, setVotedMap] = useState<Record<string, 1 | -1 | null>>({});
+
+  // Live profile & reputation data so user banner is 100% accurate
+  const profileQuery = useQuery({
+    queryKey: ['my-profile', currentUser?.userId],
+    queryFn: () => profileApi.getProfile(currentUser!.userId),
+    enabled: Boolean(currentUser?.userId),
+  });
+
+  const repQuery = useQuery({
+    queryKey: ['my-reputation', currentUser?.userId],
+    queryFn: () => studentReputationApi.getAccount(currentUser!.userId),
+    enabled: Boolean(currentUser?.userId),
+  });
 
   const questionsQuery = useQuery({
     queryKey: ['feed-questions'],
@@ -82,6 +102,21 @@ export const FeedScreen: React.FC = () => {
     queryKey: ['bookmarks'],
     queryFn: () => bookmarkApi.getBookmarks(),
   });
+
+  const liveProfile = profileQuery.data;
+  const displayName =
+    liveProfile?.displayName || liveProfile?.fullName || currentUser?.fullName || 'Sinh viên FHub';
+  const avatarUrl = liveProfile?.avatarUrl || currentUser?.avatarUrl;
+  const studentCode = liveProfile?.studentCode || currentUser?.studentId;
+  const campus = liveProfile?.campusCode || currentUser?.campus;
+  const major = liveProfile?.majorCode || currentUser?.majorCode;
+  const karma =
+    repQuery.data?.karma_points ??
+    repQuery.data?.karma ??
+    repQuery.data?.totalKarma ??
+    liveProfile?.karma ??
+    currentUser?.karma ??
+    0;
 
   const bookmarkedLookup = useMemo(() => {
     const map = new Map<string, string>();
@@ -106,7 +141,7 @@ export const FeedScreen: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['feed-questions'] });
     },
     onError: (err) => {
-      Alert.alert('Không thể bình chọn', extractApiError(err));
+      toast.error('Không thể bình chọn', extractApiError(err));
     },
   });
 
@@ -115,15 +150,17 @@ export const FeedScreen: React.FC = () => {
       const existingId = bookmarkedLookup.get(`${vars.type}_${vars.id}`);
       if (existingId) {
         await bookmarkApi.removeBookmark(existingId);
-      } else {
-        await bookmarkApi.addBookmark(vars.type, vars.id);
+        return false;
       }
+      await bookmarkApi.addBookmark(vars.type, vars.id);
+      return true;
     },
-    onSuccess: () => {
+    onSuccess: (added) => {
       queryClient.invalidateQueries({ queryKey: ['bookmarks'] });
+      toast.success(added ? 'Đã lưu vào đánh dấu' : 'Đã bỏ lưu');
     },
     onError: (err) => {
-      Alert.alert('Không thể lưu mục này', extractApiError(err));
+      toast.error('Không thể lưu mục này', extractApiError(err));
     },
   });
 
@@ -132,6 +169,7 @@ export const FeedScreen: React.FC = () => {
 
     if (sourceTab === 'ALL' || sourceTab === 'QUESTION') {
       (questionsQuery.data?.items || []).forEach((q) => {
+        const embeddedImgs = extractImagesFromContent(q.body);
         list.push({
           key: `QUESTION_${q.questionId}`,
           type: 'QUESTION',
@@ -140,6 +178,7 @@ export const FeedScreen: React.FC = () => {
           excerpt: stripHtmlAndMarkdown(q.body),
           authorName: q.isAnonymous ? 'Ẩn danh' : q.authorDisplayName || `Thành viên #${q.authorUserId || ''}`,
           createdAt: q.createdAt,
+          coverImageUrl: embeddedImgs[0],
           upvotes: (q.upvoteCount || 0) - (q.downvoteCount || 0),
           commentsCount: q.answerCount || 0,
           viewsCount: q.viewCount || 0,
@@ -150,6 +189,7 @@ export const FeedScreen: React.FC = () => {
 
     if (sourceTab === 'ALL' || sourceTab === 'ARTICLE') {
       (articlesQuery.data?.items || []).forEach((a) => {
+        const fallbackImg = extractImagesFromContent(a.content)[0];
         list.push({
           key: `ARTICLE_${a.articleId}`,
           type: 'ARTICLE',
@@ -158,7 +198,7 @@ export const FeedScreen: React.FC = () => {
           excerpt: stripHtmlAndMarkdown(a.summary || a.content || ''),
           authorName: a.authorDisplayName || `Tác giả #${a.authorUserId || ''}`,
           createdAt: a.publishedAt || a.createdAt,
-          coverImageUrl: a.coverImageUrl,
+          coverImageUrl: a.coverImageUrl || fallbackImg,
           upvotes: a.upvoteCount || 0,
           commentsCount: 0,
           viewsCount: a.viewCount || 0,
@@ -205,6 +245,8 @@ export const FeedScreen: React.FC = () => {
     questionsQuery.isRefetching || articlesQuery.isRefetching || workflowsQuery.isRefetching;
 
   const onRefresh = () => {
+    profileQuery.refetch();
+    repQuery.refetch();
     questionsQuery.refetch();
     articlesQuery.refetch();
     workflowsQuery.refetch();
@@ -224,7 +266,8 @@ export const FeedScreen: React.FC = () => {
       icon: 'help-circle' as const,
       color: colors.moduleDiscussions,
       bg: colors.moduleDiscussionsBg,
-      onPress: () => navigation.navigate('Main', { screen: 'DiscussionsTab' }),
+      onPress: () =>
+        navigation.navigate('Main', { screen: 'ResourcesTab', params: { initialTab: 'questions' } }),
     },
     {
       label: 'Bài viết',
@@ -263,7 +306,7 @@ export const FeedScreen: React.FC = () => {
       icon: 'message-circle' as const,
       color: colors.primary,
       bg: colors.primaryLight,
-      onPress: () => navigation.navigate('DirectMessages'),
+      onPress: () => navigation.navigate('Main', { screen: 'MessagesTab' }),
     },
     {
       label: 'Hỗ trợ',
@@ -286,12 +329,13 @@ export const FeedScreen: React.FC = () => {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* Clean uncluttered top bar (Messages is now on the center Bottom Tab) */}
       <HeaderBar
         showLogo
         showCampusSelector
         showSearch
         showQuickCreate
-        showMessages
+        showMessages={false}
         showNotifications
       />
 
@@ -307,28 +351,36 @@ export const FeedScreen: React.FC = () => {
           />
         }
       >
-        {/* Welcome Banner synced with Web FE */}
-        <Card style={styles.welcomeCard}>
+        {/* Real Profile Summary Card -> Tap opens UserWall */}
+        <Card
+          style={styles.welcomeCard}
+          onPress={() => navigation.navigate('UserWall', { userId: currentUser?.userId })}
+        >
           <View style={styles.welcomeRow}>
-            <View style={[styles.avatarCircle, { backgroundColor: colors.primary }]}>
-              <Text style={styles.avatarText}>{getInitials(currentUser?.fullName)}</Text>
-            </View>
+            {avatarUrl ? (
+              <Image source={{ uri: avatarUrl }} style={styles.avatarImg} />
+            ) : (
+              <View style={[styles.avatarCircle, { backgroundColor: colors.primary }]}>
+                <Text style={styles.avatarText}>{getInitials(displayName)}</Text>
+              </View>
+            )}
             <View style={{ flex: 1 }}>
               <Text style={[styles.welcomeName, { color: colors.text }]} numberOfLines={1}>
-                Xin chào, {currentUser?.fullName || 'Sinh viên FHub'}
+                {displayName}
               </Text>
-              <Text style={[styles.welcomeMeta, { color: colors.textSecondary }]}>
-                {[currentUser?.studentId, currentUser?.campus, `${currentUser?.karma ?? 0} Karma`]
-                  .filter(Boolean)
-                  .join(' • ')}
+              <Text style={[styles.welcomeMeta, { color: colors.textSecondary }]} numberOfLines={1}>
+                {[studentCode, campus, major].filter(Boolean).join(' • ') || currentUser?.email}
               </Text>
+              <View style={styles.karmaRow}>
+                <Badge label={`${karma} Karma`} variant="primary" />
+              </View>
             </View>
             <TouchableOpacity
               onPress={() => navigation.navigate('AskQuestion')}
               style={[styles.askMiniBtn, { backgroundColor: colors.primary }]}
             >
               <Feather name="edit-3" size={14} color="#FFFFFF" />
-              <Text style={styles.askMiniText}>Đặt câu hỏi</Text>
+              <Text style={styles.askMiniText}>Hỏi nhanh</Text>
             </TouchableOpacity>
           </View>
         </Card>
@@ -582,16 +634,18 @@ const styles = StyleSheet.create({
   scrollContent: { padding: Spacing.lg, paddingBottom: 32 },
   welcomeCard: { marginBottom: Spacing.lg },
   welcomeRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  avatarImg: { width: 46, height: 46, borderRadius: 23 },
   avatarCircle: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: { color: '#FFFFFF', fontWeight: '800', fontSize: FontSize.body },
-  welcomeName: { fontSize: FontSize.bodyLg, fontWeight: '700' },
+  welcomeName: { fontSize: FontSize.bodyLg, fontWeight: '800' },
   welcomeMeta: { fontSize: FontSize.caption, marginTop: 2 },
+  karmaRow: { marginTop: 5 },
   askMiniBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -660,7 +714,7 @@ const styles = StyleSheet.create({
   dateText: { marginLeft: 'auto', fontSize: FontSize.caption },
   coverImage: {
     width: '100%',
-    height: 150,
+    height: 165,
     borderRadius: 10,
     marginBottom: 10,
   },

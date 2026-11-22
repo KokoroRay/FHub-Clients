@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  ActivityIndicator,
 } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -43,26 +44,33 @@ export const SearchScreen: React.FC = () => {
   const { colors } = useTheme();
 
   const [queryText, setQueryText] = useState(route.params?.initialQuery || '');
-  const [submittedQuery, setSubmittedQuery] = useState(route.params?.initialQuery || '');
+  const [debouncedQuery, setDebouncedQuery] = useState(route.params?.initialQuery || '');
   const [entityTab, setEntityTab] = useState<'ALL' | SemanticEntityType>('ALL');
 
+  // Auto-suggest live as the user types (300ms debounce, matching Web FE GlobalSearchDropdown)
+  useEffect(() => {
+    const trimmed = queryText.trim();
+    if (trimmed.length < 2) {
+      setDebouncedQuery('');
+      return;
+    }
+    const t = setTimeout(() => {
+      setDebouncedQuery(trimmed);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [queryText]);
+
   const searchQuery = useQuery({
-    queryKey: ['ai-search', submittedQuery, entityTab],
+    queryKey: ['ai-search', debouncedQuery, entityTab],
     queryFn: () =>
       searchApi.search({
-        query: submittedQuery,
+        query: debouncedQuery,
         entity_types: entityTab === 'ALL' ? undefined : [entityTab],
         limit: 20,
-        score_threshold: 0.18,
+        score_threshold: 0.16,
       }),
-    enabled: submittedQuery.trim().length >= 2,
+    enabled: debouncedQuery.length >= 2,
   });
-
-  const handleSubmit = () => {
-    if (queryText.trim().length >= 2) {
-      setSubmittedQuery(queryText.trim());
-    }
-  };
 
   const handleOpenResult = (item: SemanticSearchResultItem) => {
     const type = String(item.entity_type).toUpperCase();
@@ -77,6 +85,8 @@ export const SearchScreen: React.FC = () => {
       navigation.navigate('ArticleDetail', { articleId: item.entity_id });
     } else if (type === 'STUDY_MATERIAL') {
       navigation.navigate('StudyMaterialDetail', { materialId: item.entity_id });
+    } else if (type === 'USER') {
+      navigation.navigate('UserWall', { userId: item.entity_id });
     }
   };
 
@@ -84,26 +94,27 @@ export const SearchScreen: React.FC = () => {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <HeaderBar title="Tìm kiếm thông minh" showBack showSearch={false} showNotifications={false} />
+      <HeaderBar title="Tìm kiếm" showBack showSearch={false} showNotifications={false} />
 
       <View style={[styles.searchBoxWrap, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
         <View style={[styles.searchInputRow, { backgroundColor: colors.surfaceSubtle, borderColor: colors.border }]}>
-          <Feather name="search" size={17} color={colors.textMuted} />
+          <Feather name="search" size={17} color={colors.primary} />
           <TextInput
             style={[styles.searchInput, { color: colors.text }]}
-            placeholder="Tìm câu hỏi, môn học (PRN231), bài viết, tài liệu..."
+            placeholder="Gõ để tự động đề xuất môn học, Q&A, bài viết..."
             placeholderTextColor={colors.textMuted}
             value={queryText}
             onChangeText={setQueryText}
-            onSubmitEditing={handleSubmit}
             returnKeyType="search"
             autoFocus
           />
-          {queryText.length > 0 && (
-            <TouchableOpacity onPress={() => { setQueryText(''); setSubmittedQuery(''); }}>
+          {searchQuery.isFetching ? (
+            <ActivityIndicator size="small" color={colors.primary} />
+          ) : queryText.length > 0 ? (
+            <TouchableOpacity onPress={() => { setQueryText(''); setDebouncedQuery(''); }}>
               <Feather name="x-circle" size={17} color={colors.textMuted} />
             </TouchableOpacity>
-          )}
+          ) : null}
         </View>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
@@ -130,12 +141,12 @@ export const SearchScreen: React.FC = () => {
         </ScrollView>
       </View>
 
-      {submittedQuery.trim().length < 2 ? (
+      {debouncedQuery.length < 2 ? (
         <View style={styles.hintWrap}>
           <EmptyState
             icon="search"
-            title="Tìm kiếm ngữ nghĩa AI FHub"
-            description="Nhập ít nhất 2 ký tự (ví dụ: PRN231, Clean Architecture, SWP391...) rồi nhấn Tìm."
+            title="Tìm kiếm thông minh FHub"
+            description="Chỉ cần gõ từ 2 ký tự trở lên (ví dụ: PRN231, SWP391, Clean Architecture...), hệ thống sẽ tự động gợi ý kết quả tức thì."
           />
         </View>
       ) : searchQuery.isLoading ? (
@@ -154,11 +165,12 @@ export const SearchScreen: React.FC = () => {
           data={results}
           keyExtractor={(item, idx) => `${item.entity_type}_${item.entity_id}_${idx}`}
           contentContainerStyle={styles.listPad}
+          keyboardShouldPersistTaps="handled"
           ListEmptyComponent={
             <EmptyState
               icon="inbox"
               title="Không tìm thấy kết quả"
-              description={`Không có nội dung phù hợp với "${submittedQuery}".`}
+              description={`Không có gợi ý phù hợp cho "${debouncedQuery}".`}
             />
           }
           renderItem={({ item }) => {
@@ -183,6 +195,8 @@ export const SearchScreen: React.FC = () => {
                         ? 'purple'
                         : type === 'ARTICLE'
                         ? 'success'
+                        : type === 'USER'
+                        ? 'info'
                         : 'warning'
                     }
                   />

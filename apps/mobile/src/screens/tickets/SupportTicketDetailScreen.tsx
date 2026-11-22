@@ -11,6 +11,7 @@ import {
   Alert,
   RefreshControl,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRoute, RouteProp } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -30,6 +31,7 @@ type RouteP = RouteProp<RootStackParamList, 'SupportTicketDetail'>;
 
 export const SupportTicketDetailScreen: React.FC = () => {
   const route = useRoute<RouteP>();
+  const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { colors } = useTheme();
   const { ticketId } = route.params;
@@ -68,7 +70,8 @@ export const SupportTicketDetailScreen: React.FC = () => {
   return (
     <KeyboardAvoidingView
       style={[styles.container, { backgroundColor: colors.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior="padding"
+      keyboardVerticalOffset={0}
     >
       <HeaderBar
         title={ticket?.ticketCode || `Ticket #${ticketId}`}
@@ -170,7 +173,11 @@ export const SupportTicketDetailScreen: React.FC = () => {
         <View
           style={[
             styles.composer,
-            { backgroundColor: colors.surface, borderTopColor: colors.border },
+            {
+              backgroundColor: colors.surface,
+              borderTopColor: colors.border,
+              paddingBottom: Math.max(insets.bottom, 12),
+            },
           ]}
         >
           <TextInput

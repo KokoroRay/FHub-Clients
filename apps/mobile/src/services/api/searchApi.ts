@@ -22,4 +22,13 @@ export const searchApi = {
     });
     return res.data;
   },
+
+  searchUsers: async (query: string, limit = 15): Promise<SemanticSearchResponse> => {
+    const res = await apiClient.post<SemanticSearchResponse>('/api/ai/search/users', {
+      query,
+      limit,
+      score_threshold: 0.15,
+    });
+    return res.data;
+  },
 };

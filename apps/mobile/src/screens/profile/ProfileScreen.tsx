@@ -106,6 +106,13 @@ export const ProfileScreen: React.FC = () => {
       onPress: () => navigation.navigate('Notifications'),
     },
     {
+      label: 'Quy tắc điểm Karma',
+      sub: 'Cách tích lũy điểm uy tín & huy hiệu FHub',
+      icon: 'award' as const,
+      color: colors.moduleReputation,
+      onPress: () => navigation.navigate('ReputationRules'),
+    },
+    {
       label: 'Cài đặt & Quyền riêng tư',
       sub: 'Giao diện Sáng/Tối, tùy chỉnh bảng tin',
       icon: 'settings' as const,
@@ -141,8 +148,11 @@ export const ProfileScreen: React.FC = () => {
           />
         }
       >
-        {/* Profile Hero Card */}
-        <Card style={styles.heroCard}>
+        {/* Facebook-style Profile Shortcut Card -> Opens UserWall */}
+        <Card
+          style={styles.heroCard}
+          onPress={() => navigation.navigate('UserWall', { userId: currentUser?.userId })}
+        >
           <View style={styles.heroRow}>
             {avatarUrl ? (
               <Image source={{ uri: avatarUrl }} style={styles.avatar} />
@@ -153,8 +163,8 @@ export const ProfileScreen: React.FC = () => {
             )}
             <View style={{ flex: 1 }}>
               <Text style={[styles.name, { color: colors.text }]}>{displayName}</Text>
-              <Text style={[styles.email, { color: colors.textSecondary }]} numberOfLines={1}>
-                {currentUser?.email}
+              <Text style={[styles.email, { color: colors.primary, fontWeight: '600' }]}>
+                Xem trang cá nhân của bạn →
               </Text>
               <View style={styles.badgeRow}>
                 {studentCode && <Badge label={studentCode} variant="primary" />}
@@ -162,11 +172,8 @@ export const ProfileScreen: React.FC = () => {
                 {major && <Badge label={major} variant="info" />}
               </View>
             </View>
+            <Feather name="chevron-right" size={20} color={colors.textMuted} />
           </View>
-
-          {bio ? (
-            <Text style={[styles.bio, { color: colors.textSecondary }]}>{bio}</Text>
-          ) : null}
 
           <View style={[styles.statsBar, { borderTopColor: colors.borderLight }]}>
             <View style={styles.statBox}>

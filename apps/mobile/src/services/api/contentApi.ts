@@ -187,6 +187,27 @@ export const articleApi = {
       semanticTagIds: Array.isArray(a.semanticTagIds) ? a.semanticTagIds : [],
     };
   },
+
+  createArticle: async (payload: {
+    title: string;
+    content: string;
+    summary?: string;
+    coverImageUrl?: string;
+    status?: 'DRAFT' | 'PUBLISHED';
+    semanticTagIds?: number[];
+  }): Promise<ArticleItem> => {
+    const res = await apiClient.post<ApiResponse<ArticleItem>>('/api/content/articles', {
+      ...payload,
+      status: payload.status || 'PUBLISHED',
+    });
+    return res.data?.data ?? (res.data as unknown as ArticleItem);
+  },
+
+  deleteArticle: async (id: number | string, version?: number): Promise<void> => {
+    const headers: Record<string, string> = {};
+    if (version !== undefined) headers['If-Match'] = `"${version}"`;
+    await apiClient.delete(`/api/content/articles/${id}`, { headers });
+  },
 };
 
 export const seriesApi = {
@@ -259,6 +280,21 @@ export const workflowApi = {
       semanticTagIds: Array.isArray(w.semanticTagIds) ? w.semanticTagIds : [],
     };
   },
+
+  createWorkflow: async (payload: {
+    title: string;
+    summary?: string;
+    courseId?: number | null;
+    status?: 'DRAFT' | 'PUBLISHED';
+    steps: Array<{ stepNumber: number; title: string; content: string; mediaUrl?: string }>;
+    semanticTagIds?: number[];
+  }): Promise<WorkflowItem> => {
+    const res = await apiClient.post<ApiResponse<WorkflowItem>>('/api/content/workflows', {
+      ...payload,
+      status: payload.status || 'PUBLISHED',
+    });
+    return res.data?.data ?? (res.data as unknown as WorkflowItem);
+  },
 };
 
 // ─── 4. Study Materials API ───────────────────────────────────────────────────
@@ -299,6 +335,70 @@ export const studyMaterialApi = {
       return resolveApiUrl(`/api/content/study-materials/${id}/files/${fileId}/download`);
     }
     return resolveApiUrl(`/api/content/study-materials/${id}/download`);
+  },
+
+  addExternalLink: async (payload: {
+    courseId?: number | null;
+    title: string;
+    externalUrl: string;
+    description?: string;
+    semanticTagIds?: number[];
+  }): Promise<StudyMaterialItem> => {
+    const res = await apiClient.post<ApiResponse<StudyMaterialItem>>(
+      '/api/content/study-materials/link',
+      payload
+    );
+    return res.data?.data ?? (res.data as unknown as StudyMaterialItem);
+  },
+
+  uploadFile: async (formData: FormData): Promise<StudyMaterialItem> => {
+    const res = await apiClient.post<ApiResponse<StudyMaterialItem>>(
+      '/api/content/study-materials/upload',
+      formData,
+      {
+        timeout: 120000,
+        headers: { 'Content-Type': 'multipart/form-data' },
+      }
+    );
+    return res.data?.data ?? (res.data as unknown as StudyMaterialItem);
+  },
+};
+
+// ─── 6. Content Media Upload API ──────────────────────────────────────────────
+export const contentMediaApi = {
+  uploadMedia: async (
+    file: { uri: string; name: string; type: string },
+    resourceType: string = 'chat',
+    scopeId?: string
+  ): Promise<{ storageKey: string; publicUrl: string; fileName: string; contentType: string }> => {
+    const formData = new FormData();
+    formData.append('file', {
+      uri: file.uri,
+      name: file.name,
+      type: file.type,
+    } as any);
+    formData.append('resourceType', resourceType);
+    if (scopeId) formData.append('scopeId', scopeId);
+
+    const res = await apiClient.post<any>('/api/content/media/upload', formData, {
+      timeout: 120000,
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    const d = res.data?.data ?? res.data;
+    if (!d?.storageKey) {
+      throw new Error(res.data?.message || 'Máy chủ không trả về tệp đã tải lên.');
+    }
+    const encodedKey = String(d.storageKey)
+      .replace(/^\/+/, '')
+      .split('/')
+      .map(encodeURIComponent)
+      .join('/');
+    return {
+      storageKey: d.storageKey,
+      publicUrl: normalizeMediaUrl(`/api/content/media/${encodedKey}`),
+      fileName: d.fileName || file.name,
+      contentType: d.contentType || file.type,
+    };
   },
 };
 

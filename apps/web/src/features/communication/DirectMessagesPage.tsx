@@ -37,6 +37,12 @@ import { userManagementApi } from '../../services/api/adminApi';
 import { contentMediaApi } from '../../services/api/contentApi';
 import { validateImage, normalizeMediaUrl } from '../../utils/mediaUtils';
 import { extractStudentIdFromEmail } from '../../utils/fptEmailValidator';
+import {
+  ALL_STICKERS,
+  STICKER_CATEGORIES,
+  StickerCategory,
+  suggestStickersForText,
+} from '../../constants/stickers';
 
 interface Message {
   id: string;
@@ -80,31 +86,7 @@ interface BlockedItem {
   blockedAt: string;
 }
 
-interface GifItem {
-  id: string;
-  title: string;
-  url: string;
-  tags: string[];
-}
-
-const ALL_GIFS: GifItem[] = [
-  { id: '1', title: 'Thumbs Up', url: 'https://media.giphy.com/media/111ebonMs90YLu/giphy.gif', tags: ['đồng ý', 'like', 'good', 'thịnh hành', 'tuyệt'] },
-  { id: '2', title: 'Celebration', url: 'https://media.giphy.com/media/artj92V8o75VPL7AeQ/giphy.gif', tags: ['chúc mừng', 'thành công', 'party', 'vỗ tay', 'thịnh hành'] },
-  { id: '3', title: 'Typing Code', url: 'https://media.giphy.com/media/unQ3IJU2RG7DO/giphy.gif', tags: ['code', 'lập trình', 'dev', 'hacker', 'fpt'] },
-  { id: '4', title: 'Awesome', url: 'https://media.giphy.com/media/3o7abKhOpu0NwenH3O/giphy.gif', tags: ['tuyệt vời', 'hay', 'thịnh hành', 'vỗ tay'] },
-  { id: '5', title: 'Clapping', url: 'https://media.giphy.com/media/nbvFVPiEiJH6Q/giphy.gif', tags: ['vỗ tay', 'clap', 'khen', 'bravo'] },
-  { id: '6', title: 'Cat Typing', url: 'https://media.giphy.com/media/JIX9t2j0ZTN9S/giphy.gif', tags: ['mèo', 'cat', 'code', 'lập trình', 'cute'] },
-  { id: '7', title: 'Thank You', url: 'https://media.giphy.com/media/osAcIGJnyeRqaJAbrC/giphy.gif', tags: ['cảm ơn', 'thanks', 'thank you', 'biết ơn'] },
-  { id: '8', title: 'Mind Blown', url: 'https://media.giphy.com/media/26ufdipQqU2lhNA4g/giphy.gif', tags: ['bất ngờ', 'ảo', 'wow', 'thịnh hành'] },
-  { id: '9', title: 'High Five', url: 'https://media.giphy.com/media/3oEjHV0z8S7WM4MwnK/giphy.gif', tags: ['đập tay', 'bạn bè', 'team', 'vỗ tay'] },
-  { id: '10', title: 'Laughing', url: 'https://media.giphy.com/media/10JhviFuU2gWD6/giphy.gif', tags: ['haha', 'cười', 'vui', 'funny', 'lol'] },
-  { id: '11', title: 'Happy Dance', url: 'https://media.giphy.com/media/blSTtZehjAZ8I/giphy.gif', tags: ['vui', 'dance', 'nhảy', 'thịnh hành'] },
-  { id: '12', title: 'Confused', url: 'https://media.giphy.com/media/g01ZnwAUvutuK8GIQn/giphy.gif', tags: ['khó hiểu', 'hỏi chấm', 'confused', 'lag'] },
-  { id: '13', title: 'Cat Vibe', url: 'https://media.giphy.com/media/jpbnoe3UIa8TU8LM13/giphy.gif', tags: ['mèo', 'vibe', 'cute', 'nhạc'] },
-  { id: '14', title: 'OK Hand', url: 'https://media.giphy.com/media/3o7abKhOpu0NwenH3O/giphy.gif', tags: ['ok', 'đồng ý', 'nhất trí'] },
-  { id: '15', title: 'Bug Hunting', url: 'https://media.giphy.com/media/ule4akeEDWAYE/giphy.gif', tags: ['lập trình', 'code', 'bug', 'fix'] },
-  { id: '16', title: 'Yes Yes', url: 'https://media.giphy.com/media/nXxOjZrbnbRxS/giphy.gif', tags: ['đồng ý', 'yes', 'chuẩn'] },
-];
+const ALL_GIFS = ALL_STICKERS;
 
 export const DirectMessagesPage: React.FC = () => {
   const { currentUser } = useAuth();
@@ -129,13 +111,16 @@ export const DirectMessagesPage: React.FC = () => {
   const [isPartnerTyping, setIsPartnerTyping] = useState(false);
   const typingTimerRef = useRef<any>(null);
 
-  // Uploading and GIF Picker States
+  // Uploading and Sticker / GIF Picker States
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [showGifPicker, setShowGifPicker] = useState(false);
+  const [pickerTab, setPickerTab] = useState<'sticker' | 'gif'>('sticker');
+  const [stickerCategory, setStickerCategory] = useState<StickerCategory>('trending');
   const [gifSearchQuery, setGifSearchQuery] = useState('');
-  const [gifResults, setGifResults] = useState<{ id: string; title: string; url: string }[]>(ALL_GIFS);
+  const [gifResults, setGifResults] = useState<{ id: string; title: string; url: string; kind?: string }[]>(ALL_GIFS);
   const [isLoadingGifs, setIsLoadingGifs] = useState(false);
   const [previewLightboxUrl, setPreviewLightboxUrl] = useState<string | null>(null);
+  const suggestedStickers = React.useMemo(() => suggestStickersForText(inputText, 8), [inputText]);
 
   // Suggestions bar visibility (persisted until next login)
   const [showSuggestions, setShowSuggestions] = useState<boolean>(() => {
@@ -448,40 +433,65 @@ export const DirectMessagesPage: React.FC = () => {
     m => !m.isRecalled && m.attachmentUrl && !sharedImages.some(img => img.id === m.id)
   );
 
-  // Fetch GIFs from GIPHY in real-time (Trending or Search like Messenger)
+  // Fetch Stickers or GIFs in real-time (Curated Noto Stickers + Giphy API)
   useEffect(() => {
     if (!showGifPicker) return;
     let isCancelled = false;
     const GIPHY_KEY = 'sXpGFDGZs0Dv1mmNFvYaGUvYwKX0PWIh';
-    setIsLoadingGifs(true);
+    const query = gifSearchQuery.trim();
 
+    if (pickerTab === 'sticker' && !query) {
+      const catItems =
+        stickerCategory === 'trending'
+          ? ALL_STICKERS.filter((s) => s.category === 'trending' || s.kind === 'STICKER').slice(0, 24)
+          : ALL_STICKERS.filter((s) => s.category === stickerCategory);
+      setGifResults(catItems);
+      setIsLoadingGifs(false);
+      return;
+    }
+
+    setIsLoadingGifs(true);
     const timer = setTimeout(async () => {
       try {
-        const query = gifSearchQuery.trim();
+        const endpoint = pickerTab === 'sticker' ? 'stickers' : 'gifs';
         const url = query
-          ? `https://api.giphy.com/v1/gifs/search?api_key=${GIPHY_KEY}&q=${encodeURIComponent(query)}&limit=28&rating=g`
-          : `https://api.giphy.com/v1/gifs/trending?api_key=${GIPHY_KEY}&limit=28&rating=g`;
+          ? `https://api.giphy.com/v1/${endpoint}/search?api_key=${GIPHY_KEY}&q=${encodeURIComponent(query)}&limit=28&rating=g`
+          : `https://api.giphy.com/v1/${endpoint}/trending?api_key=${GIPHY_KEY}&limit=28&rating=g`;
         const res = await fetch(url);
         const data = await res.json();
+        const qLower = query.toLowerCase();
+        const localFiltered = query
+          ? ALL_STICKERS.filter(
+              (g) =>
+                g.title.toLowerCase().includes(qLower) ||
+                g.tags.some((t) => t.toLowerCase().includes(qLower))
+            )
+          : [];
+
         if (!isCancelled && data && Array.isArray(data.data) && data.data.length > 0) {
           const items = data.data.map((g: any) => ({
             id: g.id,
-            title: g.title || 'GIF',
+            title: g.title || (pickerTab === 'sticker' ? 'Sticker' : 'GIF'),
             url: g.images?.fixed_height?.url || g.images?.downsized?.url || g.images?.original?.url,
+            kind: pickerTab === 'sticker' ? 'STICKER' : 'GIF',
           }));
-          setGifResults(items);
+          setGifResults(pickerTab === 'sticker' ? [...localFiltered, ...items] : items);
         } else if (!isCancelled && query) {
-          const q = query.toLowerCase();
-          const localFiltered = ALL_GIFS.filter(g => g.title.toLowerCase().includes(q) || g.tags.some(t => t.includes(q)));
           setGifResults(localFiltered);
         } else if (!isCancelled) {
           setGifResults(ALL_GIFS);
         }
-      } catch (err) {
+      } catch {
         if (!isCancelled) {
           const q = gifSearchQuery.trim().toLowerCase();
           if (q) {
-            setGifResults(ALL_GIFS.filter(g => g.title.toLowerCase().includes(q) || g.tags.some(t => t.includes(q))));
+            setGifResults(
+              ALL_GIFS.filter(
+                (g) =>
+                  g.title.toLowerCase().includes(q) ||
+                  g.tags.some((t) => t.toLowerCase().includes(q))
+              )
+            );
           } else {
             setGifResults(ALL_GIFS);
           }
@@ -495,7 +505,7 @@ export const DirectMessagesPage: React.FC = () => {
       isCancelled = true;
       clearTimeout(timer);
     };
-  }, [gifSearchQuery, showGifPicker]);
+  }, [gifSearchQuery, showGifPicker, pickerTab, stickerCategory]);
 
   const scrollToBottom = useCallback((smooth = false) => {
     if (messagesContainerRef.current) {
@@ -1647,13 +1657,62 @@ export const DirectMessagesPage: React.FC = () => {
                   </div>
                 )}
 
-                {/* GIF Picker Popover */}
+                {/* Live Auto-Suggest Sticker Strip (triggers as user types) */}
+                {suggestedStickers.length > 0 && !isActiveConvBlocked && (
+                  <div className="mb-2 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0">
+                      Sticker gợi ý:
+                    </span>
+                    {suggestedStickers.map((st) => (
+                      <button
+                        key={st.id}
+                        type="button"
+                        title={st.title}
+                        onClick={() => {
+                          setInputText('');
+                          handleSelectGif(st.url);
+                        }}
+                        className="w-12 h-12 shrink-0 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 p-1.5 flex items-center justify-center hover:scale-105 transition-transform cursor-pointer"
+                      >
+                        <img src={st.url} alt={st.title} className="w-full h-full object-contain" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Sticker & GIF Picker Popover */}
                 {showGifPicker && (
                   <div className="absolute bottom-20 left-4 z-40 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 p-3 w-80 sm:w-96 animate-in slide-in-from-bottom-2">
                     <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-700 mb-2">
-                      <div className="flex items-center gap-1.5 font-bold text-xs text-slate-800 dark:text-slate-100">
-                        <Sparkles className="w-4 h-4 text-purple-600" />
-                        <span>{t('messages.sendGif', 'Gửi ảnh GIF')}</span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPickerTab('sticker');
+                            setGifSearchQuery('');
+                          }}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                            pickerTab === 'sticker'
+                              ? 'bg-[#0076D1] text-white'
+                              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+                          }`}
+                        >
+                          Sticker
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPickerTab('gif');
+                            setGifSearchQuery('');
+                          }}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                            pickerTab === 'gif'
+                              ? 'bg-purple-600 text-white'
+                              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+                          }`}
+                        >
+                          GIF
+                        </button>
                       </div>
                       <button
                         type="button"
@@ -1664,77 +1723,119 @@ export const DirectMessagesPage: React.FC = () => {
                       </button>
                     </div>
 
-                    {/* GIF search */}
+                    {/* Sticker / GIF search */}
                     <div className="relative mb-2">
                       <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
                       <input
                         type="text"
-                        placeholder={t('messages.searchGifPlaceholder', 'Tìm kiếm GIF trên Giphy...')}
+                        placeholder={
+                          pickerTab === 'sticker'
+                            ? 'Tìm sticker (haha, cảm ơn, mèo, code, ngủ...)'
+                            : t('messages.searchGifPlaceholder', 'Tìm kiếm GIF trên Giphy...')
+                        }
                         value={gifSearchQuery}
                         onChange={(e) => setGifSearchQuery(e.target.value)}
                         className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl pl-8 pr-3 py-1.5 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-purple-500"
                       />
                     </div>
 
-                    {/* GIF categories */}
+                    {/* Categories */}
                     <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 scrollbar-none mb-2">
-                      {[
-                        { label: 'Thịnh hành', q: '' },
-                        { label: 'Haha', q: 'haha' },
-                        { label: 'Vui vẻ', q: 'happy' },
-                        { label: 'Mèo', q: 'cat' },
-                        { label: 'Vỗ tay', q: 'applause' },
-                        { label: 'Cảm ơn', q: 'thank you' },
-                        { label: 'Khóc', q: 'crying' },
-                        { label: 'Anime', q: 'anime' },
-                        { label: 'Lập trình', q: 'coding' },
-                        { label: 'Party', q: 'party' },
-                      ].map(cat => {
-                        const isActive = (cat.q === '' && gifSearchQuery === '') || (cat.q !== '' && gifSearchQuery.toLowerCase() === cat.q);
-                        return (
-                          <button
-                            key={cat.label}
-                            type="button"
-                            onClick={() => setGifSearchQuery(cat.q)}
-                            className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                              isActive
-                                ? 'bg-purple-600 text-white shadow-2xs'
-                                : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-purple-50 hover:text-purple-600 dark:hover:bg-slate-600'
-                            }`}
-                          >
-                            {cat.label}
-                          </button>
-                        );
-                      })}
+                      {pickerTab === 'sticker'
+                        ? STICKER_CATEGORIES.map((cat) => {
+                            const isActive = stickerCategory === cat.id && gifSearchQuery.trim() === '';
+                            return (
+                              <button
+                                key={cat.id}
+                                type="button"
+                                onClick={() => {
+                                  setGifSearchQuery('');
+                                  setStickerCategory(cat.id);
+                                }}
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                                  isActive
+                                    ? 'bg-[#0076D1] text-white shadow-2xs'
+                                    : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-blue-50 hover:text-[#0076D1] dark:hover:bg-slate-600'
+                                }`}
+                              >
+                                {cat.label}
+                              </button>
+                            );
+                          })
+                        : [
+                            { label: 'Thịnh hành', q: '' },
+                            { label: 'Haha', q: 'haha' },
+                            { label: 'Vui vẻ', q: 'happy' },
+                            { label: 'Mèo', q: 'cat' },
+                            { label: 'Vỗ tay', q: 'applause' },
+                            { label: 'Cảm ơn', q: 'thank you' },
+                            { label: 'Khóc', q: 'crying' },
+                            { label: 'Anime', q: 'anime' },
+                            { label: 'Lập trình', q: 'coding' },
+                            { label: 'Party', q: 'party' },
+                          ].map((cat) => {
+                            const isActive =
+                              (cat.q === '' && gifSearchQuery === '') ||
+                              (cat.q !== '' && gifSearchQuery.toLowerCase() === cat.q);
+                            return (
+                              <button
+                                key={cat.label}
+                                type="button"
+                                onClick={() => setGifSearchQuery(cat.q)}
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                                  isActive
+                                    ? 'bg-purple-600 text-white shadow-2xs'
+                                    : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-purple-50 hover:text-purple-600 dark:hover:bg-slate-600'
+                                }`}
+                              >
+                                {cat.label}
+                              </button>
+                            );
+                          })}
                     </div>
 
-                    {/* GIF Results Grid */}
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-64 overflow-y-auto pr-1">
+                    {/* Results Grid */}
+                    <div
+                      className={`grid ${
+                        pickerTab === 'sticker' ? 'grid-cols-4' : 'grid-cols-2 sm:grid-cols-3'
+                      } gap-2 max-h-64 overflow-y-auto pr-1`}
+                    >
                       {isLoadingGifs ? (
                         <div className="col-span-full py-10 text-center text-slate-400 text-xs">
                           <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-purple-600" />
-                          <span>{t('messages.searchingGif', 'Đang tìm kiếm GIF từ Giphy...')}</span>
+                          <span>{t('messages.searchingGif', 'Đang tìm kiếm...')}</span>
                         </div>
                       ) : gifResults.length === 0 ? (
                         <div className="col-span-full py-8 text-center text-slate-400 text-xs">
-                          <p>{t('messages.noGifFound', 'Không tìm thấy GIF phù hợp.')}</p>
+                          <p>{t('messages.noGifFound', 'Không tìm thấy kết quả phù hợp.')}</p>
                           <button
                             type="button"
                             onClick={() => setGifSearchQuery('')}
                             className="mt-2 text-xs text-purple-600 dark:text-purple-400 font-semibold hover:underline cursor-pointer"
                           >
-                            {t('messages.backToTrending', 'Xem GIF thịnh hành')}
+                            {t('messages.backToTrending', 'Xem thịnh hành')}
                           </button>
                         </div>
                       ) : (
-                        gifResults.map(gif => (
+                        gifResults.map((gif) => (
                           <div
                             key={gif.id}
                             onClick={() => handleSelectGif(gif.url)}
-                            className="h-28 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 cursor-pointer hover:scale-[1.03] hover:ring-2 ring-purple-500 transition-all group relative"
+                            className={`${
+                              pickerTab === 'sticker'
+                                ? 'h-20 p-1.5 bg-slate-50 dark:bg-slate-900 flex items-center justify-center'
+                                : 'h-28 bg-slate-100 dark:bg-slate-800'
+                            } rounded-xl overflow-hidden cursor-pointer hover:scale-[1.04] hover:ring-2 ring-purple-500 transition-all group relative`}
                             title={gif.title}
                           >
-                            <img src={gif.url} alt={gif.title} loading="lazy" className="w-full h-full object-cover group-hover:brightness-105 transition-all" />
+                            <img
+                              src={gif.url}
+                              alt={gif.title}
+                              loading="lazy"
+                              className={`w-full h-full ${
+                                pickerTab === 'sticker' ? 'object-contain' : 'object-cover'
+                              } group-hover:brightness-105 transition-all`}
+                            />
                           </div>
                         ))
                       )}

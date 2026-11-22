@@ -1,12 +1,12 @@
 import React from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { MainTabParamList } from './types';
 import { FeedScreen } from '../screens/feed/FeedScreen';
 import { CourseListScreen } from '../screens/courses/CourseListScreen';
-import { QuestionListScreen } from '../screens/discussions/QuestionListScreen';
+import { DirectMessagesScreen } from '../screens/messages/DirectMessagesScreen';
 import { ResourcesHubScreen } from '../screens/resources/ResourcesHubScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
 import { useTheme } from '../context/ThemeContext';
@@ -28,19 +28,36 @@ export const MainTabNavigator: React.FC = () => {
           {
             backgroundColor: colors.surface,
             borderTopColor: colors.border,
-            height: 58 + (insets.bottom > 0 ? insets.bottom : Platform.OS === 'android' ? 8 : 6),
+            height: 60 + (insets.bottom > 0 ? insets.bottom : Platform.OS === 'android' ? 8 : 6),
             paddingBottom: insets.bottom > 0 ? insets.bottom : Platform.OS === 'android' ? 8 : 6,
           },
         ],
         tabBarLabelStyle: styles.tabLabel,
         tabBarIcon: ({ focused, color, size }) => {
-          let iconName: keyof typeof Ionicons.glyphMap = 'home-outline';
+          if (route.name === 'MessagesTab') {
+            return (
+              <View
+                style={[
+                  styles.centerPill,
+                  {
+                    backgroundColor: focused ? colors.primary : colors.primaryLight,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name={focused ? 'chatbubbles' : 'chatbubbles-outline'}
+                  size={20}
+                  color={focused ? '#FFFFFF' : colors.primary}
+                />
+              </View>
+            );
+          }
+
+          let iconName: keyof typeof Ionicons.glyphMap = 'compass-outline';
           if (route.name === 'FeedTab') {
             iconName = focused ? 'compass' : 'compass-outline';
           } else if (route.name === 'CoursesTab') {
             iconName = focused ? 'book' : 'book-outline';
-          } else if (route.name === 'DiscussionsTab') {
-            iconName = focused ? 'chatbubbles' : 'chatbubbles-outline';
           } else if (route.name === 'ResourcesTab') {
             iconName = focused ? 'library' : 'library-outline';
           } else if (route.name === 'ProfileTab') {
@@ -53,9 +70,9 @@ export const MainTabNavigator: React.FC = () => {
       <Tab.Screen name="FeedTab" component={FeedScreen} options={{ title: 'Bảng tin' }} />
       <Tab.Screen name="CoursesTab" component={CourseListScreen} options={{ title: 'Môn học' }} />
       <Tab.Screen
-        name="DiscussionsTab"
-        component={QuestionListScreen}
-        options={{ title: 'Hỏi đáp' }}
+        name="MessagesTab"
+        component={DirectMessagesScreen}
+        options={{ title: 'Tin nhắn' }}
       />
       <Tab.Screen
         name="ResourcesTab"
@@ -80,5 +97,12 @@ const styles = StyleSheet.create({
   tabLabel: {
     fontSize: 11,
     fontWeight: '600',
+  },
+  centerPill: {
+    width: 40,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

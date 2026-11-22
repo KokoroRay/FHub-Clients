@@ -24,6 +24,7 @@ import { useTheme } from '../../context/ThemeContext';
 import {
   articleApi,
   courseReviewApi,
+  questionApi,
   seriesApi,
   studyMaterialApi,
   workflowApi,
@@ -31,6 +32,7 @@ import {
 import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
 import {
   extractApiError,
+  extractImagesFromContent,
   formatFileSize,
   formatRelativeTime,
   stripHtmlAndMarkdown,
@@ -38,7 +40,7 @@ import {
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 type RouteP = RouteProp<MainTabParamList, 'ResourcesTab'>;
-type ResourceTab = 'articles' | 'workflows' | 'materials' | 'reviews';
+type ResourceTab = 'questions' | 'articles' | 'workflows' | 'materials' | 'reviews';
 
 export const ResourcesHubScreen: React.FC = () => {
   const navigation = useNavigation<NavProp>();
@@ -46,7 +48,7 @@ export const ResourcesHubScreen: React.FC = () => {
   const { colors } = useTheme();
 
   const [activeTab, setActiveTab] = useState<ResourceTab>(
-    route.params?.initialTab || 'articles'
+    route.params?.initialTab || 'questions'
   );
   const [articleSubMode, setArticleSubMode] = useState<'articles' | 'series'>('articles');
   const [searchInput, setSearchInput] = useState('');
@@ -57,6 +59,13 @@ export const ResourcesHubScreen: React.FC = () => {
       setActiveTab(route.params.initialTab);
     }
   }, [route.params?.initialTab]);
+
+  const questionsQuery = useQuery({
+    queryKey: ['resources-questions', appliedSearch],
+    queryFn: () =>
+      questionApi.getQuestions({ search: appliedSearch || undefined, pageSize: 20 }),
+    enabled: activeTab === 'questions',
+  });
 
   const articlesQuery = useQuery({
     queryKey: ['resources-articles', appliedSearch],
@@ -92,7 +101,9 @@ export const ResourcesHubScreen: React.FC = () => {
   });
 
   const activeQuery =
-    activeTab === 'articles'
+    activeTab === 'questions'
+      ? questionsQuery
+      : activeTab === 'articles'
       ? articleSubMode === 'articles'
         ? articlesQuery
         : seriesQuery
@@ -105,32 +116,47 @@ export const ResourcesHubScreen: React.FC = () => {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <HeaderBar
-        title="Tài nguyên học thuật"
+        title="Tài nguyên"
         showSearch
         showNotifications
         rightAction={
-          activeTab === 'reviews' ? (
-            <TouchableOpacity
-              onPress={() => navigation.navigate('CreateReview')}
-              style={[styles.reviewBtn, { backgroundColor: colors.primary }]}
-            >
-              <Feather name="plus" size={15} color="#FFFFFF" />
-              <Text style={styles.reviewBtnText}>Đánh giá</Text>
-            </TouchableOpacity>
-          ) : undefined
+          <TouchableOpacity
+            onPress={() => {
+              if (activeTab === 'questions') navigation.navigate('AskQuestion');
+              else if (activeTab === 'articles') navigation.navigate('CreateArticle');
+              else if (activeTab === 'workflows') navigation.navigate('CreateWorkflow');
+              else if (activeTab === 'materials') navigation.navigate('AddMaterial');
+              else navigation.navigate('CreateReview');
+            }}
+            style={[styles.reviewBtn, { backgroundColor: colors.primary }]}
+          >
+            <Feather name="plus" size={15} color="#FFFFFF" />
+            <Text style={styles.reviewBtnText}>
+              {activeTab === 'questions'
+                ? 'Đặt câu hỏi'
+                : activeTab === 'articles'
+                ? 'Viết bài'
+                : activeTab === 'workflows'
+                ? 'Workflow'
+                : activeTab === 'materials'
+                ? 'Đăng tệp'
+                : 'Đánh giá'}
+            </Text>
+          </TouchableOpacity>
         }
       />
 
-      {/* 4 Segment Tabs synced with Web FE */}
+      {/* 5 Segment Tabs (Q&A integrated into Tài nguyên!) */}
       <View
         style={[
           styles.segmentWrap,
           { backgroundColor: colors.surface, borderBottomColor: colors.border },
         ]}
       >
-        <View style={styles.segmentRow}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.segmentRow}>
           {(
             [
+              { id: 'questions', label: 'Hỏi đáp Q&A' },
               { id: 'articles', label: 'Bài viết' },
               { id: 'workflows', label: 'Workflows' },
               { id: 'materials', label: 'Tài liệu' },
@@ -145,7 +171,8 @@ export const ResourcesHubScreen: React.FC = () => {
                 style={[
                   styles.segmentBtn,
                   {
-                    backgroundColor: active ? colors.primary : 'transparent',
+                    backgroundColor: active ? colors.primary : colors.surfaceSubtle,
+                    borderColor: active ? colors.primary : colors.border,
                   },
                 ]}
               >
@@ -161,7 +188,7 @@ export const ResourcesHubScreen: React.FC = () => {
               </TouchableOpacity>
             );
           })}
-        </View>
+        </ScrollView>
 
         <View
           style={[
@@ -172,7 +199,7 @@ export const ResourcesHubScreen: React.FC = () => {
           <Feather name="search" size={15} color={colors.textMuted} />
           <TextInput
             style={[styles.searchInput, { color: colors.text }]}
-            placeholder="Tìm kiếm tài nguyên..."
+            placeholder="Tìm kiếm trong mục này..."
             placeholderTextColor={colors.textMuted}
             value={searchInput}
             onChangeText={(txt) => {
@@ -269,6 +296,58 @@ export const ResourcesHubScreen: React.FC = () => {
           />
         ) : (
           <>
+            {/* QUESTIONS */}
+            {activeTab === 'questions' && (
+              (questionsQuery.data?.items || []).length === 0 ? (
+                <EmptyState
+                  icon="help-circle"
+                  title="Chưa có câu hỏi nào"
+                  description="Hãy đặt câu hỏi đầu tiên để nhận sự hỗ trợ từ cộng đồng FHub."
+                  actionLabel="Đặt câu hỏi"
+                  onAction={() => navigation.navigate('AskQuestion')}
+                />
+              ) : (
+                (questionsQuery.data?.items || []).map((q) => {
+                  const thumb = extractImagesFromContent(q.body)[0];
+                  return (
+                    <Card
+                      key={q.questionId}
+                      style={styles.itemCard}
+                      onPress={() =>
+                        navigation.navigate('QuestionDetail', { questionId: q.questionId })
+                      }
+                    >
+                      <View style={styles.metaRow}>
+                        {q.hasBestAnswer ? (
+                          <Badge label="Đã có đáp án" variant="success" />
+                        ) : (
+                          <Badge label="Hỏi đáp Q&A" variant="purple" />
+                        )}
+                        <Text style={[styles.dateText, { color: colors.textMuted }]}>
+                          {formatRelativeTime(q.createdAt)}
+                        </Text>
+                      </View>
+                      {thumb ? (
+                        <Image source={{ uri: thumb }} style={styles.cover} resizeMode="cover" />
+                      ) : null}
+                      <Text style={[styles.cardTitle, { color: colors.text }]} numberOfLines={2}>
+                        {q.title}
+                      </Text>
+                      <Text
+                        style={[styles.cardDesc, { color: colors.textSecondary }]}
+                        numberOfLines={3}
+                      >
+                        {stripHtmlAndMarkdown(q.body)}
+                      </Text>
+                      <Text style={[styles.fileMeta, { color: colors.textMuted }]}>
+                        {q.upvoteCount - q.downvoteCount} bình chọn • {q.answerCount} câu trả lời • {q.viewCount} lượt xem
+                      </Text>
+                    </Card>
+                  );
+                })
+              )
+            )}
+
             {/* ARTICLES */}
             {activeTab === 'articles' && articleSubMode === 'articles' && (
               (articlesQuery.data?.items || []).length === 0 ? (
@@ -519,12 +598,12 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     gap: 10,
   },
-  segmentRow: { flexDirection: 'row', gap: 6 },
+  segmentRow: { gap: 8 },
   segmentBtn: {
-    flex: 1,
-    alignItems: 'center',
+    paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: BorderRadius.sm,
+    borderRadius: BorderRadius.pill,
+    borderWidth: 1,
   },
   segmentText: { fontSize: FontSize.caption, fontWeight: '700' },
   searchBar: {
@@ -547,10 +626,10 @@ const styles = StyleSheet.create({
   subPillText: { fontSize: FontSize.caption, fontWeight: '700' },
   content: { padding: Spacing.lg, paddingBottom: 32 },
   itemCard: { marginBottom: 12 },
-  cover: { width: '100%', height: 150, borderRadius: 10, marginBottom: 10 },
+  cover: { width: '100%', height: 155, borderRadius: 10, marginVertical: 10 },
   metaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   dateText: { fontSize: FontSize.caption },
-  cardTitle: { fontSize: FontSize.titleSm, fontWeight: '700', marginTop: 8, lineHeight: 22 },
+  cardTitle: { fontSize: FontSize.titleSm, fontWeight: '700', marginTop: 6, lineHeight: 22 },
   cardDesc: { fontSize: FontSize.bodySm, marginTop: 5, lineHeight: 19 },
   fileMeta: { fontSize: FontSize.caption, marginTop: 6, fontWeight: '600' },
   readMoreRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 10 },

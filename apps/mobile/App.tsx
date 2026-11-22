@@ -4,6 +4,7 @@ import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
+import { ToastProvider } from './src/context/ToastContext';
 import { AuthProvider } from './src/context/AuthContext';
 import { RealtimeProvider } from './src/context/RealtimeContext';
 import { QuickPeekProvider } from './src/context/QuickPeekContext';
@@ -61,13 +62,15 @@ export default function App() {
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
-          <AuthProvider>
-            <RealtimeProvider>
-              <QuickPeekProvider>
-                <AppShell />
-              </QuickPeekProvider>
-            </RealtimeProvider>
-          </AuthProvider>
+          <ToastProvider>
+            <AuthProvider>
+              <RealtimeProvider>
+                <QuickPeekProvider>
+                  <AppShell />
+                </QuickPeekProvider>
+              </RealtimeProvider>
+            </AuthProvider>
+          </ToastProvider>
         </ThemeProvider>
       </QueryClientProvider>
     </SafeAreaProvider>

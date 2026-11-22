@@ -19,6 +19,7 @@ import { CardSkeletonList } from '../../components/common/SkeletonLoader';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { useTheme } from '../../context/ThemeContext';
+import { useToast } from '../../context/ToastContext';
 import { notificationApi } from '../../services/api/studentApi';
 import { NotificationItem } from '../../types';
 import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
@@ -30,6 +31,7 @@ export const NotificationsScreen: React.FC = () => {
   const navigation = useNavigation<NavProp>();
   const queryClient = useQueryClient();
   const { colors } = useTheme();
+  const toast = useToast();
   const [tab, setTab] = useState<'all' | 'unread' | 'read'>('all');
 
   const notifQuery = useQuery({
@@ -44,8 +46,11 @@ export const NotificationsScreen: React.FC = () => {
 
   const markAllMutation = useMutation({
     mutationFn: () => notificationApi.markAllAsRead(),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications'] }),
-    onError: (err) => Alert.alert('Lỗi', extractApiError(err)),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      toast.success('Đã đánh dấu đọc tất cả');
+    },
+    onError: (err) => toast.error('Lỗi', extractApiError(err)),
   });
 
   const deleteMutation = useMutation({
@@ -67,12 +72,33 @@ export const NotificationsScreen: React.FC = () => {
     if (n.targetType && n.targetId) {
       if (n.targetType === 'QUESTION') {
         navigation.navigate('QuestionDetail', { questionId: n.targetId });
+        return;
       } else if (n.targetType === 'ARTICLE') {
         navigation.navigate('ArticleDetail', { articleId: n.targetId });
+        return;
       } else if (n.targetType === 'WORKFLOW') {
         navigation.navigate('WorkflowDetail', { workflowId: n.targetId });
+        return;
       } else if (n.targetType === 'STUDY_MATERIAL') {
         navigation.navigate('StudyMaterialDetail', { materialId: n.targetId });
+        return;
+      }
+    }
+    const url = n.actionUrl || '';
+    const match = url.match(/\/(discussions|questions|articles|workflows|materials|tickets)\/(\d+)/i);
+    if (match) {
+      const kind = match[1].toLowerCase();
+      const id = Number(match[2]);
+      if (kind === 'discussions' || kind === 'questions') {
+        navigation.navigate('QuestionDetail', { questionId: id });
+      } else if (kind === 'articles') {
+        navigation.navigate('ArticleDetail', { articleId: id });
+      } else if (kind === 'workflows') {
+        navigation.navigate('WorkflowDetail', { workflowId: id });
+      } else if (kind === 'materials') {
+        navigation.navigate('StudyMaterialDetail', { materialId: id });
+      } else if (kind === 'tickets') {
+        navigation.navigate('SupportTicketDetail', { ticketId: id });
       }
     }
   };

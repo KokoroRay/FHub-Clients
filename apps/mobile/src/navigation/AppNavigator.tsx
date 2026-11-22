@@ -12,10 +12,14 @@ import { CourseDetailScreen } from '../screens/courses/CourseDetailScreen';
 import { QuestionDetailScreen } from '../screens/discussions/QuestionDetailScreen';
 import { AskQuestionScreen } from '../screens/discussions/AskQuestionScreen';
 import { ArticleDetailScreen } from '../screens/resources/ArticleDetailScreen';
+import { CreateArticleScreen } from '../screens/resources/CreateArticleScreen';
 import { SeriesDetailScreen } from '../screens/resources/SeriesDetailScreen';
 import { WorkflowDetailScreen } from '../screens/resources/WorkflowDetailScreen';
+import { CreateWorkflowScreen } from '../screens/resources/CreateWorkflowScreen';
 import { StudyMaterialDetailScreen } from '../screens/resources/StudyMaterialDetailScreen';
+import { AddMaterialScreen } from '../screens/resources/AddMaterialScreen';
 import { CreateReviewScreen } from '../screens/resources/CreateReviewScreen';
+import { ReputationRulesScreen } from '../screens/profile/ReputationRulesScreen';
 import { DirectMessagesScreen } from '../screens/messages/DirectMessagesScreen';
 import { ChatDetailScreen } from '../screens/messages/ChatDetailScreen';
 import { SupportTicketListScreen } from '../screens/tickets/SupportTicketListScreen';
@@ -24,6 +28,7 @@ import { CreateTicketScreen } from '../screens/tickets/CreateTicketScreen';
 import { BookmarksScreen } from '../screens/profile/BookmarksScreen';
 import { SettingsScreen } from '../screens/profile/SettingsScreen';
 import { EditProfileScreen } from '../screens/profile/EditProfileScreen';
+import { UserWallScreen } from '../screens/profile/UserWallScreen';
 import { NotificationsScreen } from '../screens/notifications/NotificationsScreen';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../context/ThemeContext';
@@ -62,14 +67,30 @@ export const AppNavigator: React.FC = () => {
             options={{ presentation: 'modal' }}
           />
           <Stack.Screen name="ArticleDetail" component={ArticleDetailScreen} />
+          <Stack.Screen
+            name="CreateArticle"
+            component={CreateArticleScreen}
+            options={{ presentation: 'modal' }}
+          />
           <Stack.Screen name="SeriesDetail" component={SeriesDetailScreen} />
           <Stack.Screen name="WorkflowDetail" component={WorkflowDetailScreen} />
+          <Stack.Screen
+            name="CreateWorkflow"
+            component={CreateWorkflowScreen}
+            options={{ presentation: 'modal' }}
+          />
           <Stack.Screen name="StudyMaterialDetail" component={StudyMaterialDetailScreen} />
+          <Stack.Screen
+            name="AddMaterial"
+            component={AddMaterialScreen}
+            options={{ presentation: 'modal' }}
+          />
           <Stack.Screen
             name="CreateReview"
             component={CreateReviewScreen}
             options={{ presentation: 'modal' }}
           />
+          <Stack.Screen name="ReputationRules" component={ReputationRulesScreen} />
           <Stack.Screen name="DirectMessages" component={DirectMessagesScreen} />
           <Stack.Screen name="ChatDetail" component={ChatDetailScreen} />
           <Stack.Screen name="SupportTickets" component={SupportTicketListScreen} />
@@ -82,6 +103,7 @@ export const AppNavigator: React.FC = () => {
           <Stack.Screen name="Bookmarks" component={BookmarksScreen} />
           <Stack.Screen name="Notifications" component={NotificationsScreen} />
           <Stack.Screen name="Settings" component={SettingsScreen} />
+          <Stack.Screen name="UserWall" component={UserWallScreen} />
           <Stack.Screen
             name="EditProfile"
             component={EditProfileScreen}

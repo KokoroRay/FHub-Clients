@@ -3,8 +3,8 @@ import { NavigatorScreenParams } from '@react-navigation/native';
 export type MainTabParamList = {
   FeedTab: undefined;
   CoursesTab: { initialSearch?: string } | undefined;
-  DiscussionsTab: undefined;
-  ResourcesTab: { initialTab?: 'articles' | 'workflows' | 'materials' | 'reviews' } | undefined;
+  MessagesTab: undefined;
+  ResourcesTab: { initialTab?: 'questions' | 'articles' | 'workflows' | 'materials' | 'reviews' } | undefined;
   ProfileTab: undefined;
 };
 
@@ -25,10 +25,14 @@ export type RootStackParamList = {
   QuestionDetail: { questionId: number | string };
   AskQuestion: { courseId?: number; courseCode?: string } | undefined;
   ArticleDetail: { articleId: number | string };
+  CreateArticle: undefined;
   SeriesDetail: { seriesId: number | string };
   WorkflowDetail: { workflowId: number | string };
+  CreateWorkflow: undefined;
   StudyMaterialDetail: { materialId: number | string };
+  AddMaterial: undefined;
   CreateReview: { courseId?: number; courseCode?: string } | undefined;
+  ReputationRules: undefined;
   DirectMessages: undefined;
   ChatDetail: {
     conversationId: string;
@@ -44,4 +48,5 @@ export type RootStackParamList = {
   Notifications: undefined;
   Settings: undefined;
   EditProfile: undefined;
+  UserWall: { userId?: number } | undefined;
 };

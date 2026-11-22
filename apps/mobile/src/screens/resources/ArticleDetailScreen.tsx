@@ -20,7 +20,9 @@ import { VoteControl } from '../../components/common/VoteControl';
 import { CardSkeletonList } from '../../components/common/SkeletonLoader';
 import { ErrorState } from '../../components/common/ErrorState';
 import { ReportContentModal } from '../../components/common/ReportContentModal';
+import { RichContentView } from '../../components/common/RichContentView';
 import { useTheme } from '../../context/ThemeContext';
+import { useToast } from '../../context/ToastContext';
 import { articleApi } from '../../services/api/contentApi';
 import { bookmarkApi, voteApi } from '../../services/api/studentApi';
 import { FontSize, Spacing } from '../../constants/theme';
@@ -32,6 +34,7 @@ export const ArticleDetailScreen: React.FC = () => {
   const route = useRoute<RouteP>();
   const queryClient = useQueryClient();
   const { colors } = useTheme();
+  const toast = useToast();
   const { articleId } = route.params;
   const [reportVisible, setReportVisible] = useState(false);
 
@@ -56,16 +59,16 @@ export const ArticleDetailScreen: React.FC = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['vote-stats', 'ARTICLE', articleId] });
     },
-    onError: (err) => Alert.alert('Lỗi', extractApiError(err)),
+    onError: (err) => toast.error('Lỗi bình chọn', extractApiError(err)),
   });
 
   const bookmarkMutation = useMutation({
     mutationFn: () => bookmarkApi.addBookmark('ARTICLE', articleId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['bookmarks'] });
-      Alert.alert('Đã lưu', 'Bài viết đã được lưu vào mục Đánh dấu.');
+      toast.success('Đã lưu bài viết', 'Bài viết đã được lưu vào mục Đánh dấu.');
     },
-    onError: (err) => Alert.alert('Lỗi', extractApiError(err)),
+    onError: (err) => toast.error('Không thể lưu', extractApiError(err)),
   });
 
   const article = articleQuery.data;
@@ -130,9 +133,7 @@ export const ArticleDetailScreen: React.FC = () => {
 
             <View style={[styles.divider, { backgroundColor: colors.borderLight }]} />
 
-            <Text style={[styles.body, { color: colors.text }]}>
-              {stripHtmlAndMarkdown(article.content || 'Nội dung đang được cập nhật.')}
-            </Text>
+            <RichContentView content={article.content || 'Nội dung đang được cập nhật.'} />
 
             <View style={[styles.actionBar, { borderTopColor: colors.borderLight }]}>
               <VoteControl

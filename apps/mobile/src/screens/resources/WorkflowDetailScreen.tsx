@@ -19,7 +19,9 @@ import { CardSkeletonList } from '../../components/common/SkeletonLoader';
 import { ErrorState } from '../../components/common/ErrorState';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ReportContentModal } from '../../components/common/ReportContentModal';
+import { RichContentView } from '../../components/common/RichContentView';
 import { useTheme } from '../../context/ThemeContext';
+import { useToast } from '../../context/ToastContext';
 import { workflowApi } from '../../services/api/contentApi';
 import { bookmarkApi } from '../../services/api/studentApi';
 import { FontSize, Spacing } from '../../constants/theme';
@@ -31,6 +33,7 @@ export const WorkflowDetailScreen: React.FC = () => {
   const route = useRoute<RouteP>();
   const queryClient = useQueryClient();
   const { colors } = useTheme();
+  const toast = useToast();
   const { workflowId } = route.params;
   const [reportVisible, setReportVisible] = useState(false);
 
@@ -43,9 +46,9 @@ export const WorkflowDetailScreen: React.FC = () => {
     mutationFn: () => bookmarkApi.addBookmark('WORKFLOW', workflowId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['bookmarks'] });
-      Alert.alert('Đã lưu', 'Workflow đã được lưu vào danh sách Đánh dấu.');
+      toast.success('Đã lưu Workflow', 'Workflow đã được lưu vào mục Đánh dấu.');
     },
-    onError: (err) => Alert.alert('Lỗi', extractApiError(err)),
+    onError: (err) => toast.error('Lỗi', extractApiError(err)),
   });
 
   const workflow = workflowQuery.data;
@@ -117,9 +120,7 @@ export const WorkflowDetailScreen: React.FC = () => {
                       </View>
                       <Text style={[styles.stepTitle, { color: colors.text }]}>{st.title}</Text>
                     </View>
-                    <Text style={[styles.stepBody, { color: colors.textSecondary }]}>
-                      {stripHtmlAndMarkdown(st.content)}
-                    </Text>
+                    <RichContentView content={st.content} />
                     {st.mediaUrl ? (
                       <Image
                         source={{ uri: st.mediaUrl }}
