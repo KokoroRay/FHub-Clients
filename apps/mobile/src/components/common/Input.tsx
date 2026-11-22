@@ -1,13 +1,13 @@
 import React from 'react';
 import {
   View,
-  TextInput,
   Text,
+  TextInput,
   StyleSheet,
   TextInputProps,
   ViewStyle,
 } from 'react-native';
-import { Colors } from '../../constants/colors';
+import { useTheme } from '../../context/ThemeContext';
 import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
 
 interface InputProps extends TextInputProps {
@@ -25,26 +25,31 @@ export const Input: React.FC<InputProps> = ({
   rightIcon,
   containerStyle,
   style,
-  ...props
+  ...rest
 }) => {
+  const { colors } = useTheme();
+
   return (
     <View style={[styles.container, containerStyle]}>
-      {label && <Text style={styles.label}>{label}</Text>}
+      {label ? <Text style={[styles.label, { color: colors.text }]}>{label}</Text> : null}
       <View
         style={[
-          styles.inputContainer,
-          error ? styles.inputError : null,
+          styles.inputWrap,
+          {
+            backgroundColor: colors.inputBg,
+            borderColor: error ? colors.danger : colors.border,
+          },
         ]}
       >
-        {leftIcon && <View style={styles.leftIcon}>{leftIcon}</View>}
+        {leftIcon ? <View style={styles.iconLeft}>{leftIcon}</View> : null}
         <TextInput
-          placeholderTextColor={Colors.textMuted}
-          style={[styles.input, style]}
-          {...props}
+          placeholderTextColor={colors.textMuted}
+          style={[styles.input, { color: colors.text }, style]}
+          {...rest}
         />
-        {rightIcon && <View style={styles.rightIcon}>{rightIcon}</View>}
+        {rightIcon ? <View style={styles.iconRight}>{rightIcon}</View> : null}
       </View>
-      {error && <Text style={styles.errorText}>{error}</Text>}
+      {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
     </View>
   );
 };
@@ -54,41 +59,32 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.md,
   },
   label: {
-    fontSize: FontSize.caption,
-    fontWeight: '800',
-    color: Colors.textSecondary,
-    marginBottom: Spacing.xs,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    fontSize: FontSize.bodySm,
+    fontWeight: '600',
+    marginBottom: 6,
   },
-  inputContainer: {
+  inputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(241, 245, 249, 0.75)',
-    borderRadius: BorderRadius.lg,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderRadius: BorderRadius.sm,
     paddingHorizontal: Spacing.md,
+    minHeight: 46,
   },
-  inputError: {
-    borderColor: Colors.danger,
-    backgroundColor: Colors.dangerLight,
+  iconLeft: {
+    marginRight: Spacing.sm,
+  },
+  iconRight: {
+    marginLeft: Spacing.sm,
   },
   input: {
     flex: 1,
-    paddingVertical: 12,
     fontSize: FontSize.body,
-    color: Colors.text,
+    paddingVertical: 10,
   },
-  leftIcon: {
-    marginRight: Spacing.sm,
-  },
-  rightIcon: {
-    marginLeft: Spacing.sm,
-  },
-  errorText: {
+  error: {
     fontSize: FontSize.caption,
-    color: Colors.danger,
-    marginTop: Spacing.xs,
+    marginTop: 4,
+    fontWeight: '500',
   },
 });

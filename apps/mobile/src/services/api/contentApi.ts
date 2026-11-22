@@ -1,169 +1,354 @@
 import { apiClient } from './client';
-import { Article, SharedWorkflow, StudyMaterial } from '../../types';
-import { mockArticles, mockWorkflows, mockMaterials } from '../mockData';
+import { resolveApiUrl } from '../../constants/config';
+import { normalizeMediaUrl } from '../../utils/mediaUtils';
+import {
+  AnswerDto,
+  ApiResponse,
+  ArticleItem,
+  CommentDto,
+  CourseReviewItem,
+  PagedList,
+  QuestionItem,
+  SeriesItem,
+  StudyMaterialItem,
+  WorkflowItem,
+} from '../../types';
 
-export const contentApi = {
-  // Articles API
-  getArticles: async (search?: string): Promise<Article[]> => {
-    try {
-      const res = await apiClient.get<any>('/api/content/articles', {
-        params: { search, pageSize: 20 },
-      });
-      const items = res.data?.data?.items || res.data?.items || [];
-      if (items.length > 0) {
-        return items.map((item: any) => ({
-          id: String(item.articleId),
-          title: item.title,
-          summary: item.summary || item.title,
-          content: item.content || '',
-          coverImage: item.coverImageUrl || 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=600&auto=format&fit=crop&q=80',
-          category: 'Backend Development',
-          tags: ['dotnet', 'csharp', 'architecture'],
-          author: {
-            id: String(item.authorUserId || 1),
-            fullName: 'Sinh viên FHub',
-            role: 'Student',
-            avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80',
-          },
-          likesCount: 24,
-          bookmarksCount: 6,
-          viewsCount: 240,
-          readTimeMinutes: 5,
-          createdAt: item.createdAt || 'Hôm nay',
-        }));
-      }
-      return mockArticles;
-    } catch (e) {
-      console.warn('[contentApi.getArticles] Fallback to mock:', e);
-      return mockArticles;
-    }
+function unwrapPaged<T>(resData: any, pageNumber = 1, pageSize = 20): PagedList<T> {
+  const raw = resData?.data ?? resData;
+  if (raw && Array.isArray(raw.items)) {
+    return {
+      items: raw.items,
+      totalCount: Number(raw.totalCount ?? raw.items.length),
+      pageNumber: Number(raw.pageNumber ?? pageNumber),
+      pageSize: Number(raw.pageSize ?? pageSize),
+      totalPages: raw.totalPages,
+    };
+  }
+  const items = Array.isArray(raw) ? raw : [];
+  return {
+    items,
+    totalCount: items.length,
+    pageNumber,
+    pageSize,
+  };
+}
+
+// ─── 1. Questions & Answers API ───────────────────────────────────────────────
+export const questionApi = {
+  getQuestions: async (params?: {
+    courseId?: number;
+    status?: string;
+    semanticTagId?: number;
+    mine?: boolean;
+    search?: string;
+    sortBy?: string;
+    pageNumber?: number;
+    pageSize?: number;
+  }): Promise<PagedList<QuestionItem>> => {
+    const res = await apiClient.get<any>('/api/content/questions', { params });
+    const paged = unwrapPaged<any>(res.data, params?.pageNumber, params?.pageSize);
+    return {
+      ...paged,
+      items: paged.items.map((q: any) => ({
+        ...q,
+        questionId: Number(q.questionId ?? q.id),
+        upvoteCount: Number(q.upvoteCount ?? 0),
+        downvoteCount: Number(q.downvoteCount ?? 0),
+        viewCount: Number(q.viewCount ?? 0),
+        answerCount: Number(q.answerCount ?? 0),
+        commentCount: Number(q.commentCount ?? 0),
+        semanticTagIds: Array.isArray(q.semanticTagIds) ? q.semanticTagIds : [],
+      })),
+    };
   },
 
-  getArticleById: async (id: string): Promise<Article> => {
-    try {
-      const res = await apiClient.get<any>(`/api/content/articles/${id}`);
-      const data = res.data?.data || res.data;
-      if (data) {
-        return {
-          id: String(data.articleId),
-          title: data.title,
-          summary: data.summary || data.title,
-          content: data.content || '',
-          coverImage: data.coverImageUrl || 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=600&auto=format&fit=crop&q=80',
-          category: 'Backend Development',
-          tags: ['dotnet', 'csharp'],
-          author: {
-            id: String(data.authorUserId || 1),
-            fullName: 'Sinh viên FHub',
-            role: 'Student',
-          },
-          likesCount: 24,
-          bookmarksCount: 6,
-          viewsCount: 240,
-          readTimeMinutes: 5,
-          createdAt: data.createdAt || 'Hôm nay',
-        };
-      }
-    } catch (e) {
-      console.warn('[contentApi.getArticleById] Fallback to mock:', e);
-    }
-    return mockArticles.find((a) => a.id === id) || mockArticles[0];
+  getQuestionById: async (id: number | string): Promise<QuestionItem> => {
+    const res = await apiClient.get<ApiResponse<QuestionItem>>(`/api/content/questions/${id}`);
+    const q: any = res.data?.data ?? res.data;
+    return {
+      ...q,
+      questionId: Number(q.questionId ?? q.id),
+      upvoteCount: Number(q.upvoteCount ?? 0),
+      downvoteCount: Number(q.downvoteCount ?? 0),
+      viewCount: Number(q.viewCount ?? 0),
+      answerCount: Number(q.answerCount ?? 0),
+      commentCount: Number(q.commentCount ?? 0),
+      semanticTagIds: Array.isArray(q.semanticTagIds) ? q.semanticTagIds : [],
+    };
   },
 
-  // Workflows API
-  getWorkflows: async (search?: string): Promise<SharedWorkflow[]> => {
-    try {
-      const res = await apiClient.get<any>('/api/content/workflows', {
-        params: { search, pageSize: 20 },
-      });
-      const items = res.data?.data?.items || res.data?.items || [];
-      if (items.length > 0) {
-        return items.map((item: any) => ({
-          id: String(item.workflowId),
-          title: item.title,
-          description: item.summary || item.title,
-          courseCode: 'PRN211',
-          technology: '.NET / C#',
-          steps: item.steps || [
-            { stepNumber: 1, title: 'Bước 1: Khởi tạo', instruction: 'Thực hiện cấu hình môi trường' }
-          ],
-          author: {
-            id: String(item.authorUserId || 1),
-            fullName: 'Sinh viên FHub',
-            role: 'Student',
-            campus: 'FU-HL',
-          },
-          viewsCount: 35,
-          usageCount: 12,
-          tags: ['dotnet', 'workflow'],
-          createdAt: item.createdAt || 'Gần đây',
-        }));
-      }
-      return mockWorkflows;
-    } catch (e) {
-      console.warn('[contentApi.getWorkflows] Fallback to mock:', e);
-      return mockWorkflows;
-    }
+  createQuestion: async (payload: {
+    title: string;
+    body: string;
+    courseId?: number;
+    isAnonymous?: boolean;
+    semanticTagIds?: number[];
+  }): Promise<QuestionItem> => {
+    const res = await apiClient.post<ApiResponse<QuestionItem>>('/api/content/questions', payload);
+    return res.data?.data ?? (res.data as unknown as QuestionItem);
   },
 
-  getWorkflowById: async (id: string): Promise<SharedWorkflow> => {
-    try {
-      const res = await apiClient.get<any>(`/api/content/workflows/${id}`);
-      const data = res.data?.data || res.data;
-      if (data) {
-        return {
-          id: String(data.workflowId),
-          title: data.title,
-          description: data.summary || data.title,
-          courseCode: 'PRN211',
-          technology: '.NET / C#',
-          steps: data.steps || [],
-          author: {
-            id: String(data.authorUserId || 1),
-            fullName: 'Sinh viên FHub',
-            role: 'Student',
-            campus: 'FU-HL',
-          },
-          viewsCount: 45,
-          usageCount: 15,
-          tags: ['workflow'],
-          createdAt: data.createdAt || 'Gần đây',
-        };
-      }
-    } catch (e) {
-      console.warn('[contentApi.getWorkflowById] Fallback to mock:', e);
-    }
-    return mockWorkflows.find((w) => w.id === id) || mockWorkflows[0];
+  deleteQuestion: async (id: number | string): Promise<void> => {
+    await apiClient.delete(`/api/content/questions/${id}`);
   },
 
-  // Study Materials API
-  getMaterials: async (courseId?: string, search?: string): Promise<StudyMaterial[]> => {
-    try {
-      const res = await apiClient.get<any>('/api/content/study-materials', {
-        params: { courseId, search, pageSize: 20 },
-      });
-      const items = res.data?.data?.items || res.data?.items || [];
-      if (items.length > 0) {
-        return items.map((item: any) => ({
-          id: String(item.studyMaterialId),
-          title: item.title,
-          description: item.description || '',
-          courseCode: 'PRN211',
-          fileType: item.materialType === 'LINK' ? 'LINK' : 'PDF',
-          fileSizeMb: item.fileSizeBytes ? Number((item.fileSizeBytes / (1024 * 1024)).toFixed(1)) : 2.5,
-          downloadsCount: item.downloadCount || 0,
-          author: {
-            id: String(item.uploaderUserId || 1),
-            fullName: 'Sinh viên FHub',
-          },
-          semesterUploaded: 'Spring 2025',
-          createdAt: item.createdAt || 'Gần đây',
-        }));
-      }
-      return mockMaterials;
-    } catch (e) {
-      console.warn('[contentApi.getMaterials] Fallback to mock:', e);
-      return mockMaterials;
+  getAnswers: async (questionId: number | string): Promise<AnswerDto[]> => {
+    const res = await apiClient.get<any>(`/api/content/questions/${questionId}/answers`);
+    const raw = res.data?.data ?? res.data;
+    const list = Array.isArray(raw) ? raw : Array.isArray(raw?.items) ? raw.items : [];
+    return list.map((a: any) => ({
+      ...a,
+      answerId: Number(a.answerId ?? a.id),
+      upvoteCount: Number(a.upvoteCount ?? 0),
+      downvoteCount: Number(a.downvoteCount ?? 0),
+      commentsCount: Number(a.commentsCount ?? a.comments?.length ?? 0),
+    }));
+  },
+
+  createAnswer: async (
+    questionId: number | string,
+    payload: { body: string; isAnonymous?: boolean }
+  ): Promise<AnswerDto> => {
+    const res = await apiClient.post<ApiResponse<AnswerDto>>(
+      `/api/content/questions/${questionId}/answers`,
+      payload
+    );
+    return res.data?.data ?? (res.data as unknown as AnswerDto);
+  },
+
+  markBestAnswer: async (questionId: number | string, answerId: number | string): Promise<QuestionItem> => {
+    const res = await apiClient.put<ApiResponse<QuestionItem>>(
+      `/api/content/questions/${questionId}/best-answer/${answerId}`
+    );
+    return res.data?.data ?? (res.data as unknown as QuestionItem);
+  },
+
+  getQuestionComments: async (questionId: number | string): Promise<CommentDto[]> => {
+    const res = await apiClient.get<any>(`/api/content/questions/${questionId}/comments`);
+    const raw = res.data?.data ?? res.data;
+    return Array.isArray(raw) ? raw : [];
+  },
+
+  createQuestionComment: async (
+    questionId: number | string,
+    payload: { body: string; isAnonymous?: boolean }
+  ): Promise<CommentDto> => {
+    const res = await apiClient.post<ApiResponse<CommentDto>>(
+      `/api/content/questions/${questionId}/comments`,
+      payload
+    );
+    return res.data?.data ?? (res.data as unknown as CommentDto);
+  },
+
+  createAnswerComment: async (
+    answerId: number | string,
+    payload: { body: string; isAnonymous?: boolean }
+  ): Promise<CommentDto> => {
+    const res = await apiClient.post<ApiResponse<CommentDto>>(
+      `/api/content/answers/${answerId}/comments`,
+      payload
+    );
+    return res.data?.data ?? (res.data as unknown as CommentDto);
+  },
+};
+
+// ─── 2. Articles & Series API ─────────────────────────────────────────────────
+export const articleApi = {
+  getArticles: async (params?: {
+    search?: string;
+    authorUserId?: number;
+    semanticTagId?: number;
+    mine?: boolean;
+    status?: string;
+    pageNumber?: number;
+    pageSize?: number;
+  }): Promise<PagedList<ArticleItem>> => {
+    const res = await apiClient.get<any>('/api/content/articles', { params });
+    const paged = unwrapPaged<any>(res.data, params?.pageNumber, params?.pageSize);
+    return {
+      ...paged,
+      items: paged.items.map((a: any) => ({
+        ...a,
+        articleId: Number(a.articleId ?? a.id),
+        coverImageUrl: a.coverImageUrl ? normalizeMediaUrl(a.coverImageUrl) : undefined,
+        semanticTagIds: Array.isArray(a.semanticTagIds) ? a.semanticTagIds : [],
+      })),
+    };
+  },
+
+  getArticleById: async (id: number | string): Promise<ArticleItem> => {
+    const res = await apiClient.get<ApiResponse<ArticleItem>>(`/api/content/articles/${id}`);
+    const a: any = res.data?.data ?? res.data;
+    return {
+      ...a,
+      articleId: Number(a.articleId ?? a.id),
+      coverImageUrl: a.coverImageUrl ? normalizeMediaUrl(a.coverImageUrl) : undefined,
+      semanticTagIds: Array.isArray(a.semanticTagIds) ? a.semanticTagIds : [],
+    };
+  },
+};
+
+export const seriesApi = {
+  getSeriesList: async (params?: {
+    mine?: boolean;
+    search?: string;
+    sortBy?: string;
+    pageNumber?: number;
+    pageSize?: number;
+  }): Promise<PagedList<SeriesItem>> => {
+    const res = await apiClient.get<any>('/api/content/series', { params });
+    const paged = unwrapPaged<any>(res.data, params?.pageNumber, params?.pageSize);
+    return {
+      ...paged,
+      items: paged.items.map((s: any) => ({
+        ...s,
+        seriesId: Number(s.seriesId ?? s.id),
+        coverImageUrl: s.coverImageUrl ? normalizeMediaUrl(s.coverImageUrl) : undefined,
+      })),
+    };
+  },
+
+  getSeriesById: async (id: number | string): Promise<SeriesItem> => {
+    const res = await apiClient.get<ApiResponse<SeriesItem>>(`/api/content/series/${id}`);
+    const s: any = res.data?.data ?? res.data;
+    return {
+      ...s,
+      seriesId: Number(s.seriesId ?? s.id),
+      coverImageUrl: s.coverImageUrl ? normalizeMediaUrl(s.coverImageUrl) : undefined,
+      items: Array.isArray(s.items) ? s.items : [],
+    };
+  },
+};
+
+// ─── 3. Workflows API ─────────────────────────────────────────────────────────
+export const workflowApi = {
+  getWorkflows: async (params?: {
+    courseId?: number;
+    tagId?: number;
+    authorId?: number;
+    status?: string;
+    search?: string;
+    pageNumber?: number;
+    pageSize?: number;
+  }): Promise<PagedList<WorkflowItem>> => {
+    const res = await apiClient.get<any>('/api/content/workflows', { params });
+    const paged = unwrapPaged<any>(res.data, params?.pageNumber, params?.pageSize);
+    return {
+      ...paged,
+      items: paged.items.map((w: any) => ({
+        ...w,
+        workflowId: Number(w.workflowId ?? w.id),
+        semanticTagIds: Array.isArray(w.semanticTagIds) ? w.semanticTagIds : [],
+      })),
+    };
+  },
+
+  getWorkflowById: async (id: number | string): Promise<WorkflowItem> => {
+    const res = await apiClient.get<ApiResponse<WorkflowItem>>(`/api/content/workflows/${id}`);
+    const w: any = res.data?.data ?? res.data;
+    return {
+      ...w,
+      workflowId: Number(w.workflowId ?? w.id),
+      steps: Array.isArray(w.steps)
+        ? w.steps.map((st: any) => ({
+            ...st,
+            mediaUrl: st.mediaUrl ? normalizeMediaUrl(st.mediaUrl) : undefined,
+          }))
+        : [],
+      semanticTagIds: Array.isArray(w.semanticTagIds) ? w.semanticTagIds : [],
+    };
+  },
+};
+
+// ─── 4. Study Materials API ───────────────────────────────────────────────────
+export const studyMaterialApi = {
+  getMaterials: async (params?: {
+    courseId?: number;
+    search?: string;
+    materialType?: string;
+    pageNumber?: number;
+    pageSize?: number;
+  }): Promise<PagedList<StudyMaterialItem>> => {
+    const res = await apiClient.get<any>('/api/content/study-materials', { params });
+    const paged = unwrapPaged<any>(res.data, params?.pageNumber, params?.pageSize);
+    return {
+      ...paged,
+      items: paged.items.map((m: any) => ({
+        ...m,
+        studyMaterialId: Number(m.studyMaterialId ?? m.id),
+        downloadCount: Number(m.downloadCount ?? 0),
+        semanticTagIds: Array.isArray(m.semanticTagIds) ? m.semanticTagIds : [],
+      })),
+    };
+  },
+
+  getMaterialById: async (id: number | string): Promise<StudyMaterialItem> => {
+    const res = await apiClient.get<ApiResponse<StudyMaterialItem>>(`/api/content/study-materials/${id}`);
+    const m: any = res.data?.data ?? res.data;
+    return {
+      ...m,
+      studyMaterialId: Number(m.studyMaterialId ?? m.id),
+      downloadCount: Number(m.downloadCount ?? 0),
+      semanticTagIds: Array.isArray(m.semanticTagIds) ? m.semanticTagIds : [],
+    };
+  },
+
+  getDownloadUrl: (id: number | string, fileId?: number | string): string => {
+    if (fileId && Number(fileId) > 0) {
+      return resolveApiUrl(`/api/content/study-materials/${id}/files/${fileId}/download`);
     }
+    return resolveApiUrl(`/api/content/study-materials/${id}/download`);
+  },
+};
+
+// ─── 5. Course Evaluations (Reviews) API ──────────────────────────────────────
+export const courseReviewApi = {
+  getReviews: async (params?: {
+    courseId?: number;
+    semesterCode?: string;
+    academicYear?: number;
+    minRating?: number;
+    maxRating?: number;
+    semanticTagId?: number;
+    mine?: boolean;
+    search?: string;
+    sortBy?: string;
+    pageNumber?: number;
+    pageSize?: number;
+  }): Promise<PagedList<CourseReviewItem>> => {
+    const res = await apiClient.get<any>('/api/content/course-reviews', { params });
+    const paged = unwrapPaged<any>(res.data, params?.pageNumber, params?.pageSize);
+    return {
+      ...paged,
+      items: paged.items.map((r: any) => ({
+        ...r,
+        courseReviewId: Number(r.courseReviewId ?? r.id),
+        overallRating: Number(r.overallRating ?? 0),
+        difficultyRating: Number(r.difficultyRating ?? 0),
+        workloadRating: Number(r.workloadRating ?? 0),
+        semanticTagIds: Array.isArray(r.semanticTagIds) ? r.semanticTagIds : [],
+      })),
+    };
+  },
+
+  createReview: async (payload: {
+    courseId: number;
+    semesterCode: string;
+    academicYear: number;
+    overallRating: number;
+    difficultyRating: number;
+    workloadRating: number;
+    workloadHoursPerWeek?: number;
+    reviewContent?: string;
+    survivalTips?: string;
+    isAnonymous?: boolean;
+    semanticTagIds?: number[];
+  }): Promise<CourseReviewItem> => {
+    const res = await apiClient.post<ApiResponse<CourseReviewItem>>(
+      '/api/content/course-reviews',
+      payload
+    );
+    return res.data?.data ?? (res.data as unknown as CourseReviewItem);
   },
 };

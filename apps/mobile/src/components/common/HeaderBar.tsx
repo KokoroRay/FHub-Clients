@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -7,168 +7,337 @@ import {
   Modal,
   FlatList,
   Image,
-  Animated,
+  Platform,
 } from 'react-native';
-import { Ionicons, Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Colors } from '../../constants/colors';
-import { BorderRadius, FontSize, Spacing, CommonStyles } from '../../constants/theme';
+import { Feather, Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useQuery } from '@tanstack/react-query';
+import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../hooks/useAuth';
-import { mockCampuses } from '../../services/mockData';
-import { CampusCode } from '../../types';
+import { taxonomyApi } from '../../services/api/taxonomyApi';
+import { directMessageApi, notificationApi } from '../../services/api/studentApi';
+import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
+import { RootStackParamList } from '../../navigation/types';
 
 interface HeaderBarProps {
-  onSearchPress?: () => void;
-  onNotificationsPress?: () => void;
   title?: string;
+  showLogo?: boolean;
   showBack?: boolean;
-  onBackPress?: () => void;
-  unreadCount?: number;
+  showCampusSelector?: boolean;
+  showNotifications?: boolean;
+  showMessages?: boolean;
+  showQuickCreate?: boolean;
+  showSearch?: boolean;
+  onSearchPress?: () => void;
+  rightAction?: React.ReactNode;
 }
 
 export const HeaderBar: React.FC<HeaderBarProps> = ({
-  onSearchPress,
-  onNotificationsPress,
   title,
+  showLogo = false,
   showBack = false,
-  onBackPress,
-  unreadCount = 2,
+  showCampusSelector = false,
+  showNotifications = true,
+  showMessages = false,
+  showQuickCreate = false,
+  showSearch = true,
+  onSearchPress,
+  rightAction,
 }) => {
   const insets = useSafeAreaInsets();
-  const { currentCampus, setCurrentCampus } = useAuth();
-  const [isCampusModalOpen, setIsCampusModalOpen] = useState(false);
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { colors } = useTheme();
+  const { currentCampus, setCampus, isAuthenticated } = useAuth();
+  const [campusModalVisible, setCampusModalVisible] = useState(false);
+  const [createModalVisible, setCreateModalVisible] = useState(false);
 
-  const badgeScale = useRef(new Animated.Value(1)).current;
+  const { data: campuses = [] } = useQuery({
+    queryKey: ['campuses'],
+    queryFn: taxonomyApi.getCampuses,
+    enabled: showCampusSelector,
+    staleTime: 10 * 60 * 1000,
+  });
 
-  useEffect(() => {
-    if (unreadCount > 0) {
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(badgeScale, { toValue: 1.18, duration: 600, useNativeDriver: true }),
-          Animated.timing(badgeScale, { toValue: 1, duration: 600, useNativeDriver: true }),
-          Animated.delay(2400),
-        ])
-      ).start();
+  const { data: notifications = [] } = useQuery({
+    queryKey: ['notifications'],
+    queryFn: () => notificationApi.getNotifications({ pageSize: 30 }),
+    enabled: isAuthenticated && showNotifications,
+    staleTime: 30_000,
+  });
+
+  const { data: conversations = [] } = useQuery({
+    queryKey: ['conversations'],
+    queryFn: directMessageApi.getConversations,
+    enabled: isAuthenticated && showMessages,
+    staleTime: 30_000,
+  });
+
+  const unreadNotifCount = notifications.filter((n) => !n.isRead).length;
+  const unreadMsgCount = conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
+
+  const selectedCampusLabel =
+    currentCampus === 'ALL'
+      ? 'Toàn hệ thống'
+      : campuses.find((c) => c.code === currentCampus)?.name || currentCampus;
+
+  const campusOptions = [
+    { id: 0, code: 'ALL', name: 'Toàn hệ thống FPTU', location: 'Tất cả cơ sở' },
+    ...campuses,
+  ];
+
+  const handleSearch = () => {
+    if (onSearchPress) {
+      onSearchPress();
+    } else {
+      navigation.navigate('Search');
     }
-  }, [unreadCount]);
-
-  const selectedCampusObj = mockCampuses.find((c) => c.code === currentCampus) || mockCampuses[0];
+  };
 
   return (
-    <View style={[styles.header, { paddingTop: insets.top, height: 54 + insets.top }, CommonStyles.headerShadow]}>
-      <View style={styles.leftContainer}>
-        {showBack ? (
-          <TouchableOpacity onPress={onBackPress} style={styles.iconButton}>
-            <Ionicons name="arrow-back" size={20} color={Colors.text} />
-          </TouchableOpacity>
-        ) : (
-          <View style={styles.brandRow}>
-            <Image
-              source={require('../../../assets/fhub-remove-background.png')}
-              style={styles.logoImage}
-              resizeMode="contain"
-            />
-            <View style={styles.brandTextCol}>
-              <View style={styles.logoTitleRow}>
-                <Text style={styles.logoText}>FHub</Text>
-                <View style={styles.eduTag}>
-                  <Text style={styles.eduText}>EDU</Text>
-                </View>
-              </View>
+    <View
+      style={[
+        styles.wrapper,
+        {
+          paddingTop: insets.top + (Platform.OS === 'android' ? 6 : 2),
+          backgroundColor: colors.surface,
+          borderBottomColor: colors.border,
+        },
+      ]}
+    >
+      <View style={styles.row}>
+        {/* Left: Back or Logo or Title */}
+        <View style={styles.leftSection}>
+          {showBack ? (
+            <TouchableOpacity
+              onPress={() => navigation.goBack()}
+              style={[styles.iconBtn, { backgroundColor: colors.surfaceSubtle }]}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Feather name="arrow-left" size={20} color={colors.text} />
+            </TouchableOpacity>
+          ) : null}
+
+          {showLogo ? (
+            <View style={styles.brandWrap}>
+              <Image
+                source={require('../../../assets/fhub-remove-background.png')}
+                style={styles.logo}
+                resizeMode="contain"
+              />
+              <Text style={[styles.brandText, { color: colors.text }]} numberOfLines={1}>
+                FHub
+              </Text>
             </View>
-          </View>
-        )}
+          ) : title ? (
+            <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
+              {title}
+            </Text>
+          ) : null}
 
-        {title ? (
-          <Text style={styles.pageTitle} numberOfLines={1}>
-            {title}
-          </Text>
-        ) : (
-          /* Campus Selector */
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={() => setIsCampusModalOpen(true)}
-            style={styles.campusButton}
-          >
-            <Feather name="map-pin" size={12} color={Colors.primary} />
-            <Text style={styles.campusText}>{selectedCampusObj.code}</Text>
-            <Ionicons name="chevron-down" size={12} color={Colors.textSecondary} />
-          </TouchableOpacity>
-        )}
-      </View>
+          {showCampusSelector && (
+            <TouchableOpacity
+              onPress={() => setCampusModalVisible(true)}
+              style={[
+                styles.campusPill,
+                { backgroundColor: colors.surfaceSubtle, borderColor: colors.border },
+              ]}
+            >
+              <Feather name="map-pin" size={12} color={colors.primary} />
+              <Text style={[styles.campusText, { color: colors.textSecondary }]} numberOfLines={1}>
+                {selectedCampusLabel}
+              </Text>
+              <Feather name="chevron-down" size={12} color={colors.textMuted} />
+            </TouchableOpacity>
+          )}
+        </View>
 
-      <View style={styles.rightContainer}>
-        {onSearchPress && (
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={onSearchPress}
-            style={styles.iconButton}
-          >
-            <Feather name="search" size={19} color={Colors.textSecondary} />
-          </TouchableOpacity>
-        )}
+        {/* Right Actions */}
+        <View style={styles.rightSection}>
+          {rightAction}
 
-        {onNotificationsPress && (
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={onNotificationsPress}
-            style={styles.iconButton}
-          >
-            <Feather name="bell" size={19} color={Colors.textSecondary} />
-            {unreadCount > 0 && (
-              <Animated.View style={[styles.badgeDot, { transform: [{ scale: badgeScale }] }]}>
-                <Text style={styles.badgeText}>{unreadCount}</Text>
-              </Animated.View>
-            )}
-          </TouchableOpacity>
-        )}
+          {showSearch && (
+            <TouchableOpacity
+              onPress={handleSearch}
+              style={[styles.iconBtn, { backgroundColor: colors.surfaceSubtle }]}
+            >
+              <Feather name="search" size={18} color={colors.text} />
+            </TouchableOpacity>
+          )}
+
+          {showQuickCreate && (
+            <TouchableOpacity
+              onPress={() => setCreateModalVisible(true)}
+              style={[styles.createBtn, { backgroundColor: colors.primary }]}
+            >
+              <Feather name="plus" size={17} color="#FFFFFF" />
+            </TouchableOpacity>
+          )}
+
+          {showMessages && (
+            <TouchableOpacity
+              onPress={() => navigation.navigate('DirectMessages')}
+              style={[styles.iconBtn, { backgroundColor: colors.surfaceSubtle }]}
+            >
+              <Ionicons name="chatbubble-ellipses-outline" size={18} color={colors.text} />
+              {unreadMsgCount > 0 && (
+                <View style={[styles.badgeDot, { backgroundColor: colors.danger }]}>
+                  <Text style={styles.badgeText}>
+                    {unreadMsgCount > 9 ? '9+' : unreadMsgCount}
+                  </Text>
+                </View>
+              )}
+            </TouchableOpacity>
+          )}
+
+          {showNotifications && (
+            <TouchableOpacity
+              onPress={() => navigation.navigate('Notifications')}
+              style={[styles.iconBtn, { backgroundColor: colors.surfaceSubtle }]}
+            >
+              <Feather name="bell" size={18} color={colors.text} />
+              {unreadNotifCount > 0 && (
+                <View style={[styles.badgeDot, { backgroundColor: colors.danger }]}>
+                  <Text style={styles.badgeText}>
+                    {unreadNotifCount > 9 ? '9+' : unreadNotifCount}
+                  </Text>
+                </View>
+              )}
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
 
       {/* Campus Selector Modal */}
       <Modal
-        visible={isCampusModalOpen}
+        visible={campusModalVisible}
         transparent
         animationType="fade"
-        onRequestClose={() => setIsCampusModalOpen(false)}
+        onRequestClose={() => setCampusModalVisible(false)}
       >
         <TouchableOpacity
+          style={[styles.modalBackdrop, { backgroundColor: colors.overlayTranslucent }]}
           activeOpacity={1}
-          onPress={() => setIsCampusModalOpen(false)}
-          style={styles.modalBackdrop}
+          onPress={() => setCampusModalVisible(false)}
         >
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Chọn cơ sở đào tạo</Text>
+          <View
+            style={[styles.modalCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          >
+            <Text style={[styles.modalTitle, { color: colors.text }]}>Chọn Cơ sở FPTU</Text>
             <FlatList
-              data={mockCampuses}
+              data={campusOptions}
               keyExtractor={(item) => item.code}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={[
-                    styles.campusItem,
-                    item.code === currentCampus && styles.campusItemActive,
-                  ]}
-                  onPress={() => {
-                    setCurrentCampus(item.code as CampusCode);
-                    setIsCampusModalOpen(false);
-                  }}
-                >
-                  <View style={styles.campusInfo}>
-                    <Text
-                      style={[
-                        styles.campusName,
-                        item.code === currentCampus && styles.activeCampusText,
-                      ]}
-                    >
-                      {item.name}
-                    </Text>
-                    <Text style={styles.campusLocation}>{item.location}</Text>
-                  </View>
-                  {item.code === currentCampus && (
-                    <Ionicons name="checkmark-circle" size={20} color={Colors.primary} />
-                  )}
-                </TouchableOpacity>
-              )}
+              renderItem={({ item }) => {
+                const active = currentCampus === item.code;
+                return (
+                  <TouchableOpacity
+                    style={[
+                      styles.modalItem,
+                      {
+                        backgroundColor: active ? colors.primaryLight : 'transparent',
+                        borderColor: active ? colors.primary : 'transparent',
+                      },
+                    ]}
+                    onPress={() => {
+                      setCampus(item.code);
+                      setCampusModalVisible(false);
+                    }}
+                  >
+                    <View style={{ flex: 1 }}>
+                      <Text
+                        style={[
+                          styles.modalItemTitle,
+                          { color: active ? colors.primary : colors.text },
+                        ]}
+                      >
+                        {item.name}
+                      </Text>
+                      {item.location ? (
+                        <Text style={[styles.modalItemSub, { color: colors.textMuted }]}>
+                          {item.location}
+                        </Text>
+                      ) : null}
+                    </View>
+                    {active && <Feather name="check" size={18} color={colors.primary} />}
+                  </TouchableOpacity>
+                );
+              }}
             />
+          </View>
+        </TouchableOpacity>
+      </Modal>
+
+      {/* Quick Create Modal (matches Web FE "+ Create" header button) */}
+      <Modal
+        visible={createModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setCreateModalVisible(false)}
+      >
+        <TouchableOpacity
+          style={[styles.modalBackdrop, { backgroundColor: colors.overlayTranslucent }]}
+          activeOpacity={1}
+          onPress={() => setCreateModalVisible(false)}
+        >
+          <View
+            style={[styles.modalCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          >
+            <Text style={[styles.modalTitle, { color: colors.text }]}>Tạo mới trên FHub</Text>
+
+            <TouchableOpacity
+              style={styles.createOption}
+              onPress={() => {
+                setCreateModalVisible(false);
+                navigation.navigate('AskQuestion');
+              }}
+            >
+              <View style={[styles.createIcon, { backgroundColor: colors.moduleDiscussionsBg }]}>
+                <Feather name="help-circle" size={18} color={colors.moduleDiscussions} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.modalItemTitle, { color: colors.text }]}>Đặt câu hỏi Q&A</Text>
+                <Text style={[styles.modalItemSub, { color: colors.textMuted }]}>
+                  Hỏi đáp học thuật, bài tập, đồ án theo môn học
+                </Text>
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.createOption}
+              onPress={() => {
+                setCreateModalVisible(false);
+                navigation.navigate('CreateReview');
+              }}
+            >
+              <View style={[styles.createIcon, { backgroundColor: colors.moduleRatingsBg }]}>
+                <Feather name="star" size={18} color={colors.moduleRatings} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.modalItemTitle, { color: colors.text }]}>Đánh giá môn học</Text>
+                <Text style={[styles.modalItemSub, { color: colors.textMuted }]}>
+                  Chia sẻ độ khó, workload và kinh nghiệm qua môn
+                </Text>
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.createOption}
+              onPress={() => {
+                setCreateModalVisible(false);
+                navigation.navigate('CreateTicket');
+              }}
+            >
+              <View style={[styles.createIcon, { backgroundColor: colors.moduleHelpdeskBg }]}>
+                <Feather name="life-buoy" size={18} color={colors.moduleHelpdesk} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.modalItemTitle, { color: colors.text }]}>Gửi phiếu hỗ trợ</Text>
+                <Text style={[styles.modalItemSub, { color: colors.textMuted }]}>
+                  Liên hệ đội ngũ quản trị & hỗ trợ sinh viên
+                </Text>
+              </View>
+            </TouchableOpacity>
           </View>
         </TouchableOpacity>
       </Modal>
@@ -177,165 +346,139 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
 };
 
 const styles = StyleSheet.create({
-  header: {
-    height: 60,
-    backgroundColor: Colors.glassBg,
+  wrapper: {
+    borderBottomWidth: 1,
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: 10,
+  },
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: Spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(226, 232, 240, 0.7)',
+    minHeight: 40,
+    gap: Spacing.sm,
   },
-  leftContainer: {
+  leftSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
     flex: 1,
+    gap: Spacing.sm,
+  },
+  rightSection: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 8,
   },
-  brandRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginRight: Spacing.sm,
-  },
-  logoImage: {
-    width: 34,
-    height: 34,
-    marginRight: 6,
-  },
-  brandTextCol: {
-    marginRight: 8,
-  },
-  logoTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  logoText: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: Colors.text,
-    letterSpacing: -0.5,
-  },
-  eduTag: {
-    backgroundColor: 'rgba(239, 246, 255, 0.9)',
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderRadius: BorderRadius.round,
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-    marginLeft: 4,
-  },
-  eduText: {
-    fontSize: 9,
-    fontWeight: '800',
-    color: Colors.primary,
-  },
-  campusButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(241, 245, 249, 0.85)',
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-    borderRadius: BorderRadius.pill,
-    borderWidth: 1,
-    borderColor: 'rgba(226, 232, 240, 0.8)',
-    gap: 4,
-  },
-  campusText: {
-    fontSize: FontSize.caption,
-    fontWeight: '800',
-    color: Colors.text,
-  },
-  pageTitle: {
-    fontSize: FontSize.titleSm,
-    fontWeight: '900',
-    color: Colors.text,
-    marginLeft: Spacing.sm,
-  },
-  rightContainer: {
+  brandWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  iconButton: {
-    width: 38,
-    height: 38,
+  logo: {
+    width: 28,
+    height: 28,
+    borderRadius: 6,
+  },
+  brandText: {
+    fontSize: FontSize.title,
+    fontWeight: '800',
+    letterSpacing: -0.4,
+  },
+  title: {
+    fontSize: FontSize.title,
+    fontWeight: '700',
+    flexShrink: 1,
+  },
+  campusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: BorderRadius.pill,
-    backgroundColor: 'rgba(241, 245, 249, 0.8)',
+    borderWidth: 1,
+    maxWidth: 145,
+  },
+  campusText: {
+    fontSize: FontSize.caption,
+    fontWeight: '600',
+    flexShrink: 1,
+  },
+  iconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
-    borderWidth: 1,
-    borderColor: 'rgba(226, 232, 240, 0.7)',
+  },
+  createBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   badgeDot: {
     position: 'absolute',
-    top: 2,
-    right: 2,
-    backgroundColor: Colors.danger,
-    borderRadius: 10,
+    top: -2,
+    right: -2,
     minWidth: 16,
     height: 16,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 3,
-    borderWidth: 1.5,
-    borderColor: '#FFF',
   },
   badgeText: {
-    color: '#FFF',
+    color: '#FFFFFF',
     fontSize: 9,
     fontWeight: '800',
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: Colors.overlayTranslucent,
     justifyContent: 'center',
-    alignItems: 'center',
-    padding: Spacing.lg,
+    padding: Spacing.xl,
   },
-  modalContent: {
-    width: '100%',
-    maxHeight: '70%',
-    backgroundColor: Colors.surface,
-    borderRadius: BorderRadius.xxl,
-    padding: Spacing.lg,
+  modalCard: {
+    borderRadius: BorderRadius.md,
     borderWidth: 1,
-    borderColor: Colors.border,
+    padding: Spacing.lg,
+    maxHeight: '70%',
   },
   modalTitle: {
     fontSize: FontSize.titleSm,
-    fontWeight: '900',
-    color: Colors.text,
+    fontWeight: '700',
     marginBottom: Spacing.md,
   },
-  campusItem: {
+  modalItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: Spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.borderLight,
-  },
-  campusItemActive: {
-    backgroundColor: Colors.primarySoft,
+    paddingVertical: 11,
     paddingHorizontal: Spacing.md,
-    borderRadius: BorderRadius.lg,
+    borderRadius: BorderRadius.sm,
+    borderWidth: 1,
+    marginBottom: 6,
   },
-  campusInfo: {
-    flex: 1,
-    marginRight: Spacing.sm,
-  },
-  campusName: {
+  modalItemTitle: {
     fontSize: FontSize.body,
-    fontWeight: '700',
-    color: Colors.text,
+    fontWeight: '600',
   },
-  activeCampusText: {
-    color: Colors.primary,
-  },
-  campusLocation: {
+  modalItemSub: {
     fontSize: FontSize.caption,
-    color: Colors.textSecondary,
     marginTop: 2,
+  },
+  createOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingVertical: 12,
+  },
+  createIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

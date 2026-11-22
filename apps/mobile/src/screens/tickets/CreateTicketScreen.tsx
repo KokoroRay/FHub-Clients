@@ -3,122 +3,129 @@ import {
   View,
   Text,
   ScrollView,
-  StyleSheet,
   TouchableOpacity,
+  StyleSheet,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { HeaderBar } from '../../components/common/HeaderBar';
 import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
-import { Colors } from '../../constants/colors';
+import { useTheme } from '../../context/ThemeContext';
+import { studentSupportTicketApi } from '../../services/api/studentApi';
 import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
-import { studentApi } from '../../services/api/studentApi';
+import { extractApiError } from '../../utils/formatters';
+
+const CATEGORIES = [
+  { code: 'GENERAL', label: 'Hỗ trợ chung' },
+  { code: 'ACCOUNT', label: 'Tài khoản' },
+  { code: 'ACADEMIC', label: 'Học thuật' },
+  { code: 'TECHNICAL', label: 'Kỹ thuật' },
+];
+
+const PRIORITIES = [
+  { code: 'LOW', label: 'Thấp' },
+  { code: 'MEDIUM', label: 'Trung bình' },
+  { code: 'HIGH', label: 'Cao' },
+];
 
 export const CreateTicketScreen: React.FC = () => {
   const navigation = useNavigation();
+  const queryClient = useQueryClient();
+  const { colors } = useTheme();
+
   const [title, setTitle] = useState('');
-  const [category, setCategory] = useState('Academic Records');
-  const [priority, setPriority] = useState('NORMAL');
+  const [category, setCategory] = useState('GENERAL');
+  const [priority, setPriority] = useState('MEDIUM');
   const [description, setDescription] = useState('');
-  const [submitting, setSubmitting] = useState(false);
 
-  const categories = [
-    'Academic Records',
-    'Attendance Issue',
-    'Technical Support',
-    'Course Feedback',
-    'Tuition & Fees',
-  ];
-
-  const priorities = [
-    { id: 'LOW', label: 'Thấp' },
-    { id: 'NORMAL', label: 'Bình thường' },
-    { id: 'HIGH', label: 'Khẩn cấp' },
-  ];
-
-  const handleSubmit = async () => {
-    if (!title.trim() || !description.trim()) {
-      Alert.alert('Thiếu thông tin', 'Vui lòng nhập tiêu đề và nội dung cần hỗ trợ.');
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      await studentApi.createTicket({
-        title,
+  const createMutation = useMutation({
+    mutationFn: () =>
+      studentSupportTicketApi.createTicket({
+        title: title.trim(),
         category,
-        description,
         priority,
-      });
-
-      Alert.alert('Thành công', 'Vé hỗ trợ của bạn đã được gửi tới cán bộ nhà trường.', [
+        description: description.trim(),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['support-tickets'] });
+      Alert.alert('Đã gửi phiếu hỗ trợ', 'Đội ngũ FHub đã tiếp nhận yêu cầu của bạn.', [
         { text: 'OK', onPress: () => navigation.goBack() },
       ]);
-    } catch (e) {
-      Alert.alert('Thông báo', 'Đã lưu yêu cầu của bạn.');
-      navigation.goBack();
-    } finally {
-      setSubmitting(false);
+    },
+    onError: (err) => Alert.alert('Không thể tạo phiếu', extractApiError(err)),
+  });
+
+  const handleSubmit = () => {
+    if (title.trim().length < 5) {
+      Alert.alert('Thiếu thông tin', 'Tiêu đề cần tối thiểu 5 ký tự.');
+      return;
     }
+    if (description.trim().length < 10) {
+      Alert.alert('Thiếu thông tin', 'Mô tả chi tiết cần tối thiểu 10 ký tự.');
+      return;
+    }
+    createMutation.mutate();
   };
 
   return (
-    <View style={styles.container}>
-      <HeaderBar
-        title="Tạo vé hỗ trợ mới"
-        showBack
-        onBackPress={() => navigation.goBack()}
-      />
-
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.helperBox}>
-          Cán bộ hỗ trợ sinh viên sẽ tiếp nhận và xử lý vé trong vòng 24 giờ làm việc. Hãy mô tả chi tiết vấn đề kèm thông tin MSSV nếu cần.
-        </Text>
-
+    <KeyboardAvoidingView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <HeaderBar title="Tạo phiếu hỗ trợ" showBack showSearch={false} showNotifications={false} />
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Input
-          label="Tiêu đề yêu cầu"
-          placeholder="Ví dụ: Xin cập nhật kết quả chứng chỉ IELTS..."
+          label="Tiêu đề yêu cầu *"
+          placeholder="Tóm tắt ngắn gọn vấn đề của bạn"
           value={title}
           onChangeText={setTitle}
         />
 
-        {/* Category Picker */}
-        <Text style={styles.fieldLabel}>DANH MỤC HỖ TRỢ</Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.horizontalScroll}
-          contentContainerStyle={styles.chipList}
-        >
-          {categories.map((cat) => {
-            const isSelected = category === cat;
+        <Text style={[styles.label, { color: colors.text }]}>Danh mục</Text>
+        <View style={styles.chipGrid}>
+          {CATEGORIES.map((c) => {
+            const active = category === c.code;
             return (
               <TouchableOpacity
-                key={cat}
-                onPress={() => setCategory(cat)}
-                style={[styles.chip, isSelected && styles.chipActive]}
+                key={c.code}
+                onPress={() => setCategory(c.code)}
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor: active ? colors.primary : colors.surface,
+                    borderColor: active ? colors.primary : colors.border,
+                  },
+                ]}
               >
-                <Text style={[styles.chipText, isSelected && styles.chipTextActive]}>
-                  {cat}
+                <Text style={[styles.chipText, { color: active ? '#FFFFFF' : colors.textSecondary }]}>
+                  {c.label}
                 </Text>
               </TouchableOpacity>
             );
           })}
-        </ScrollView>
+        </View>
 
-        {/* Priority Picker */}
-        <Text style={styles.fieldLabel}>MỨC ĐỘ ƯU TIÊN</Text>
-        <View style={styles.priorityRow}>
-          {priorities.map((p) => {
-            const isSelected = priority === p.id;
+        <Text style={[styles.label, { color: colors.text }]}>Mức độ ưu tiên</Text>
+        <View style={styles.chipGrid}>
+          {PRIORITIES.map((p) => {
+            const active = priority === p.code;
             return (
               <TouchableOpacity
-                key={p.id}
-                onPress={() => setPriority(p.id)}
-                style={[styles.priorityBtn, isSelected && styles.priorityBtnActive]}
+                key={p.code}
+                onPress={() => setPriority(p.code)}
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor: active ? colors.primary : colors.surface,
+                    borderColor: active ? colors.primary : colors.border,
+                  },
+                ]}
               >
-                <Text style={[styles.priorityText, isSelected && styles.priorityTextActive]}>
+                <Text style={[styles.chipText, { color: active ? '#FFFFFF' : colors.textSecondary }]}>
                   {p.label}
                 </Text>
               </TouchableOpacity>
@@ -127,111 +134,37 @@ export const CreateTicketScreen: React.FC = () => {
         </View>
 
         <Input
-          label="Nội dung chi tiết yêu cầu"
-          placeholder="Mô tả cụ thể thời gian, địa điểm, sự việc hoặc tài liệu cần kiểm tra..."
-          value={description}
-          onChangeText={setDescription}
+          label="Mô tả chi tiết *"
+          placeholder="Mô tả rõ tình huống, bước tái hiện hoặc thông tin cần hỗ trợ..."
           multiline
           numberOfLines={6}
-          style={styles.textArea}
+          textAlignVertical="top"
+          style={{ minHeight: 130 }}
+          value={description}
+          onChangeText={setDescription}
         />
 
         <Button
-          title="Gửi vé hỗ trợ"
-          loading={submitting}
+          title="Gửi yêu cầu hỗ trợ"
           onPress={handleSubmit}
+          loading={createMutation.isPending}
           size="lg"
-          style={styles.submitBtn}
         />
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  content: {
-    padding: Spacing.lg,
-  },
-  helperBox: {
-    fontSize: FontSize.bodySm,
-    color: Colors.textSecondary,
-    backgroundColor: '#EFF6FF',
-    padding: Spacing.md,
-    borderRadius: BorderRadius.md,
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-    lineHeight: 20,
-    marginBottom: Spacing.lg,
-  },
-  fieldLabel: {
-    fontSize: FontSize.caption,
-    fontWeight: '700',
-    color: Colors.textSecondary,
-    marginBottom: Spacing.xs,
-    letterSpacing: 0.5,
-  },
-  horizontalScroll: {
-    marginBottom: Spacing.md,
-  },
-  chipList: {
-    gap: 8,
-  },
+  container: { flex: 1 },
+  content: { padding: Spacing.lg, paddingBottom: 36 },
+  label: { fontSize: FontSize.bodySm, fontWeight: '600', marginBottom: 8 },
+  chipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: Spacing.md },
   chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: BorderRadius.round,
-    backgroundColor: '#FFF',
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  chipActive: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primary,
-  },
-  chipText: {
-    fontSize: FontSize.caption,
-    fontWeight: '700',
-    color: Colors.text,
-  },
-  chipTextActive: {
-    color: '#FFF',
-  },
-  priorityRow: {
-    flexDirection: 'row',
-    gap: Spacing.sm,
-    marginBottom: Spacing.md,
-  },
-  priorityBtn: {
-    flex: 1,
+    paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: BorderRadius.md,
-    backgroundColor: '#FFF',
+    borderRadius: BorderRadius.pill,
     borderWidth: 1,
-    borderColor: Colors.border,
-    alignItems: 'center',
   },
-  priorityBtnActive: {
-    backgroundColor: Colors.primaryLight,
-    borderColor: Colors.primary,
-  },
-  priorityText: {
-    fontSize: FontSize.caption,
-    fontWeight: '700',
-    color: Colors.textSecondary,
-  },
-  priorityTextActive: {
-    color: Colors.primary,
-    fontWeight: '800',
-  },
-  textArea: {
-    height: 120,
-    textAlignVertical: 'top',
-  },
-  submitBtn: {
-    marginTop: Spacing.lg,
-  },
+  chipText: { fontSize: FontSize.caption, fontWeight: '700' },
 });

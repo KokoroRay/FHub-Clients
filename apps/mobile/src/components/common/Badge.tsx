@@ -1,59 +1,53 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { Colors } from '../../constants/colors';
+import { View, Text, StyleSheet, ViewStyle } from 'react-native';
+import { useTheme } from '../../context/ThemeContext';
 import { BorderRadius, FontSize } from '../../constants/theme';
+
+type BadgeVariant = 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'purple' | 'neutral';
 
 interface BadgeProps {
   label: string;
-  variant?: 'primary' | 'success' | 'warning' | 'danger' | 'purple' | 'neutral';
+  variant?: BadgeVariant;
   size?: 'sm' | 'md';
+  style?: ViewStyle;
 }
 
 export const Badge: React.FC<BadgeProps> = ({
   label,
   variant = 'primary',
-  size = 'md',
+  size = 'sm',
+  style,
 }) => {
-  const getBadgeStyle = () => {
-    switch (variant) {
-      case 'success':
-        return { bg: Colors.successLight, text: Colors.success, border: '#A7F3D0' };
-      case 'warning':
-        return { bg: Colors.warningLight, text: Colors.warning, border: '#FDE68A' };
-      case 'danger':
-        return { bg: Colors.dangerLight, text: Colors.danger, border: '#FECACA' };
-      case 'purple':
-        return { bg: Colors.purpleLight, text: Colors.purple, border: '#DDD6FE' };
-      case 'neutral':
-        return { bg: '#F1F5F9', text: '#475569', border: '#E2E8F0' };
-      case 'primary':
-      default:
-        return { bg: Colors.primaryLight, text: Colors.primary, border: '#BFDBFE' };
-    }
+  const { colors } = useTheme();
+
+  const palette: Record<BadgeVariant, { bg: string; text: string }> = {
+    primary: { bg: colors.primaryLight, text: colors.primary },
+    success: { bg: colors.successLight, text: colors.success },
+    warning: { bg: colors.warningLight, text: colors.warning },
+    danger: { bg: colors.dangerLight, text: colors.danger },
+    info: { bg: colors.infoLight, text: colors.info },
+    purple: { bg: colors.purpleLight, text: colors.purple },
+    neutral: { bg: colors.surfaceSubtle, text: colors.textSecondary },
   };
 
-  const styleConfig = getBadgeStyle();
+  const { bg, text } = palette[variant] || palette.primary;
 
   return (
     <View
       style={[
         styles.badge,
-        {
-          backgroundColor: styleConfig.bg,
-          borderColor: styleConfig.border,
-          paddingVertical: size === 'sm' ? 2 : 4,
-          paddingHorizontal: size === 'sm' ? 6 : 8,
-        },
+        { backgroundColor: bg },
+        size === 'md' && styles.md,
+        style,
       ]}
     >
       <Text
         style={[
           styles.text,
-          {
-            color: styleConfig.text,
-            fontSize: size === 'sm' ? FontSize.caption - 1 : FontSize.caption,
-          },
+          { color: text },
+          size === 'md' && styles.mdText,
         ]}
+        numberOfLines={1}
       >
         {label}
       </Text>
@@ -63,12 +57,21 @@ export const Badge: React.FC<BadgeProps> = ({
 
 const styles = StyleSheet.create({
   badge: {
-    borderRadius: BorderRadius.round,
-    borderWidth: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: BorderRadius.xs,
     alignSelf: 'flex-start',
   },
+  md: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+  },
   text: {
+    fontSize: FontSize.caption,
     fontWeight: '700',
-    letterSpacing: 0.3,
+  },
+  mdText: {
+    fontSize: FontSize.bodySm,
   },
 });

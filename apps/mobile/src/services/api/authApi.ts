@@ -1,61 +1,105 @@
+import { Platform } from 'react-native';
 import { apiClient } from './client';
-import { User } from '../../types';
-import { mockCurrentUser } from '../mockData';
+import { ApiResponse, User } from '../../types';
+import { normalizeMediaUrl } from '../../utils/mediaUtils';
 
-export interface LoginResponse {
+export interface LoginResponseDto {
   accessToken: string;
   refreshToken?: string;
   expiresIn?: number;
+  requires2FA?: boolean;
+  twoFactorToken?: string;
   user: {
     userId: number;
     email: string;
     studentCode?: string;
-    roles: string[];
+    roles?: string[];
     fullName?: string;
+    displayName?: string;
     campusCode?: string;
+    campusId?: number;
+    majorCode?: string;
     avatarUrl?: string;
+    karma?: number;
+    status?: string;
+  };
+}
+
+function mapLoginUser(raw: LoginResponseDto['user'], fallbackName?: string, fallbackStudentCode?: string): User {
+  const roles = Array.isArray(raw.roles) && raw.roles.length > 0 ? raw.roles : ['STUDENT'];
+  const primaryRole = roles[0] || 'STUDENT';
+  return {
+    id: String(raw.userId),
+    userId: Number(raw.userId),
+    email: raw.email,
+    fullName: raw.fullName || raw.displayName || fallbackName || raw.email.split('@')[0],
+    displayName: raw.displayName || raw.fullName,
+    avatarUrl: raw.avatarUrl ? normalizeMediaUrl(raw.avatarUrl) : undefined,
+    role: primaryRole,
+    roles,
+    campus: raw.campusCode || 'HL',
+    campusId: raw.campusId,
+    majorCode: raw.majorCode,
+    studentId: raw.studentCode || fallbackStudentCode,
+    karma: raw.karma ?? 0,
+    status: raw.status || 'ACTIVE',
   };
 }
 
 export const authApi = {
-  login: async (email: string, password: string): Promise<{ token: string; refreshToken: string; user: User }> => {
-    try {
-      const res = await apiClient.post<{ data: LoginResponse }>('/api/auth/login', {
-        email,
-        password,
-        deviceFingerprint: 'fhub-mobile-app',
-        deviceName: 'Mobile Device',
-        deviceType: 'MOBILE',
-      });
+  login: async (
+    email: string,
+    password: string
+  ): Promise<{ token: string; refreshToken: string; user: User }> => {
+    const res = await apiClient.post<ApiResponse<LoginResponseDto>>('/api/auth/login', {
+      email: email.trim(),
+      password,
+      deviceFingerprint: `fhub-mobile-${Platform.OS}`,
+      deviceName: Platform.OS === 'ios' ? 'iOS Device' : 'Android Device',
+      deviceType: 'MOBILE',
+      operatingSystem: Platform.OS === 'ios' ? 'iOS' : 'Android',
+    });
 
-      const data = res.data.data;
-      const user: User = {
-        id: String(data.user.userId),
-        email: data.user.email,
-        fullName: data.user.fullName || data.user.email.split('@')[0],
-        avatarUrl: data.user.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-        role: 'Student',
-        campus: (data.user.campusCode as any) || 'HL',
-        studentId: data.user.studentCode || 'SE172481',
-        karma: 1200,
-        status: 'ACTIVE',
-        badges: [],
-      };
-
-      return {
-        token: data.accessToken,
-        refreshToken: data.refreshToken || '',
-        user,
-      };
-    } catch (err) {
-      console.warn('[authApi.login] BE error, falling back to mock login:', err);
-      // Fallback for development if BE is not reachable
-      return {
-        token: 'mock_jwt_token_' + Date.now(),
-        refreshToken: 'mock_refresh_token_' + Date.now(),
-        user: { ...mockCurrentUser, email },
-      };
+    const data = res.data?.data ?? (res.data as unknown as LoginResponseDto);
+    if (!data?.accessToken || !data?.user) {
+      throw new Error('Phản hồi đăng nhập không hợp lệ từ máy chủ.');
     }
+
+    return {
+      token: data.accessToken,
+      refreshToken: data.refreshToken || '',
+      user: mapLoginUser(data.user),
+    };
+  },
+
+  googleLogin: async (
+    idToken: string
+  ): Promise<{ token: string; refreshToken: string; user: User }> => {
+    const res = await apiClient.post<ApiResponse<LoginResponseDto>>('/api/auth/login/google', {
+      idToken,
+      deviceFingerprint: `fhub-mobile-google-${Platform.OS}`,
+      deviceName: Platform.OS === 'ios' ? 'iOS Device' : 'Android Device',
+      deviceType: 'MOBILE',
+      operatingSystem: Platform.OS === 'ios' ? 'iOS' : 'Android',
+    });
+
+    const data = res.data?.data ?? (res.data as unknown as LoginResponseDto);
+    if (!data?.accessToken || !data?.user) {
+      throw new Error('Phản hồi đăng nhập Google không hợp lệ từ máy chủ.');
+    }
+
+    return {
+      token: data.accessToken,
+      refreshToken: data.refreshToken || '',
+      user: mapLoginUser(data.user),
+    };
+  },
+
+  requestRegisterOtp: async (email: string): Promise<any> => {
+    const res = await apiClient.post<ApiResponse<any>>('/api/auth/register/request-otp', {
+      email: email.trim(),
+    });
+    return res.data?.data ?? res.data;
   },
 
   register: async (payload: {
@@ -63,49 +107,54 @@ export const authApi = {
     studentCode?: string;
     email: string;
     password: string;
+    campus?: string;
+    otpCode?: string;
   }): Promise<{ token: string; refreshToken: string; user: User }> => {
-    try {
-      const res = await apiClient.post<{ data: LoginResponse }>('/api/auth/register', {
-        ...payload,
-        deviceFingerprint: 'fhub-mobile-app',
-        deviceName: 'Mobile Device',
-        deviceType: 'MOBILE',
-      });
+    const res = await apiClient.post<ApiResponse<LoginResponseDto>>('/api/auth/register', {
+      email: payload.email.trim(),
+      password: payload.password,
+      fullName: payload.fullName.trim(),
+      studentCode: payload.studentCode?.trim() || undefined,
+      campus: payload.campus || undefined,
+      otpCode: payload.otpCode?.trim() || undefined,
+      deviceFingerprint: `fhub-mobile-${Platform.OS}`,
+      deviceName: Platform.OS === 'ios' ? 'iOS Device' : 'Android Device',
+      deviceType: 'MOBILE',
+      operatingSystem: Platform.OS === 'ios' ? 'iOS' : 'Android',
+    });
 
-      const data = res.data.data;
-      const user: User = {
-        id: String(data.user.userId),
-        email: data.user.email,
-        fullName: data.user.fullName || payload.fullName,
-        avatarUrl: data.user.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-        role: 'Student',
-        campus: (data.user.campusCode as any) || 'HL',
-        studentId: data.user.studentCode || payload.studentCode || 'SE172481',
-        karma: 100,
-        status: 'ACTIVE',
-        badges: [],
-      };
-
-      return {
-        token: data.accessToken,
-        refreshToken: data.refreshToken || '',
-        user,
-      };
-    } catch (err) {
-      console.warn('[authApi.register] BE error, falling back to mock register:', err);
-      return {
-        token: 'mock_jwt_token_' + Date.now(),
-        refreshToken: 'mock_refresh_token_' + Date.now(),
-        user: { ...mockCurrentUser, email: payload.email, fullName: payload.fullName },
-      };
+    const data = res.data?.data ?? (res.data as unknown as LoginResponseDto);
+    if (!data?.accessToken || !data?.user) {
+      throw new Error('Phản hồi đăng ký không hợp lệ từ máy chủ.');
     }
+
+    return {
+      token: data.accessToken,
+      refreshToken: data.refreshToken || '',
+      user: mapLoginUser(data.user, payload.fullName, payload.studentCode),
+    };
   },
 
-  logout: async (): Promise<void> => {
-    try {
-      await apiClient.post('/api/auth/logout');
-    } catch (err) {
-      console.warn('[authApi.logout] logout error:', err);
-    }
+  logout: async (refreshToken?: string): Promise<void> => {
+    await apiClient.post('/api/auth/logout', {
+      refreshToken: refreshToken || undefined,
+    });
+  },
+
+  requestPasswordRecovery: async (email: string): Promise<any> => {
+    const res = await apiClient.post<ApiResponse<any>>('/api/auth/password-recovery/request', {
+      email: email.trim(),
+    });
+    return res.data?.data ?? res.data;
+  },
+
+  resetPassword: async (email: string, resetToken: string, newPassword: string): Promise<any> => {
+    const res = await apiClient.post<ApiResponse<any>>('/api/auth/password-recovery/reset', {
+      email: email.trim(),
+      resetToken: resetToken.trim(),
+      newPassword,
+      confirmPassword: newPassword,
+    });
+    return res.data?.data ?? res.data;
   },
 };

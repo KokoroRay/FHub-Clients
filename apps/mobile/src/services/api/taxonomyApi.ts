@@ -1,105 +1,108 @@
 import { apiClient } from './client';
-import { CourseNode, Campus, Major } from '../../types';
-import { mockCourses, mockCampuses, mockMajors } from '../mockData';
+import { Campus, CourseNode, Major, PagedList, SemanticTag } from '../../types';
+
+function mapCourse(c: any): CourseNode {
+  const id = Number(c.courseId ?? c.courseNodeId ?? c.id ?? 0);
+  return {
+    id,
+    courseId: id,
+    code: c.courseCode ?? c.code ?? '',
+    name: c.courseName ?? c.name ?? c.title ?? '',
+    description: c.description ?? '',
+    credits: Number(c.creditCount ?? c.credits ?? 3),
+    semester: c.semester ?? c.recommendedSemester ?? null,
+    majorCode: c.majorCode ?? undefined,
+    isActive: c.isActive ?? true,
+    isFollowing: Boolean(c.isFollowing ?? c.isFollowed ?? false),
+    followersCount: Number(c.followersCount ?? c.followerCount ?? 0),
+    averageRating: c.averageRating != null ? Number(c.averageRating) : null,
+    reviewsCount: c.reviewsCount != null ? Number(c.reviewsCount) : undefined,
+    tags: Array.isArray(c.tags) ? c.tags : [],
+    createdAt: c.createdAt,
+    updatedAt: c.updatedAt,
+  };
+}
 
 export const taxonomyApi = {
-  getCourses: async (search?: string, majorCode?: string): Promise<CourseNode[]> => {
-    try {
-      const res = await apiClient.get<any>('/api/courses', {
-        params: { search, majorCode, pageSize: 50 },
-      });
-      const items = res.data?.data?.items || res.data?.items || res.data?.data || [];
-      if (Array.isArray(items) && items.length > 0) {
-        return items.map((c: any) => ({
-          id: String(c.id || c.courseNodeId),
-          code: c.code,
-          title: c.name || c.title,
-          description: c.description || '',
-          majorCode: c.majorCode || 'SE',
-          semester: c.semester || 1,
-          credits: c.credits || 3,
-          followerCount: c.followerCount || 100,
-          discussionCount: c.discussionCount || 10,
-          materialCount: c.materialCount || 5,
-          workflowCount: c.workflowCount || 2,
-          reviewCount: c.reviewCount || 8,
-          averageRating: c.averageRating || 4.5,
-          isFollowed: false,
-        }));
-      }
-      return mockCourses;
-    } catch (e) {
-      console.warn('[taxonomyApi.getCourses] Fallback to mock:', e);
-      return mockCourses;
-    }
+  getCourses: async (params?: {
+    search?: string;
+    isActive?: boolean;
+    pageNumber?: number;
+    pageSize?: number;
+  }): Promise<PagedList<CourseNode>> => {
+    const res = await apiClient.get<any>('/api/courses', {
+      params: {
+        search: params?.search || undefined,
+        isActive: params?.isActive ?? true,
+        pageNumber: params?.pageNumber ?? 1,
+        pageSize: params?.pageSize ?? 24,
+      },
+    });
+    const raw = res.data?.data ?? res.data;
+    const rawItems = Array.isArray(raw?.items) ? raw.items : Array.isArray(raw) ? raw : [];
+    return {
+      items: rawItems.map(mapCourse),
+      totalCount: Number(raw?.totalCount ?? rawItems.length),
+      pageNumber: Number(raw?.pageNumber ?? params?.pageNumber ?? 1),
+      pageSize: Number(raw?.pageSize ?? params?.pageSize ?? 24),
+      totalPages: raw?.totalPages,
+    };
   },
 
-  getCourseByCode: async (code: string): Promise<CourseNode> => {
-    try {
-      const res = await apiClient.get<any>(`/api/courses/${code}`);
-      const data = res.data?.data || res.data;
-      if (data) {
-        return {
-          id: String(data.id || data.courseNodeId),
-          code: data.code,
-          title: data.name || data.title,
-          description: data.description || '',
-          majorCode: data.majorCode || 'SE',
-          semester: data.semester || 1,
-          credits: data.credits || 3,
-          followerCount: data.followerCount || 150,
-          discussionCount: data.discussionCount || 12,
-          materialCount: data.materialCount || 6,
-          workflowCount: data.workflowCount || 3,
-          reviewCount: data.reviewCount || 10,
-          averageRating: data.averageRating || 4.5,
-          isFollowed: false,
-        };
-      }
-    } catch (e) {
-      console.warn('[taxonomyApi.getCourseByCode] Fallback to mock:', e);
-    }
-    return mockCourses.find((c) => c.code.toLowerCase() === code.toLowerCase()) || mockCourses[0];
+  getCourseByIdOrCode: async (idOrCode: number | string): Promise<CourseNode> => {
+    const res = await apiClient.get<any>(`/api/courses/${encodeURIComponent(String(idOrCode))}`);
+    const data = res.data?.data ?? res.data;
+    return mapCourse(data);
+  },
+
+  followCourse: async (courseId: number | string): Promise<any> => {
+    const res = await apiClient.post<any>(`/api/courses/${courseId}/follow`);
+    return res.data?.data ?? res.data;
+  },
+
+  unfollowCourse: async (courseId: number | string): Promise<any> => {
+    const res = await apiClient.delete<any>(`/api/courses/${courseId}/follow`);
+    return res.data?.data ?? res.data;
   },
 
   getCampuses: async (): Promise<Campus[]> => {
-    try {
-      const res = await apiClient.get<any>('/api/campuses');
-      const items = res.data?.data?.items || res.data?.items || res.data?.data || [];
-      if (Array.isArray(items) && items.length > 0) {
-        return items.map((c: any) => ({
-          id: String(c.id || c.campusId),
-          code: c.code,
-          name: c.name,
-          location: c.location || '',
-          isActive: true,
-          studentCount: c.studentCount || 10000,
-        }));
-      }
-      return mockCampuses;
-    } catch (e) {
-      console.warn('[taxonomyApi.getCampuses] Fallback to mock:', e);
-      return mockCampuses;
-    }
+    const res = await apiClient.get<any>('/api/campuses', { params: { pageSize: 50 } });
+    const raw = res.data?.data?.items ?? res.data?.items ?? res.data?.data ?? res.data ?? [];
+    const list = Array.isArray(raw) ? raw : [];
+    return list.map((c: any) => ({
+      id: Number(c.campusId ?? c.id ?? 0),
+      code: c.campusCode ?? c.code ?? '',
+      name: c.campusName ?? c.name ?? '',
+      location: c.location ?? c.address ?? '',
+      isActive: c.isActive ?? true,
+    }));
   },
 
   getMajors: async (): Promise<Major[]> => {
-    try {
-      const res = await apiClient.get<any>('/api/majors');
-      const items = res.data?.data?.items || res.data?.items || res.data?.data || [];
-      if (Array.isArray(items) && items.length > 0) {
-        return items.map((m: any) => ({
-          id: String(m.id || m.majorId),
-          code: m.code,
-          name: m.name,
-          description: m.description || '',
-          totalCourses: m.totalCourses || 40,
-        }));
-      }
-      return mockMajors;
-    } catch (e) {
-      console.warn('[taxonomyApi.getMajors] Fallback to mock:', e);
-      return mockMajors;
-    }
+    const res = await apiClient.get<any>('/api/majors', { params: { pageSize: 100 } });
+    const raw = res.data?.data?.items ?? res.data?.items ?? res.data?.data ?? res.data ?? [];
+    const list = Array.isArray(raw) ? raw : [];
+    return list.map((m: any) => ({
+      id: Number(m.majorId ?? m.id ?? 0),
+      code: m.majorCode ?? m.code ?? '',
+      name: m.majorName ?? m.name ?? '',
+      description: m.description ?? '',
+      isActive: m.isActive ?? true,
+    }));
+  },
+
+  getSemanticTags: async (search?: string): Promise<SemanticTag[]> => {
+    const res = await apiClient.get<any>('/api/semantic-tags', {
+      params: { search: search || undefined, pageSize: 100 },
+    });
+    const raw = res.data?.data?.items ?? res.data?.items ?? res.data?.data ?? res.data ?? [];
+    const list = Array.isArray(raw) ? raw : [];
+    return list.map((t: any) => ({
+      semanticTagId: Number(t.semanticTagId ?? t.id ?? 0),
+      name: t.name ?? t.tagName ?? '',
+      slug: t.slug,
+      category: t.category,
+      description: t.description,
+    }));
   },
 };

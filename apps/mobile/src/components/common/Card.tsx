@@ -1,85 +1,55 @@
-import React, { useRef } from 'react';
-import { View, StyleSheet, StyleProp, ViewStyle, TouchableOpacity, Animated, GestureResponderEvent } from 'react-native';
-import { Colors } from '../../constants/colors';
-import { BorderRadius, CommonStyles, Spacing } from '../../constants/theme';
+import React from 'react';
+import { View, StyleSheet, ViewStyle, TouchableOpacity, StyleProp } from 'react-native';
+import { useTheme } from '../../context/ThemeContext';
+import { BorderRadius, Spacing } from '../../constants/theme';
 
 interface CardProps {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   onPress?: () => void;
-  onLongPress?: () => void;
-  subtle?: boolean;
+  noPadding?: boolean;
 }
 
 export const Card: React.FC<CardProps> = ({
   children,
   style,
   onPress,
-  onLongPress,
-  subtle = false,
+  noPadding = false,
 }) => {
-  const scaleAnim = useRef(new Animated.Value(1)).current;
+  const { colors, isDark } = useTheme();
 
-  if (onPress || onLongPress) {
-    const handlePressIn = (e: GestureResponderEvent) => {
-      Animated.spring(scaleAnim, {
-        toValue: 0.98,
-        useNativeDriver: true,
-        speed: 50,
-        bounciness: 4,
-      }).start();
-    };
+  const cardStyle: StyleProp<ViewStyle> = [
+    styles.card,
+    {
+      backgroundColor: colors.card,
+      borderColor: colors.border,
+      shadowOpacity: isDark ? 0 : 0.04,
+    },
+    !noPadding && styles.padding,
+    style,
+  ];
 
-    const handlePressOut = (e: GestureResponderEvent) => {
-      Animated.spring(scaleAnim, {
-        toValue: 1,
-        useNativeDriver: true,
-        friction: 4,
-        tension: 50,
-      }).start();
-    };
-
+  if (onPress) {
     return (
-      <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
-        <TouchableOpacity
-          activeOpacity={0.88}
-          onPress={onPress}
-          onLongPress={onLongPress}
-          delayLongPress={320}
-          onPressIn={handlePressIn}
-          onPressOut={handlePressOut}
-          style={[
-            styles.card,
-            subtle ? CommonStyles.cardShadowSubtle : CommonStyles.cardShadow,
-            style,
-          ]}
-        >
-          {children}
-        </TouchableOpacity>
-      </Animated.View>
+      <TouchableOpacity activeOpacity={0.82} onPress={onPress} style={cardStyle}>
+        {children}
+      </TouchableOpacity>
     );
   }
 
-  return (
-    <View
-      style={[
-        styles.card,
-        subtle ? CommonStyles.cardShadowSubtle : CommonStyles.cardShadow,
-        style,
-      ]}
-    >
-      {children}
-    </View>
-  );
+  return <View style={cardStyle}>{children}</View>;
 };
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: Colors.glassCard,
-    borderRadius: BorderRadius.xl,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(230, 236, 245, 0.85)',
-    padding: Spacing.md,
-    marginBottom: Spacing.md,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 8,
+    elevation: 1,
+  },
+  padding: {
+    padding: Spacing.lg,
   },
 });

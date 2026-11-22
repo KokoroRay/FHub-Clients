@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -8,1405 +8,674 @@ import {
   RefreshControl,
   Image,
   Share,
-  Animated,
+  Alert,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Feather, Ionicons } from '@expo/vector-icons';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { RootStackParamList } from '../../navigation/types';
 import { HeaderBar } from '../../components/common/HeaderBar';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
-import { ScalePressable } from '../../components/common/ScalePressable';
-import { PeekableCard } from '../../components/common/PeekableCard';
-import { useQuickPeek, QuickPeekItem } from '../../context/QuickPeekContext';
-import { Colors } from '../../constants/colors';
-import { BorderRadius, FontSize, Spacing, CommonStyles } from '../../constants/theme';
+import { CardSkeletonList } from '../../components/common/SkeletonLoader';
+import { ErrorState } from '../../components/common/ErrorState';
+import { EmptyState } from '../../components/common/EmptyState';
+import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../hooks/useAuth';
-import { mockQuestions, mockWorkflows, mockArticles, mockCampuses } from '../../services/mockData';
-import { QuestionPost } from '../../types';
+import { articleApi, questionApi, workflowApi } from '../../services/api/contentApi';
+import { bookmarkApi, voteApi } from '../../services/api/studentApi';
+import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
+import {
+  extractApiError,
+  formatRelativeTime,
+  getInitials,
+  stripHtmlAndMarkdown,
+} from '../../utils/formatters';
 
-type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
+type NavProp = NativeStackNavigationProp<RootStackParamList>;
+type SourceTab = 'ALL' | 'QUESTION' | 'ARTICLE' | 'WORKFLOW';
+type SortMode = 'newest' | 'popular' | 'unanswered';
 
-type FeedFilterType = 'interesting' | 'newest' | 'votes' | 'unanswered';
+interface UnifiedFeedItem {
+  key: string;
+  type: 'QUESTION' | 'ARTICLE' | 'WORKFLOW';
+  id: number;
+  title: string;
+  excerpt: string;
+  authorName: string;
+  createdAt: string;
+  coverImageUrl?: string;
+  upvotes: number;
+  commentsCount: number;
+  viewsCount: number;
+  hasBestAnswer?: boolean;
+  stepCount?: number;
+}
 
 export const FeedScreen: React.FC = () => {
-  const navigation = useNavigation<NavigationProp>();
-  const { currentUser, currentCampus } = useAuth();
-  const { isPeeking } = useQuickPeek();
-  const [refreshing, setRefreshing] = useState(false);
-  const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(new Set());
-  const [activeFilter, setActiveFilter] = useState<FeedFilterType>('interesting');
+  const navigation = useNavigation<NavProp>();
+  const queryClient = useQueryClient();
+  const { colors } = useTheme();
+  const { currentUser } = useAuth();
 
-  const dotPulse = useRef(new Animated.Value(1)).current;
+  const [sourceTab, setSourceTab] = useState<SourceTab>('ALL');
+  const [sortMode, setSortMode] = useState<SortMode>('newest');
+  const [votedMap, setVotedMap] = useState<Record<string, 1 | -1 | null>>({});
 
-  useEffect(() => {
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(dotPulse, { toValue: 1.35, duration: 750, useNativeDriver: true }),
-        Animated.timing(dotPulse, { toValue: 1, duration: 750, useNativeDriver: true }),
-      ])
-    ).start();
-  }, []);
+  const questionsQuery = useQuery({
+    queryKey: ['feed-questions'],
+    queryFn: () => questionApi.getQuestions({ pageNumber: 1, pageSize: 15 }),
+  });
 
-  const campusObj = mockCampuses.find((c) => c.code === currentCampus) || mockCampuses[0];
+  const articlesQuery = useQuery({
+    queryKey: ['feed-articles'],
+    queryFn: () => articleApi.getArticles({ pageNumber: 1, pageSize: 10, status: 'PUBLISHED' }),
+  });
 
-  // Live questions state
-  const [questions, setQuestions] = useState<QuestionPost[]>(mockQuestions);
+  const workflowsQuery = useQuery({
+    queryKey: ['feed-workflows'],
+    queryFn: () => workflowApi.getWorkflows({ pageNumber: 1, pageSize: 10 }),
+  });
 
-  const getQuestionPeekItem = (q: QuestionPost): QuickPeekItem => {
-    const featured =
-      q.answers?.find((a) => a.isAccepted) ||
-      (q.answers && q.answers.length > 0 ? q.answers[0] : null);
+  const bookmarksQuery = useQuery({
+    queryKey: ['bookmarks'],
+    queryFn: () => bookmarkApi.getBookmarks(),
+  });
 
-    return {
-      id: q.id,
-      title: q.title,
-      content: q.content,
-      authorName: q.author.fullName,
-      authorAvatar: q.author.avatarUrl,
-      authorCampus: q.author.campus || campusObj.code,
-      authorRole: q.author.role,
-      createdAt: q.createdAt,
-      courseCode: q.courseCode,
-      score: q.upvotes,
-      tags: q.tags,
-      type: 'question',
-      isSolved: q.isSolved,
-      isModVerified: q.isModVerified,
-      featuredComments: featured
-        ? [
-            {
-              id: featured.id,
-              authorName: featured.author.fullName,
-              authorAvatar: featured.author.avatarUrl,
-              authorRole: featured.author.role,
-              content: featured.content,
-              upvotes: featured.upvotes,
-              isAccepted: featured.isAccepted,
-              createdAt: featured.createdAt,
-            },
-          ]
-        : undefined,
-    };
-  };
+  const bookmarkedLookup = useMemo(() => {
+    const map = new Map<string, string>();
+    (bookmarksQuery.data || []).forEach((b) => {
+      map.set(`${b.targetType.toUpperCase()}_${b.targetId}`, b.bookmarkId);
+    });
+    return map;
+  }, [bookmarksQuery.data]);
 
-  const getArticlePeekItem = (art: any): QuickPeekItem => {
-    return {
-      id: art.id,
-      title: art.title,
-      content:
-        art.summary ||
-        art.content ||
-        'Bài viết chia sẻ kiến thức chuyên sâu và kinh nghiệm thực chiến từ cộng đồng FHub.',
-      authorName: art.author?.fullName || 'FHub Community',
-      authorAvatar: art.author?.avatarUrl,
-      authorCampus: campusObj.code,
-      createdAt: `${art.readTimeMinutes || 5} phút đọc`,
-      courseCode: art.category,
-      score: art.likesCount,
-      tags: art.tags || [art.category],
-      type: 'article',
-      featuredComments: [
-        {
-          id: `comm-${art.id}`,
-          authorName: 'Đặng Tuấn Kiệt',
-          authorRole: 'Student',
-          content:
-            'Bài viết đúc kết rất thực tế! Phần cấu hình distroless container đã giúp giảm dung lượng image và tăng tốc CI/CD đáng kể.',
-          upvotes: 42,
-          isAccepted: true,
-          createdAt: '1 ngày trước',
-        },
-      ],
-    };
-  };
+  const voteMutation = useMutation({
+    mutationFn: async (vars: { type: 'QUESTION' | 'ARTICLE' | 'WORKFLOW'; id: number; value: 1 | -1 }) => {
+      const key = `${vars.type}_${vars.id}`;
+      if (votedMap[key] === vars.value) {
+        await voteApi.removeVote(vars.type, vars.id);
+        return { key, next: null as null };
+      }
+      await voteApi.vote({ target_type: vars.type, target_id: vars.id, vote_value: vars.value });
+      return { key, next: vars.value };
+    },
+    onSuccess: ({ key, next }) => {
+      setVotedMap((prev) => ({ ...prev, [key]: next }));
+      queryClient.invalidateQueries({ queryKey: ['feed-questions'] });
+    },
+    onError: (err) => {
+      Alert.alert('Không thể bình chọn', extractApiError(err));
+    },
+  });
+
+  const bookmarkMutation = useMutation({
+    mutationFn: async (vars: { type: 'QUESTION' | 'ARTICLE' | 'WORKFLOW'; id: number }) => {
+      const existingId = bookmarkedLookup.get(`${vars.type}_${vars.id}`);
+      if (existingId) {
+        await bookmarkApi.removeBookmark(existingId);
+      } else {
+        await bookmarkApi.addBookmark(vars.type, vars.id);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['bookmarks'] });
+    },
+    onError: (err) => {
+      Alert.alert('Không thể lưu mục này', extractApiError(err));
+    },
+  });
+
+  const unifiedItems = useMemo<UnifiedFeedItem[]>(() => {
+    const list: UnifiedFeedItem[] = [];
+
+    if (sourceTab === 'ALL' || sourceTab === 'QUESTION') {
+      (questionsQuery.data?.items || []).forEach((q) => {
+        list.push({
+          key: `QUESTION_${q.questionId}`,
+          type: 'QUESTION',
+          id: q.questionId,
+          title: q.title,
+          excerpt: stripHtmlAndMarkdown(q.body),
+          authorName: q.isAnonymous ? 'Ẩn danh' : q.authorDisplayName || `Thành viên #${q.authorUserId || ''}`,
+          createdAt: q.createdAt,
+          upvotes: (q.upvoteCount || 0) - (q.downvoteCount || 0),
+          commentsCount: q.answerCount || 0,
+          viewsCount: q.viewCount || 0,
+          hasBestAnswer: q.hasBestAnswer,
+        });
+      });
+    }
+
+    if (sourceTab === 'ALL' || sourceTab === 'ARTICLE') {
+      (articlesQuery.data?.items || []).forEach((a) => {
+        list.push({
+          key: `ARTICLE_${a.articleId}`,
+          type: 'ARTICLE',
+          id: a.articleId,
+          title: a.title,
+          excerpt: stripHtmlAndMarkdown(a.summary || a.content || ''),
+          authorName: a.authorDisplayName || `Tác giả #${a.authorUserId || ''}`,
+          createdAt: a.publishedAt || a.createdAt,
+          coverImageUrl: a.coverImageUrl,
+          upvotes: a.upvoteCount || 0,
+          commentsCount: 0,
+          viewsCount: a.viewCount || 0,
+        });
+      });
+    }
+
+    if (sourceTab === 'ALL' || sourceTab === 'WORKFLOW') {
+      (workflowsQuery.data?.items || []).forEach((w) => {
+        list.push({
+          key: `WORKFLOW_${w.workflowId}`,
+          type: 'WORKFLOW',
+          id: w.workflowId,
+          title: w.title,
+          excerpt: stripHtmlAndMarkdown(w.summary || ''),
+          authorName: `Tác giả #${w.authorUserId}`,
+          createdAt: w.publishedAt || w.createdAt,
+          upvotes: 0,
+          commentsCount: 0,
+          viewsCount: 0,
+          stepCount: w.stepCount,
+        });
+      });
+    }
+
+    let filtered = list;
+    if (sortMode === 'unanswered') {
+      filtered = list.filter((item) => item.type === 'QUESTION' && item.commentsCount === 0);
+    }
+
+    return [...filtered].sort((a, b) => {
+      if (sortMode === 'popular') {
+        return b.upvotes + b.viewsCount - (a.upvotes + a.viewsCount);
+      }
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+  }, [questionsQuery.data, articlesQuery.data, workflowsQuery.data, sourceTab, sortMode]);
+
+  const isLoading =
+    questionsQuery.isLoading && articlesQuery.isLoading && workflowsQuery.isLoading;
+  const isError =
+    questionsQuery.isError && articlesQuery.isError && workflowsQuery.isError;
+  const isRefreshing =
+    questionsQuery.isRefetching || articlesQuery.isRefetching || workflowsQuery.isRefetching;
 
   const onRefresh = () => {
-    setRefreshing(true);
-    setTimeout(() => {
-      setRefreshing(false);
-    }, 700);
+    questionsQuery.refetch();
+    articlesQuery.refetch();
+    workflowsQuery.refetch();
+    bookmarksQuery.refetch();
   };
 
-  const handleVote = (id: string, dir: 'UP' | 'DOWN') => {
-    setQuestions((prev) =>
-      prev.map((q) => {
-        if (q.id !== id) return q;
-        const currentVote = q.userVote;
-        let newVote: 'UP' | 'DOWN' | null = dir;
-        let newScore = q.upvotes;
-
-        if (currentVote === dir) {
-          newVote = null;
-          newScore += dir === 'UP' ? -1 : 1;
-        } else if (currentVote === null) {
-          newScore += dir === 'UP' ? 1 : -1;
-        } else {
-          newScore += dir === 'UP' ? 2 : -2;
-        }
-
-        return { ...q, upvotes: newScore, userVote: newVote };
-      })
-    );
-  };
-
-  const toggleBookmark = (id: string) => {
-    setBookmarkedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  const handleShare = async (title: string) => {
-    try {
-      await Share.share({
-        message: `Xem thảo luận FHub: "${title}" trên ứng dụng FHub Sinh Viên!`,
-      });
-    } catch (e) {
-      // Ignore
-    }
-  };
-
-  // Filtered & Sorted Questions matching Web FE
-  const filteredQuestions = useMemo(() => {
-    let list = [...questions];
-    if (activeFilter === 'interesting') {
-      // Dành cho bạn: priority to solved, most answers + views
-      list.sort((a, b) => {
-        const scoreA = (a.isSolved ? 10 : 0) + a.answersCount * 3 + a.viewsCount;
-        const scoreB = (b.isSolved ? 10 : 0) + b.answersCount * 3 + b.viewsCount;
-        return scoreB - scoreA;
-      });
-    } else if (activeFilter === 'newest') {
-      // Mới nhất: reverse chronological order
-      list.sort((a, b) => b.id.localeCompare(a.id));
-    } else if (activeFilter === 'votes') {
-      // Bình chọn nhiều: highest score
-      list.sort((a, b) => b.upvotes - a.upvotes);
-    } else if (activeFilter === 'unanswered') {
-      // Chưa trả lời: 0 answers
-      list = list.filter((q) => q.answersCount === 0);
-      if (list.length === 0) {
-        list = questions.filter((q) => !q.isSolved).slice(0, 3);
-      }
-    }
-    return list;
-  }, [questions, activeFilter]);
-
-  // 8 Core Academic Modules from Figma #86:137 (Matching Web FE Colors & Layout)
-  const academicModules = [
+  const quickModules = [
     {
-      id: 'workflows',
-      title: 'Quy trình',
-      icon: 'layers',
-      color: Colors.moduleWorkflows,
-      bg: Colors.moduleWorkflowsBg,
-      onPress: () => navigation.navigate('Main', { screen: 'ResourcesTab' }),
-    },
-    {
-      id: 'articles',
-      title: 'Bài viết',
-      icon: 'file-text',
-      color: Colors.moduleArticles,
-      bg: Colors.moduleArticlesBg,
-      onPress: () => navigation.navigate('Main', { screen: 'ResourcesTab' }),
-    },
-    {
-      id: 'materials',
-      title: 'Tài liệu',
-      icon: 'book-open',
-      color: Colors.moduleMaterials,
-      bg: Colors.moduleMaterialsBg,
-      onPress: () => navigation.navigate('Main', { screen: 'ResourcesTab' }),
-    },
-    {
-      id: 'ratings',
-      title: 'Đánh giá',
-      icon: 'star',
-      color: Colors.moduleRatings,
-      bg: Colors.moduleRatingsBg,
-      onPress: () => navigation.navigate('Main', { screen: 'ResourcesTab' }),
-    },
-    {
-      id: 'courses',
-      title: 'Môn học',
-      icon: 'award',
-      color: Colors.moduleCourses,
-      bg: Colors.moduleCoursesBg,
+      label: 'Môn học',
+      icon: 'book-open' as const,
+      color: colors.moduleCourses,
+      bg: colors.moduleCoursesBg,
       onPress: () => navigation.navigate('Main', { screen: 'CoursesTab' }),
     },
     {
-      id: 'discussions',
-      title: 'Thảo luận',
-      icon: 'help-circle',
-      color: Colors.moduleDiscussions,
-      bg: Colors.moduleDiscussionsBg,
+      label: 'Hỏi đáp',
+      icon: 'help-circle' as const,
+      color: colors.moduleDiscussions,
+      bg: colors.moduleDiscussionsBg,
       onPress: () => navigation.navigate('Main', { screen: 'DiscussionsTab' }),
     },
     {
-      id: 'helpdesk',
-      title: 'Hỗ trợ',
-      icon: 'life-buoy',
-      color: Colors.moduleHelpdesk,
-      bg: Colors.moduleHelpdeskBg,
-      onPress: () => navigation.navigate('SupportTickets'),
+      label: 'Bài viết',
+      icon: 'file-text' as const,
+      color: colors.moduleArticles,
+      bg: colors.moduleArticlesBg,
+      onPress: () =>
+        navigation.navigate('Main', { screen: 'ResourcesTab', params: { initialTab: 'articles' } }),
     },
     {
-      id: 'reputation',
-      title: 'Uy tín',
-      icon: 'shield',
-      color: Colors.moduleReputation,
-      bg: Colors.moduleReputationBg,
-      onPress: () => navigation.navigate('Main', { screen: 'ProfileTab' }),
+      label: 'Workflows',
+      icon: 'git-branch' as const,
+      color: colors.moduleWorkflows,
+      bg: colors.moduleWorkflowsBg,
+      onPress: () =>
+        navigation.navigate('Main', { screen: 'ResourcesTab', params: { initialTab: 'workflows' } }),
+    },
+    {
+      label: 'Tài liệu',
+      icon: 'download' as const,
+      color: colors.moduleMaterials,
+      bg: colors.moduleMaterialsBg,
+      onPress: () =>
+        navigation.navigate('Main', { screen: 'ResourcesTab', params: { initialTab: 'materials' } }),
+    },
+    {
+      label: 'Đánh giá',
+      icon: 'star' as const,
+      color: colors.moduleRatings,
+      bg: colors.moduleRatingsBg,
+      onPress: () =>
+        navigation.navigate('Main', { screen: 'ResourcesTab', params: { initialTab: 'reviews' } }),
+    },
+    {
+      label: 'Tin nhắn',
+      icon: 'message-circle' as const,
+      color: colors.primary,
+      bg: colors.primaryLight,
+      onPress: () => navigation.navigate('DirectMessages'),
+    },
+    {
+      label: 'Hỗ trợ',
+      icon: 'life-buoy' as const,
+      color: colors.moduleHelpdesk,
+      bg: colors.moduleHelpdeskBg,
+      onPress: () => navigation.navigate('SupportTickets'),
     },
   ];
 
-  const studentName = currentUser?.fullName || 'Bảo Nguyễn';
-  const studentInitials = studentName.slice(0, 2).toUpperCase();
-  const studentCode = currentUser?.studentId || 'SE172481';
-  const studentMajor = currentUser?.major || 'Kỹ thuật phần mềm';
-  const studentKarma = currentUser?.karma || 1250;
+  const openItem = (item: UnifiedFeedItem) => {
+    if (item.type === 'QUESTION') {
+      navigation.navigate('QuestionDetail', { questionId: item.id });
+    } else if (item.type === 'ARTICLE') {
+      navigation.navigate('ArticleDetail', { articleId: item.id });
+    } else {
+      navigation.navigate('WorkflowDetail', { workflowId: item.id });
+    }
+  };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <HeaderBar
-        onNotificationsPress={() => navigation.navigate('Notifications')}
-        onSearchPress={() => navigation.navigate('Main', { screen: 'CoursesTab' })}
+        showLogo
+        showCampusSelector
+        showSearch
+        showQuickCreate
+        showMessages
+        showNotifications
       />
 
       <ScrollView
-        scrollEnabled={!isPeeking}
-        showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={onRefresh}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        }
       >
-        {/* 1. Academic Profile Greeting Card (Figma #86:118) */}
-        <View style={styles.welcomeCard}>
-          <View style={styles.welcomeTopRow}>
-            <View style={styles.campusTagPill}>
-              <Animated.View style={[styles.campusDot, { transform: [{ scale: dotPulse }] }]} />
-              <Text style={styles.campusTagText}>Campus: {campusObj.name}</Text>
+        {/* Welcome Banner synced with Web FE */}
+        <Card style={styles.welcomeCard}>
+          <View style={styles.welcomeRow}>
+            <View style={[styles.avatarCircle, { backgroundColor: colors.primary }]}>
+              <Text style={styles.avatarText}>{getInitials(currentUser?.fullName)}</Text>
             </View>
-          </View>
-
-          <Text style={styles.welcomeHeading}>Chào mừng trở lại FHub</Text>
-          <Text style={styles.welcomeSubtext}>
-            Học tập, cộng tác, chia sẻ kiến thức và cùng phát triển với cộng đồng học thuật FPT.
-          </Text>
-
-          {/* Student Identity Badge Row */}
-          <View style={styles.studentBadgeCard}>
-            <View style={styles.studentAvatarBox}>
-              {currentUser?.avatarUrl ? (
-                <Image source={{ uri: currentUser.avatarUrl }} style={styles.studentAvatarImg} />
-              ) : (
-                <Text style={styles.studentAvatarText}>{studentInitials}</Text>
-              )}
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.welcomeName, { color: colors.text }]} numberOfLines={1}>
+                Xin chào, {currentUser?.fullName || 'Sinh viên FHub'}
+              </Text>
+              <Text style={[styles.welcomeMeta, { color: colors.textSecondary }]}>
+                {[currentUser?.studentId, currentUser?.campus, `${currentUser?.karma ?? 0} Karma`]
+                  .filter(Boolean)
+                  .join(' • ')}
+              </Text>
             </View>
-
-            <View style={styles.studentMetaCol}>
-              <View style={styles.studentNameLine}>
-                <Text style={styles.studentNameText} numberOfLines={1}>{studentName}</Text>
-                <Ionicons name="checkmark-circle" size={15} color={Colors.primary} />
-              </View>
-              <View style={styles.studentSubInfoLine}>
-                <Text style={styles.studentMajorText} numberOfLines={1}>{studentMajor}</Text>
-                <Text style={styles.bulletSeparator}>•</Text>
-                <Text style={styles.studentIdText}>{studentCode}</Text>
-                <Text style={styles.bulletSeparator}>•</Text>
-                <View style={styles.karmaBadge}>
-                  <Text style={styles.karmaBadgeText}>{studentKarma} pts</Text>
-                </View>
-              </View>
-            </View>
-          </View>
-        </View>
-
-        {/* 2. Quick Navigation Shortcuts: 8 Core Academic Modules (Figma #86:137) */}
-        <View style={styles.moduleSection}>
-          <View style={styles.moduleSectionHeader}>
-            <Text style={styles.moduleSectionTitle}>PHÍM TẮT TRUY CẬP NHANH</Text>
-            <Text style={styles.moduleSectionBadge}>8 phân hệ học tập</Text>
-          </View>
-
-          <View style={styles.moduleGrid}>
-            {academicModules.map((item) => (
-              <ScalePressable
-                key={item.id}
-                scaleTo={0.92}
-                onPress={item.onPress}
-                style={styles.moduleGridItem}
-              >
-                <View style={[styles.moduleIconBox, { backgroundColor: item.bg }]}>
-                  <Feather name={item.icon as any} size={18} color={item.color} />
-                </View>
-                <Text style={styles.moduleTitleText} numberOfLines={1}>
-                  {item.title}
-                </Text>
-              </ScalePressable>
-            ))}
-          </View>
-        </View>
-
-        {/* 3. Academic Resource Library Highlight Banner */}
-        <View style={styles.libraryBannerCard}>
-          <View style={styles.libraryBannerIcon}>
-            <Feather name="book-open" size={20} color="#FFFFFF" />
-          </View>
-          <View style={styles.libraryBannerTextCol}>
-            <Text style={styles.libraryBannerTitle}>Kho lưu trữ tài liệu học tập FPT</Text>
-            <Text style={styles.libraryBannerDesc}>
-              Đóng góp slide, đề thi mẫu, đồ án và tài liệu học tập để tích lũy điểm uy tín và mở khóa huy hiệu.
-            </Text>
             <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={() => navigation.navigate('Main', { screen: 'ResourcesTab' })}
-              style={styles.libraryBannerButton}
-            >
-              <Text style={styles.libraryBannerButtonText}>Khám phá tài liệu</Text>
-              <Feather name="arrow-right" size={13} color={Colors.primary} />
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* 4. Questions & Academic Discussions Section */}
-        <View style={styles.discussionsContainer}>
-          {/* Section Header: Title & Ask Button */}
-          <View style={styles.discussionsHeader}>
-            <View style={styles.discussionsTitleRow}>
-              <View style={styles.discussionsIconBox}>
-                <Feather name="help-circle" size={18} color={Colors.primary} />
-              </View>
-              <View>
-                <Text style={styles.discussionsTitle}>Hỏi đáp & Thảo luận</Text>
-                <Text style={styles.discussionsSubtitle}>
-                  Trao đổi kiến thức học thuật, đặt câu hỏi và cùng giải đáp thắc mắc.
-                </Text>
-              </View>
-            </View>
-
-            <TouchableOpacity
-              activeOpacity={0.8}
               onPress={() => navigation.navigate('AskQuestion')}
-              style={styles.askButton}
+              style={[styles.askMiniBtn, { backgroundColor: colors.primary }]}
             >
-              <Feather name="plus" size={15} color="#FFFFFF" />
-              <Text style={styles.askButtonText}>Đặt câu hỏi ngay</Text>
+              <Feather name="edit-3" size={14} color="#FFFFFF" />
+              <Text style={styles.askMiniText}>Đặt câu hỏi</Text>
             </TouchableOpacity>
           </View>
+        </Card>
 
-          {/* Pill Tabs Filter */}
-          <View style={styles.filterPillsContainer}>
+        {/* 8 Academic Modules Quick Access Grid */}
+        <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>KHÁM PHÁ NHANH</Text>
+        <View style={styles.moduleGrid}>
+          {quickModules.map((mod) => (
             <TouchableOpacity
-              onPress={() => setActiveFilter('interesting')}
-              style={[styles.filterPill, activeFilter === 'interesting' && styles.filterPillActive]}
+              key={mod.label}
+              onPress={mod.onPress}
+              activeOpacity={0.8}
+              style={[
+                styles.moduleItem,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
             >
-              <Text
-                style={[
-                  styles.filterPillText,
-                  activeFilter === 'interesting' && styles.filterPillTextActive,
-                ]}
-              >
-                Dành cho bạn
+              <View style={[styles.moduleIconWrap, { backgroundColor: mod.bg }]}>
+                <Feather name={mod.icon} size={18} color={mod.color} />
+              </View>
+              <Text style={[styles.moduleLabel, { color: colors.text }]} numberOfLines={1}>
+                {mod.label}
               </Text>
             </TouchableOpacity>
+          ))}
+        </View>
 
-            <TouchableOpacity
-              onPress={() => setActiveFilter('newest')}
-              style={[styles.filterPill, activeFilter === 'newest' && styles.filterPillActive]}
-            >
-              <Text
-                style={[
-                  styles.filterPillText,
-                  activeFilter === 'newest' && styles.filterPillTextActive,
-                ]}
-              >
-                Mới nhất
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() => setActiveFilter('votes')}
-              style={[styles.filterPill, activeFilter === 'votes' && styles.filterPillActive]}
-            >
-              <Text
-                style={[
-                  styles.filterPillText,
-                  activeFilter === 'votes' && styles.filterPillTextActive,
-                ]}
-              >
-                Bình chọn nhiều
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() => setActiveFilter('unanswered')}
-              style={[styles.filterPill, activeFilter === 'unanswered' && styles.filterPillActive]}
-            >
-              <Text
-                style={[
-                  styles.filterPillText,
-                  activeFilter === 'unanswered' && styles.filterPillTextActive,
-                ]}
-              >
-                Chưa trả lời
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* Question List Cards */}
-          <View style={styles.questionsList}>
-            {filteredQuestions.map((q) => {
-              const isSaved = bookmarkedIds.has(q.id);
-              const authorInitials = q.author.fullName.slice(0, 2).toUpperCase();
-
+        {/* Source Filter Tabs */}
+        <View style={styles.filterHeader}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Bảng tin cộng đồng</Text>
+          <View style={styles.sortRow}>
+            {(
+              [
+                { id: 'newest', label: 'Mới nhất' },
+                { id: 'popular', label: 'Nổi bật' },
+                { id: 'unanswered', label: 'Chưa giải đáp' },
+              ] as const
+            ).map((s) => {
+              const active = sortMode === s.id;
               return (
-                <PeekableCard
-                  key={q.id}
-                  item={getQuestionPeekItem(q)}
-                  onPress={() => navigation.navigate('QuestionDetail', { id: q.id })}
-                  onVote={(id, dir) => handleVote(id, dir)}
-                  onOpenDetail={(item) => navigation.navigate('QuestionDetail', { id: item.id })}
-                  style={styles.questionCard}
+                <TouchableOpacity
+                  key={s.id}
+                  onPress={() => setSortMode(s.id)}
+                  style={[
+                    styles.sortChip,
+                    {
+                      backgroundColor: active ? colors.primaryLight : 'transparent',
+                      borderColor: active ? colors.primary : colors.border,
+                    },
+                  ]}
                 >
-                  <View style={styles.questionInnerRow}>
-                    {/* Left: Compact Upvote / Downvote Score Controller */}
-                    <View style={styles.voteColumnBox}>
-                      <TouchableOpacity
-                        onPress={() => handleVote(q.id, 'UP')}
-                        style={[styles.voteChevronBtn, q.userVote === 'UP' && styles.voteChevronActive]}
-                      >
-                        <Feather
-                          name="chevron-up"
-                          size={18}
-                          color={q.userVote === 'UP' ? Colors.primary : Colors.textMuted}
-                        />
-                      </TouchableOpacity>
-                      <Text
-                        style={[
-                          styles.voteScoreText,
-                          q.userVote === 'UP' && { color: Colors.primary },
-                          q.userVote === 'DOWN' && { color: Colors.danger },
-                        ]}
-                      >
-                        {q.upvotes}
-                      </Text>
-                      <TouchableOpacity
-                        onPress={() => handleVote(q.id, 'DOWN')}
-                        style={[styles.voteChevronBtn, q.userVote === 'DOWN' && styles.voteChevronActive]}
-                      >
-                        <Feather
-                          name="chevron-down"
-                          size={18}
-                          color={q.userVote === 'DOWN' ? Colors.danger : Colors.textMuted}
-                        />
-                      </TouchableOpacity>
-                    </View>
-
-                    {/* Right: Question Information */}
-                    <View style={styles.questionMainCol}>
-                      {/* Author Header */}
-                      <View style={styles.questionAuthorRow}>
-                        <View style={styles.questionAuthorLeft}>
-                          <View style={styles.questionAvatar}>
-                            <Text style={styles.questionAvatarText}>{authorInitials}</Text>
-                          </View>
-                          <View style={styles.questionAuthorMeta}>
-                            <View style={styles.questionAuthorNameWrap}>
-                              <Text style={styles.questionAuthorName} numberOfLines={1}>
-                                {q.author.fullName}
-                              </Text>
-                              {q.isModVerified && (
-                                <Ionicons name="checkmark-circle" size={13} color={Colors.primary} />
-                              )}
-                            </View>
-                            <Text style={styles.questionTimeText}>
-                              {q.author.campus || campusObj.code} • {q.createdAt}
-                            </Text>
-                          </View>
-                        </View>
-
-                        <View style={styles.questionHeaderActions}>
-                          {q.courseCode && (
-                            <View style={styles.courseBadgePill}>
-                              <Text style={styles.courseBadgeText}>{q.courseCode}</Text>
-                            </View>
-                          )}
-                          <TouchableOpacity
-                            onPress={() => toggleBookmark(q.id)}
-                            style={styles.bookmarkIconButton}
-                          >
-                            <Ionicons
-                              name={isSaved ? 'bookmark' : 'bookmark-outline'}
-                              size={16}
-                              color={isSaved ? Colors.primary : Colors.textMuted}
-                            />
-                          </TouchableOpacity>
-                        </View>
-                      </View>
-
-                      {/* Question Title & Clean Snippet */}
-                      <Text style={styles.questionTitle} numberOfLines={2}>
-                        {q.title}
-                      </Text>
-                      <Text style={styles.questionSnippet} numberOfLines={2}>
-                        {q.content}
-                      </Text>
-
-                      {/* Tags & Solved Badge */}
-                      <View style={styles.questionTagsRow}>
-                        {q.tags.slice(0, 3).map((tag) => (
-                          <View key={tag} style={styles.tagChip}>
-                            <Text style={styles.tagChipText}>#{tag}</Text>
-                          </View>
-                        ))}
-                        {q.isSolved && (
-                          <View style={styles.solvedBadge}>
-                            <Feather name="check" size={11} color={Colors.success} />
-                            <Text style={styles.solvedBadgeText}>Đã giải quyết</Text>
-                          </View>
-                        )}
-                      </View>
-
-                      {/* Footer Actions: Views, Answers, Share */}
-                      <View style={styles.questionFooter}>
-                        <View style={styles.metaStatsGroup}>
-                          <View style={styles.metaStatItem}>
-                            <Feather name="message-square" size={13} color={Colors.textSecondary} />
-                            <Text style={styles.metaStatText}>{q.answersCount} câu trả lời</Text>
-                          </View>
-                          <View style={styles.metaStatItem}>
-                            <Feather name="eye" size={13} color={Colors.textMuted} />
-                            <Text style={styles.metaStatText}>{q.viewsCount} lượt xem</Text>
-                          </View>
-                        </View>
-
-                        <TouchableOpacity
-                          onPress={() => handleShare(q.title)}
-                          style={styles.shareIconButton}
-                        >
-                          <Feather name="share-2" size={14} color={Colors.textSecondary} />
-                        </TouchableOpacity>
-                      </View>
-                    </View>
-                  </View>
-                </PeekableCard>
+                  <Text
+                    style={[
+                      styles.sortText,
+                      { color: active ? colors.primary : colors.textSecondary },
+                    ]}
+                  >
+                    {s.label}
+                  </Text>
+                </TouchableOpacity>
               );
             })}
           </View>
         </View>
 
-        {/* 5. Shared Workflows Teaser */}
-        <View style={styles.sectionHeaderRow}>
-          <View>
-            <Text style={styles.sectionHeaderTitle}>Quy trình & Đồ án mẫu</Text>
-            <Text style={styles.sectionHeaderSub}>Các bước thực hành lab & project môn học</Text>
-          </View>
-          <TouchableOpacity
-            onPress={() => navigation.navigate('Main', { screen: 'ResourcesTab' })}
-            style={styles.seeAllPill}
-          >
-            <Text style={styles.seeAllPillText}>Xem thêm</Text>
-            <Feather name="chevron-right" size={14} color={Colors.primary} />
-          </TouchableOpacity>
-        </View>
-
-        {mockWorkflows.slice(0, 2).map((wf) => (
-          <Card
-            key={wf.id}
-            onPress={() => navigation.navigate('WorkflowDetail', { id: wf.id })}
-            style={styles.workflowCard}
-          >
-            <View style={styles.wfHeaderRow}>
-              <View style={styles.wfBadgeRow}>
-                <View style={styles.wfCourseTag}>
-                  <Text style={styles.wfCourseText}>{wf.courseCode}</Text>
-                </View>
-                <Badge label={wf.technology} variant="neutral" size="sm" />
-              </View>
-              <View style={styles.wfStepsCount}>
-                <Feather name="layers" size={12} color={Colors.purple} />
-                <Text style={styles.wfStepsText}>{wf.steps.length} bước</Text>
-              </View>
-            </View>
-
-            <Text style={styles.wfTitle} numberOfLines={2}>
-              {wf.title}
-            </Text>
-            <Text style={styles.wfDescription} numberOfLines={2}>
-              {wf.description}
-            </Text>
-
-            <View style={styles.wfFooterRow}>
-              <Text style={styles.wfAuthorText}>Đăng bởi {wf.author.fullName}</Text>
-              <View style={styles.wfUsageBadge}>
-                <Feather name="check-circle" size={12} color={Colors.success} />
-                <Text style={styles.wfUsageText}>{wf.usageCount} áp dụng</Text>
-              </View>
-            </View>
-          </Card>
-        ))}
-
-        {/* 6. Tech Articles Teaser */}
-        <View style={styles.sectionHeaderRow}>
-          <View>
-            <Text style={styles.sectionHeaderTitle}>Bài viết công nghệ</Text>
-            <Text style={styles.sectionHeaderSub}>Kinh nghiệm thực chiến & kiến thức IT</Text>
-          </View>
-          <TouchableOpacity
-            onPress={() => navigation.navigate('Main', { screen: 'ResourcesTab' })}
-            style={styles.seeAllPill}
-          >
-            <Text style={styles.seeAllPillText}>Xem tất cả</Text>
-            <Feather name="chevron-right" size={14} color={Colors.primary} />
-          </TouchableOpacity>
-        </View>
-
-        {mockArticles.slice(0, 2).map((art) => (
-          <PeekableCard
-            key={art.id}
-            item={getArticlePeekItem(art)}
-            onPress={() => navigation.navigate('ArticleDetail', { id: art.id })}
-            onOpenDetail={(item) => navigation.navigate('ArticleDetail', { id: item.id })}
-            style={styles.articleCard}
-          >
-            <View style={styles.articleRow}>
-              {art.coverImage && (
-                <Image source={{ uri: art.coverImage }} style={styles.articleThumb} />
-              )}
-              <View style={styles.articleBody}>
-                <Badge label={art.category} variant="primary" size="sm" />
-                <Text style={styles.articleTitle} numberOfLines={2}>
-                  {art.title}
-                </Text>
-                <View style={styles.articleFooter}>
-                  <Text style={styles.articleReadTime}>{art.readTimeMinutes} phút đọc</Text>
-                  <View style={styles.articleLikes}>
-                    <Feather name="heart" size={12} color={Colors.danger} />
-                    <Text style={styles.articleLikeText}>{art.likesCount}</Text>
-                  </View>
-                </View>
-              </View>
-            </View>
-          </PeekableCard>
-        ))}
-
-        {/* 7. Helpdesk Support Banner */}
-        <ScalePressable
-          scaleTo={0.96}
-          onPress={() => navigation.navigate('SupportTickets')}
-          style={styles.supportBanner}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.tabRow}
         >
-          <View style={styles.supportIconWrap}>
-            <Feather name="life-buoy" size={20} color={Colors.primary} />
+          {(
+            [
+              { id: 'ALL', label: 'Tất cả' },
+              { id: 'QUESTION', label: 'Câu hỏi Q&A' },
+              { id: 'ARTICLE', label: 'Bài viết' },
+              { id: 'WORKFLOW', label: 'Workflows' },
+            ] as const
+          ).map((t) => {
+            const active = sourceTab === t.id;
+            return (
+              <TouchableOpacity
+                key={t.id}
+                onPress={() => setSourceTab(t.id)}
+                style={[
+                  styles.sourcePill,
+                  {
+                    backgroundColor: active ? colors.primary : colors.surface,
+                    borderColor: active ? colors.primary : colors.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.sourcePillText,
+                    { color: active ? '#FFFFFF' : colors.textSecondary },
+                  ]}
+                >
+                  {t.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+
+        {/* Feed Content */}
+        {isLoading ? (
+          <CardSkeletonList count={4} />
+        ) : isError ? (
+          <ErrorState
+            message={extractApiError(
+              questionsQuery.error || articlesQuery.error || workflowsQuery.error
+            )}
+            onRetry={onRefresh}
+          />
+        ) : unifiedItems.length === 0 ? (
+          <EmptyState
+            icon="compass"
+            title="Chưa có nội dung phù hợp"
+            description="Thử chuyển bộ lọc khác hoặc trở thành người đầu tiên đặt câu hỏi."
+            actionLabel="Đặt câu hỏi mới"
+            onAction={() => navigation.navigate('AskQuestion')}
+          />
+        ) : (
+          <View style={styles.feedList}>
+            {unifiedItems.map((item) => {
+              const isBookmarked = bookmarkedLookup.has(`${item.type}_${item.id}`);
+              const myVote = votedMap[item.key] ?? null;
+
+              return (
+                <Card key={item.key} onPress={() => openItem(item)} style={styles.feedCard}>
+                  <View style={styles.cardMetaRow}>
+                    <Badge
+                      label={
+                        item.type === 'QUESTION'
+                          ? 'Hỏi đáp'
+                          : item.type === 'ARTICLE'
+                          ? 'Bài viết'
+                          : 'Workflow'
+                      }
+                      variant={
+                        item.type === 'QUESTION'
+                          ? 'purple'
+                          : item.type === 'ARTICLE'
+                          ? 'success'
+                          : 'info'
+                      }
+                    />
+                    {item.hasBestAnswer && <Badge label="Đã giải đáp" variant="success" />}
+                    {item.stepCount ? (
+                      <Badge label={`${item.stepCount} bước`} variant="neutral" />
+                    ) : null}
+                    <Text style={[styles.dateText, { color: colors.textMuted }]}>
+                      {formatRelativeTime(item.createdAt)}
+                    </Text>
+                  </View>
+
+                  {item.coverImageUrl ? (
+                    <Image
+                      source={{ uri: item.coverImageUrl }}
+                      style={styles.coverImage}
+                      resizeMode="cover"
+                    />
+                  ) : null}
+
+                  <Text style={[styles.cardTitle, { color: colors.text }]} numberOfLines={2}>
+                    {item.title}
+                  </Text>
+
+                  {item.excerpt ? (
+                    <Text
+                      style={[styles.cardExcerpt, { color: colors.textSecondary }]}
+                      numberOfLines={3}
+                    >
+                      {item.excerpt}
+                    </Text>
+                  ) : null}
+
+                  <View style={[styles.cardFooter, { borderTopColor: colors.borderLight }]}>
+                    <Text style={[styles.authorText, { color: colors.textMuted }]} numberOfLines={1}>
+                      {item.authorName}
+                    </Text>
+
+                    <View style={styles.actionsRow}>
+                      <TouchableOpacity
+                        style={styles.actionChip}
+                        onPress={() =>
+                          voteMutation.mutate({ type: item.type, id: item.id, value: 1 })
+                        }
+                      >
+                        <Ionicons
+                          name={myVote === 1 ? 'arrow-up-circle' : 'arrow-up-circle-outline'}
+                          size={17}
+                          color={myVote === 1 ? colors.primary : colors.textSecondary}
+                        />
+                        <Text
+                          style={[
+                            styles.actionCount,
+                            { color: myVote === 1 ? colors.primary : colors.textSecondary },
+                          ]}
+                        >
+                          {item.upvotes + (myVote === 1 ? 1 : 0)}
+                        </Text>
+                      </TouchableOpacity>
+
+                      {item.type === 'QUESTION' && (
+                        <View style={styles.actionChip}>
+                          <Feather name="message-square" size={14} color={colors.textSecondary} />
+                          <Text style={[styles.actionCount, { color: colors.textSecondary }]}>
+                            {item.commentsCount}
+                          </Text>
+                        </View>
+                      )}
+
+                      <TouchableOpacity
+                        style={styles.actionChip}
+                        onPress={() =>
+                          bookmarkMutation.mutate({ type: item.type, id: item.id })
+                        }
+                      >
+                        <Ionicons
+                          name={isBookmarked ? 'bookmark' : 'bookmark-outline'}
+                          size={16}
+                          color={isBookmarked ? colors.primary : colors.textSecondary}
+                        />
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        style={styles.actionChip}
+                        onPress={() =>
+                          Share.share({
+                            message: `${item.title} — FHub Community`,
+                          })
+                        }
+                      >
+                        <Feather name="share-2" size={14} color={colors.textSecondary} />
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                </Card>
+              );
+            })}
           </View>
-          <View style={styles.supportTextWrap}>
-            <Text style={styles.supportTitle}>Cần hỗ trợ học vụ hoặc đồ án?</Text>
-            <Text style={styles.supportSub}>Gửi vé yêu cầu để ban học vụ giải đáp nhanh nhất.</Text>
-          </View>
-          <Feather name="arrow-right" size={18} color={Colors.primary} />
-        </ScalePressable>
+        )}
       </ScrollView>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
+  container: { flex: 1 },
+  scrollContent: { padding: Spacing.lg, paddingBottom: 32 },
+  welcomeCard: { marginBottom: Spacing.lg },
+  welcomeRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  avatarCircle: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  scrollContent: {
-    paddingHorizontal: Spacing.md,
-    paddingTop: Spacing.sm,
-    paddingBottom: Spacing.xxl * 2,
-    gap: Spacing.md,
-  },
-
-  // 1. Welcome Header (Figma #86:118)
-  welcomeCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: BorderRadius.xxl,
-    padding: Spacing.lg,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    gap: Spacing.xs,
-    ...CommonStyles.cardShadow,
-  },
-  welcomeTopRow: {
+  avatarText: { color: '#FFFFFF', fontWeight: '800', fontSize: FontSize.body },
+  welcomeName: { fontSize: FontSize.bodyLg, fontWeight: '700' },
+  welcomeMeta: { fontSize: FontSize.caption, marginTop: 2 },
+  askMiniBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 4,
-  },
-  campusTagPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#EFF6FF',
-    paddingVertical: 3,
-    paddingHorizontal: 10,
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: BorderRadius.pill,
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-    gap: 6,
   },
-  campusDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: Colors.primary,
-  },
-  campusTagText: {
-    fontSize: FontSize.caption,
+  askMiniText: { color: '#FFFFFF', fontSize: FontSize.caption, fontWeight: '700' },
+  sectionLabel: {
+    fontSize: 11,
     fontWeight: '700',
-    color: Colors.primary,
-  },
-  welcomeHeading: {
-    fontSize: FontSize.title,
-    fontWeight: '900',
-    color: '#0F172A',
-    letterSpacing: -0.3,
-  },
-  welcomeSubtext: {
-    fontSize: FontSize.caption,
-    color: '#64748B',
-    lineHeight: 18,
-    marginBottom: Spacing.sm,
-  },
-  studentBadgeCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F8FAFC',
-    padding: Spacing.md,
-    borderRadius: BorderRadius.lg,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    gap: Spacing.md,
-  },
-  studentAvatarBox: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: Colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  studentAvatarImg: {
-    width: '100%',
-    height: '100%',
-  },
-  studentAvatarText: {
-    color: '#FFFFFF',
-    fontSize: FontSize.body,
-    fontWeight: '800',
-  },
-  studentMetaCol: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-  studentNameLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  studentNameText: {
-    fontSize: FontSize.body,
-    fontWeight: '800',
-    color: '#0F172A',
-  },
-  studentSubInfoLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 4,
-    marginTop: 2,
-  },
-  studentMajorText: {
-    fontSize: 11,
-    color: '#64748B',
-    fontWeight: '500',
-  },
-  bulletSeparator: {
-    fontSize: 10,
-    color: '#CBD5E1',
-  },
-  studentIdText: {
-    fontSize: 11,
-    fontFamily: 'monospace',
-    fontWeight: '700',
-    color: Colors.primary,
-  },
-  karmaBadge: {
-    backgroundColor: '#ECFDF5',
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
-  },
-  karmaBadgeText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#059669',
-  },
-
-  // 2. 8 Academic Modules Grid (Figma #86:137)
-  moduleSection: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: BorderRadius.xxl,
-    padding: Spacing.md,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    gap: Spacing.sm,
-    ...CommonStyles.cardShadow,
-  },
-  moduleSectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 4,
-  },
-  moduleSectionTitle: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#94A3B8',
-    letterSpacing: 0.5,
-  },
-  moduleSectionBadge: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#94A3B8',
+    letterSpacing: 0.6,
+    marginBottom: 8,
   },
   moduleGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
+    marginBottom: Spacing.xl,
   },
-  moduleGridItem: {
+  moduleItem: {
     width: '23%',
     flexGrow: 1,
-    height: 74,
-    backgroundColor: '#F8FAFC',
-    borderRadius: BorderRadius.lg,
     alignItems: 'center',
-    justifyContent: 'center',
-    padding: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 4,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#F1F5F9',
-    gap: 6,
   },
-  moduleIconBox: {
-    width: 34,
-    height: 34,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  moduleTitleText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#334155',
-    textAlign: 'center',
-  },
-
-  // 3. Academic Resource Library Banner
-  libraryBannerCard: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: '#F0F9FF',
-    borderRadius: BorderRadius.xxl,
-    padding: Spacing.md,
-    borderWidth: 1,
-    borderColor: '#BAE6FD',
-    gap: Spacing.md,
-  },
-  libraryBannerIcon: {
-    width: 38,
-    height: 38,
+  moduleIconWrap: {
+    width: 36,
+    height: 36,
     borderRadius: 10,
-    backgroundColor: Colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
+    marginBottom: 6,
   },
-  libraryBannerTextCol: {
-    flex: 1,
-    gap: 4,
-  },
-  libraryBannerTitle: {
-    fontSize: FontSize.body,
-    fontWeight: '800',
-    color: '#0F172A',
-  },
-  libraryBannerDesc: {
-    fontSize: FontSize.caption,
-    color: '#475569',
-    lineHeight: 17,
-  },
-  libraryBannerButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: BorderRadius.pill,
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-    gap: 6,
-    marginTop: 6,
-  },
-  libraryBannerButtonText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: Colors.primary,
-  },
-
-  // 4. Questions & Discussions Feed Section
-  discussionsContainer: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: BorderRadius.xxl,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    overflow: 'hidden',
-    ...CommonStyles.cardShadow,
-  },
-  discussionsHeader: {
-    padding: Spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
-    flexDirection: 'column',
-    gap: Spacing.sm,
-  },
-  discussionsTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: Spacing.sm,
-  },
-  discussionsIconBox: {
-    width: 34,
-    height: 34,
-    borderRadius: 9,
-    backgroundColor: '#EFF6FF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  discussionsTitle: {
-    fontSize: FontSize.titleSm,
-    fontWeight: '900',
-    color: '#0F172A',
-  },
-  discussionsSubtitle: {
-    fontSize: FontSize.caption,
-    color: '#64748B',
-    marginTop: 1,
-  },
-  askButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Colors.primary,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: BorderRadius.pill,
-    alignSelf: 'flex-start',
-    gap: 6,
-  },
-  askButtonText: {
-    color: '#FFFFFF',
-    fontSize: FontSize.caption,
-    fontWeight: '800',
-  },
-  filterPillsContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F8FAFC',
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.xs,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
-    gap: 6,
-  },
-  filterPill: {
+  moduleLabel: { fontSize: 11, fontWeight: '600' },
+  filterHeader: { marginBottom: 10 },
+  sectionTitle: { fontSize: FontSize.title, fontWeight: '800', marginBottom: 8 },
+  sortRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  sortChip: {
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: BorderRadius.pill,
-  },
-  filterPillActive: {
-    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
   },
-  filterPillText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#64748B',
-  },
-  filterPillTextActive: {
-    color: Colors.primary,
-    fontWeight: '800',
-  },
-  questionsList: {
-    padding: Spacing.sm,
-    gap: Spacing.sm,
-  },
-  questionCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: BorderRadius.xl,
-    padding: Spacing.md,
+  sortText: { fontSize: FontSize.caption, fontWeight: '600' },
+  tabRow: { gap: 8, paddingBottom: 12 },
+  sourcePill: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: BorderRadius.pill,
     borderWidth: 1,
-    borderColor: '#F1F5F9',
   },
-  questionInnerRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: Spacing.md,
-  },
-  voteColumnBox: {
-    width: 38,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#F8FAFC',
-    borderRadius: BorderRadius.lg,
-    paddingVertical: 4,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  voteChevronBtn: {
-    padding: 2,
-  },
-  voteChevronActive: {
-    backgroundColor: '#EFF6FF',
-    borderRadius: 4,
-  },
-  voteScoreText: {
-    fontSize: FontSize.caption,
-    fontFamily: 'monospace',
-    fontWeight: '800',
-    color: '#334155',
-    marginVertical: 1,
-  },
-  questionMainCol: {
-    flex: 1,
-    gap: 4,
-  },
-  questionAuthorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  questionAuthorLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flex: 1,
-  },
-  questionAvatar: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: '#E2E8F0',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  questionAvatarText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#475569',
-  },
-  questionAuthorMeta: {
-    flex: 1,
-  },
-  questionAuthorNameWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  questionAuthorName: {
-    fontSize: FontSize.caption,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  questionTimeText: {
-    fontSize: 10,
-    color: '#94A3B8',
-  },
-  questionHeaderActions: {
+  sourcePillText: { fontSize: FontSize.bodySm, fontWeight: '700' },
+  feedList: { gap: Spacing.md },
+  feedCard: { padding: Spacing.lg },
+  cardMetaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    marginBottom: 8,
   },
-  courseBadgePill: {
-    backgroundColor: '#EFF6FF',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
+  dateText: { marginLeft: 'auto', fontSize: FontSize.caption },
+  coverImage: {
+    width: '100%',
+    height: 150,
+    borderRadius: 10,
+    marginBottom: 10,
   },
-  courseBadgeText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: Colors.primary,
-  },
-  bookmarkIconButton: {
-    padding: 2,
-  },
-  questionTitle: {
-    fontSize: FontSize.body,
-    fontWeight: '800',
-    color: '#0F172A',
-    lineHeight: 20,
-    marginTop: 2,
-  },
-  questionSnippet: {
-    fontSize: FontSize.caption,
-    color: '#64748B',
-    lineHeight: 17,
-  },
-  questionTagsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginTop: 4,
-  },
-  tagChip: {
-    backgroundColor: '#F1F5F9',
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  tagChipText: {
-    fontSize: 10,
-    fontWeight: '600',
-    color: '#475569',
-  },
-  solvedBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#ECFDF5',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
-    gap: 3,
-  },
-  solvedBadgeText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: Colors.success,
-  },
-  questionFooter: {
+  cardTitle: { fontSize: FontSize.titleSm, fontWeight: '700', lineHeight: 22 },
+  cardExcerpt: { fontSize: FontSize.bodySm, lineHeight: 19, marginTop: 6 },
+  cardFooter: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 6,
-    paddingTop: 6,
+    marginTop: 12,
+    paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: '#F8FAFC',
   },
-  metaStatsGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  metaStatItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  metaStatText: {
-    fontSize: 11,
-    color: '#64748B',
-    fontWeight: '500',
-  },
-  shareIconButton: {
-    padding: 4,
-  },
-
-  // 5. Workflows Teaser
-  sectionHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: Spacing.sm,
-    paddingHorizontal: 2,
-  },
-  sectionHeaderTitle: {
-    fontSize: FontSize.titleSm,
-    fontWeight: '900',
-    color: '#0F172A',
-  },
-  sectionHeaderSub: {
-    fontSize: FontSize.caption,
-    color: '#64748B',
-  },
-  seeAllPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-  },
-  seeAllPillText: {
-    fontSize: FontSize.caption,
-    fontWeight: '700',
-    color: Colors.primary,
-  },
-  workflowCard: {
-    gap: Spacing.xs,
-    padding: Spacing.md,
-    borderRadius: BorderRadius.xl,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  wfHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  wfBadgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.xs,
-  },
-  wfCourseTag: {
-    backgroundColor: '#EFF6FF',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: BorderRadius.sm,
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-  },
-  wfCourseText: {
-    fontSize: FontSize.caption,
-    fontWeight: '800',
-    color: Colors.primary,
-  },
-  wfStepsCount: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  wfStepsText: {
-    fontSize: FontSize.caption,
-    color: Colors.purple,
-    fontWeight: '700',
-  },
-  wfTitle: {
-    fontSize: FontSize.body,
-    fontWeight: '800',
-    color: '#0F172A',
-  },
-  wfDescription: {
-    fontSize: FontSize.caption,
-    color: '#64748B',
-    lineHeight: 17,
-  },
-  wfFooterRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: Spacing.xs,
-    borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
-  },
-  wfAuthorText: {
-    fontSize: FontSize.caption,
-    color: '#94A3B8',
-  },
-  wfUsageBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  wfUsageText: {
-    fontSize: FontSize.caption,
-    fontWeight: '700',
-    color: Colors.success,
-  },
-
-  // 6. Tech Articles Teaser
-  articleCard: {
-    borderRadius: BorderRadius.xl,
-    padding: Spacing.md,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  articleRow: {
-    flexDirection: 'row',
-    gap: Spacing.md,
-  },
-  articleThumb: {
-    width: 72,
-    height: 72,
-    borderRadius: BorderRadius.lg,
-  },
-  articleBody: {
-    flex: 1,
-    justifyContent: 'space-between',
-  },
-  articleTitle: {
-    fontSize: FontSize.body,
-    fontWeight: '800',
-    color: '#0F172A',
-    marginVertical: 4,
-  },
-  articleFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  articleReadTime: {
-    fontSize: FontSize.caption,
-    color: '#94A3B8',
-  },
-  articleLikes: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  articleLikeText: {
-    fontSize: FontSize.caption,
-    color: Colors.danger,
-    fontWeight: '700',
-  },
-
-  // 7. Support Helpdesk Banner
-  supportBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F0FDFA',
-    borderRadius: BorderRadius.xxl,
-    padding: Spacing.md,
-    borderWidth: 1,
-    borderColor: '#99F6E4',
-    gap: Spacing.md,
-    marginTop: Spacing.xs,
-  },
-  supportIconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: BorderRadius.lg,
-    backgroundColor: '#CCFBF1',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  supportTextWrap: {
-    flex: 1,
-  },
-  supportTitle: {
-    fontSize: FontSize.body,
-    fontWeight: '800',
-    color: '#0F172A',
-  },
-  supportSub: {
-    fontSize: FontSize.caption,
-    color: '#64748B',
-    marginTop: 2,
-  },
+  authorText: { fontSize: FontSize.caption, fontWeight: '600', flex: 1, marginRight: 8 },
+  actionsRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  actionChip: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  actionCount: { fontSize: FontSize.caption, fontWeight: '700' },
 });

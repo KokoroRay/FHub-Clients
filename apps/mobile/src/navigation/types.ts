@@ -2,30 +2,46 @@ import { NavigatorScreenParams } from '@react-navigation/native';
 
 export type MainTabParamList = {
   FeedTab: undefined;
-  CoursesTab: undefined;
+  CoursesTab: { initialSearch?: string } | undefined;
   DiscussionsTab: undefined;
-  ResourcesTab: undefined;
+  ResourcesTab: { initialTab?: 'articles' | 'workflows' | 'materials' | 'reviews' } | undefined;
   ProfileTab: undefined;
 };
 
 export type RootStackParamList = {
-  // Main Tab Container
-  Main: NavigatorScreenParams<MainTabParamList>;
-
-  // Auth Screens
   Login: undefined;
   Register: undefined;
-
-  // Detail & Action Screens
-  CourseDetail: { code: string };
-  QuestionDetail: { id: string };
-  AskQuestion: undefined;
-  ArticleDetail: { id: string };
-  WorkflowDetail: { id: string };
+  VerifyOtp: {
+    fullName: string;
+    studentCode?: string;
+    email: string;
+    password: string;
+    campus: string;
+  };
+  ForgotPassword: undefined;
+  Main: NavigatorScreenParams<MainTabParamList>;
+  Search: { initialQuery?: string } | undefined;
+  CourseDetail: { courseId?: number; courseCode: string };
+  QuestionDetail: { questionId: number | string };
+  AskQuestion: { courseId?: number; courseCode?: string } | undefined;
+  ArticleDetail: { articleId: number | string };
+  SeriesDetail: { seriesId: number | string };
+  WorkflowDetail: { workflowId: number | string };
+  StudyMaterialDetail: { materialId: number | string };
+  CreateReview: { courseId?: number; courseCode?: string } | undefined;
+  DirectMessages: undefined;
+  ChatDetail: {
+    conversationId: string;
+    participantId?: number;
+    participantName: string;
+    participantAvatar?: string;
+    participantCode?: string;
+  };
   SupportTickets: undefined;
-  SupportTicketDetail: { id: string };
+  SupportTicketDetail: { ticketId: number | string };
   CreateTicket: undefined;
   Bookmarks: undefined;
   Notifications: undefined;
   Settings: undefined;
+  EditProfile: undefined;
 };

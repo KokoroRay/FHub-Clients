@@ -1,234 +1,371 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
-  ScrollView,
-  StyleSheet,
   TouchableOpacity,
+  StyleSheet,
   KeyboardAvoidingView,
   Platform,
-  Alert,
+  ScrollView,
   Image,
+  ActivityIndicator,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Feather, Ionicons } from '@expo/vector-icons';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Feather } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 import { RootStackParamList } from '../../navigation/types';
+import { useAuth } from '../../hooks/useAuth';
+import { useTheme } from '../../context/ThemeContext';
 import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
-import { Colors } from '../../constants/colors';
 import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
-import { useAuth } from '../../hooks/useAuth';
+import { extractApiError } from '../../utils/formatters';
 
-type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
+const GOOGLE_WEB_CLIENT_ID =
+  process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ||
+  '286107558257-opd8v8nqnogitdmkvidvei0h691rpr15.apps.googleusercontent.com';
+
+type GoogleSignInModule = typeof import('@react-native-google-signin/google-signin');
+
+function getGoogleSignInModule(): GoogleSignInModule | null {
+  try {
+    // Dynamically required so opening in Expo Go never crashes on boot
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return require('@react-native-google-signin/google-signin') as GoogleSignInModule;
+  } catch {
+    return null;
+  }
+}
+
+type NavProp = NativeStackNavigationProp<RootStackParamList, 'Login'>;
 
 export const LoginScreen: React.FC = () => {
-  const navigation = useNavigation<NavigationProp>();
-  const { login } = useAuth();
+  const navigation = useNavigation<NavProp>();
+  const { login, googleLogin } = useAuth();
+  const { colors } = useTheme();
 
-  const [email, setEmail] = useState('bao.nguyen@fpt.edu.vn');
-  const [password, setPassword] = useState('123456');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    const mod = getGoogleSignInModule();
+    if (mod?.GoogleSignin) {
+      try {
+        mod.GoogleSignin.configure({
+          webClientId: GOOGLE_WEB_CLIENT_ID,
+          offlineAccess: false,
+        });
+      } catch {
+        // Ignore if running inside Expo Go without native module
+      }
+    }
+  }, []);
 
   const handleLogin = async () => {
-    if (!email.trim() || !password.trim()) {
-      Alert.alert('Lỗi', 'Vui lòng nhập đầy đủ Email và Mật khẩu.');
+    setErrorMsg('');
+    if (!email.trim() || !password) {
+      setErrorMsg('Vui lòng nhập đầy đủ email và mật khẩu.');
       return;
     }
 
     setLoading(true);
-    const success = await login(email.trim(), password);
-    setLoading(false);
-
-    if (success) {
-      navigation.navigate('Main', { screen: 'FeedTab' });
-    } else {
-      Alert.alert('Đăng nhập thất bại', 'Email hoặc mật khẩu không chính xác.');
+    try {
+      await login(email.trim(), password);
+    } catch (err) {
+      setErrorMsg(extractApiError(err, 'Email hoặc mật khẩu không chính xác.'));
+    } finally {
+      setLoading(false);
     }
   };
 
-  const fillDemoStudent = () => {
-    setEmail('bao.nguyen@fpt.edu.vn');
-    setPassword('123456');
+  const handleGooglePress = async () => {
+    setErrorMsg('');
+    const mod = getGoogleSignInModule();
+    if (!mod?.GoogleSignin) {
+      setErrorMsg(
+        'Đăng nhập Google Native cần chạy trên bản Android Dev Build / APK (không hỗ trợ Expo Go).'
+      );
+      return;
+    }
+
+    setGoogleLoading(true);
+    try {
+      await mod.GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+      // Clear cached Google session so Android always opens the native Account Picker
+      try {
+        await mod.GoogleSignin.signOut();
+      } catch {
+        // Not signed in previously
+      }
+
+      const response = await mod.GoogleSignin.signIn();
+      if (!mod.isSuccessResponse(response)) {
+        // User cancelled the native account chooser
+        return;
+      }
+
+      const idToken = response.data?.idToken;
+      if (!idToken) {
+        setErrorMsg(
+          'Không lấy được Google ID Token. Vui lòng kiểm tra cấu hình Android OAuth Client ID (SHA-1) trên Google Cloud Console.'
+        );
+        return;
+      }
+
+      await googleLogin(idToken);
+    } catch (err: any) {
+      if (mod.isErrorWithCode(err)) {
+        if (err.code === mod.statusCodes.SIGN_IN_CANCELLED) {
+          return;
+        }
+        if (err.code === mod.statusCodes.IN_PROGRESS) {
+          return;
+        }
+        if (err.code === mod.statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
+          setErrorMsg('Google Play Services không khả dụng trên thiết bị này.');
+          return;
+        }
+      }
+      setErrorMsg(extractApiError(err, 'Đăng nhập Google không thành công. Vui lòng thử lại.'));
+    } finally {
+      setGoogleLoading(false);
+    }
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.container}
-    >
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Brand Header */}
-        <View style={styles.brandContainer}>
-          <Image
-            source={require('../../../assets/fhub-remove-background.png')}
-            style={styles.logoImage}
-            resizeMode="contain"
-          />
-          <View style={styles.logoTitleRow}>
-            <Text style={styles.appName}>FHub</Text>
-            <View style={styles.eduTag}>
-              <Text style={styles.eduText}>EDU</Text>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Brand Header */}
+          <View style={styles.brandHeader}>
+            <View style={[styles.logoBox, { backgroundColor: colors.primaryLight }]}>
+              <Image
+                source={require('../../../assets/fhub-remove-background.png')}
+                style={styles.logoImg}
+                resizeMode="contain"
+              />
             </View>
+            <Text style={[styles.brandTitle, { color: colors.text }]}>FHub Community</Text>
+            <Text style={[styles.brandSubtitle, { color: colors.textSecondary }]}>
+              Cộng đồng học thuật & chia sẻ tri thức sinh viên Đại học FPT
+            </Text>
           </View>
-          <Text style={styles.appSubtitle}>FPT University Academic Network</Text>
-        </View>
 
-        {/* Card Form */}
-        <View style={styles.formCard}>
-          <Text style={styles.formTitle}>Đăng nhập Sinh viên</Text>
-          <Text style={styles.formDesc}>Sử dụng tài khoản @fpt.edu.vn để truy cập tài liệu và thảo luận môn học.</Text>
+          {/* Login Form Card */}
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.cardTitle, { color: colors.text }]}>Đăng nhập</Text>
+            <Text style={[styles.cardSub, { color: colors.textSecondary }]}>
+              Sử dụng tài khoản FHub của bạn
+            </Text>
 
-          <Input
-            label="Email sinh viên (@fpt.edu.vn)"
-            placeholder="nguyenvana.se@fpt.edu.vn"
-            value={email}
-            onChangeText={setEmail}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            leftIcon={<Feather name="mail" size={18} color={Colors.textMuted} />}
-          />
+            {errorMsg ? (
+              <View
+                style={[
+                  styles.errorBox,
+                  { backgroundColor: colors.dangerLight, borderColor: colors.danger },
+                ]}
+              >
+                <Feather name="alert-circle" size={16} color={colors.danger} />
+                <Text style={[styles.errorText, { color: colors.danger }]}>{errorMsg}</Text>
+              </View>
+            ) : null}
 
-          <Input
-            label="Mật khẩu"
-            placeholder="••••••••"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry={!showPassword}
-            leftIcon={<Feather name="lock" size={18} color={Colors.textMuted} />}
-            rightIcon={
-              <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-                <Feather name={showPassword ? 'eye-off' : 'eye'} size={18} color={Colors.textMuted} />
-              </TouchableOpacity>
-            }
-          />
+            <Input
+              label="Email"
+              placeholder="Nhập email của bạn"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              value={email}
+              onChangeText={setEmail}
+              leftIcon={<Feather name="mail" size={17} color={colors.textMuted} />}
+            />
 
-          <Button
-            title="Đăng nhập"
-            onPress={handleLogin}
-            loading={loading}
-            size="lg"
-            pill
-            style={styles.loginBtn}
-          />
+            <Input
+              label="Mật khẩu"
+              placeholder="Nhập mật khẩu của bạn"
+              secureTextEntry={!showPassword}
+              value={password}
+              onChangeText={setPassword}
+              leftIcon={<Feather name="lock" size={17} color={colors.textMuted} />}
+              rightIcon={
+                <TouchableOpacity onPress={() => setShowPassword((prev) => !prev)}>
+                  <Feather
+                    name={showPassword ? 'eye-off' : 'eye'}
+                    size={17}
+                    color={colors.textMuted}
+                  />
+                </TouchableOpacity>
+              }
+            />
 
-          {/* Quick demo filler button */}
-          <TouchableOpacity onPress={fillDemoStudent} style={styles.demoBtn}>
-            <Text style={styles.demoBtnText}>Điền tài khoản mẫu (Bảo Nguyễn - SE)</Text>
-          </TouchableOpacity>
-        </View>
+            <TouchableOpacity
+              style={styles.forgotLink}
+              onPress={() => navigation.navigate('ForgotPassword')}
+            >
+              <Text style={[styles.forgotText, { color: colors.primary }]}>
+                Quên mật khẩu?
+              </Text>
+            </TouchableOpacity>
 
-        {/* Register footer link */}
-        <View style={styles.footerRow}>
-          <Text style={styles.footerText}>Chưa có tài khoản? </Text>
-          <TouchableOpacity onPress={() => navigation.navigate('Register')}>
-            <Text style={styles.registerLink}>Đăng ký ngay</Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+            <Button
+              title="Đăng nhập"
+              onPress={handleLogin}
+              loading={loading}
+              size="lg"
+              style={{ marginTop: 4 }}
+            />
+
+            {/* Divider */}
+            <View style={styles.dividerRow}>
+              <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+              <Text style={[styles.dividerText, { color: colors.textMuted }]}>hoặc</Text>
+              <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+            </View>
+
+            {/* Native Google Sign-In Button */}
+            <TouchableOpacity
+              activeOpacity={0.82}
+              disabled={googleLoading || loading}
+              onPress={handleGooglePress}
+              style={[
+                styles.googleBtn,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                  opacity: googleLoading || loading ? 0.6 : 1,
+                },
+              ]}
+            >
+              {googleLoading ? (
+                <ActivityIndicator size="small" color={colors.primary} />
+              ) : (
+                <>
+                  <Ionicons name="logo-google" size={18} color="#EA4335" />
+                  <Text style={[styles.googleText, { color: colors.text }]}>
+                    Đăng nhập với Google
+                  </Text>
+                </>
+              )}
+            </TouchableOpacity>
+          </View>
+
+          {/* Footer Link */}
+          <View style={styles.footerRow}>
+            <Text style={[styles.footerText, { color: colors.textSecondary }]}>
+              Chưa có tài khoản FHub?
+            </Text>
+            <TouchableOpacity onPress={() => navigation.navigate('Register')}>
+              <Text style={[styles.footerLink, { color: colors.primary }]}> Đăng ký ngay</Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
+  safe: { flex: 1 },
   scrollContent: {
-    padding: Spacing.xl,
+    flexGrow: 1,
     justifyContent: 'center',
-    minHeight: '100%',
+    padding: Spacing.xl,
   },
-  brandContainer: {
+  brandHeader: {
     alignItems: 'center',
     marginBottom: Spacing.xxl,
   },
-  logoImage: {
-    width: 68,
-    height: 68,
-    marginBottom: Spacing.xs,
-  },
-  logoTitleRow: {
-    flexDirection: 'row',
+  logoBox: {
+    width: 64,
+    height: 64,
+    borderRadius: 18,
     alignItems: 'center',
-    gap: 6,
+    justifyContent: 'center',
+    marginBottom: Spacing.md,
   },
-  appName: {
-    fontSize: 28,
-    fontWeight: '900',
-    color: Colors.text,
+  logoImg: { width: 44, height: 44 },
+  brandTitle: {
+    fontSize: FontSize.header,
+    fontWeight: '800',
     letterSpacing: -0.5,
   },
-  eduTag: {
-    backgroundColor: 'rgba(239, 246, 255, 0.9)',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: BorderRadius.round,
+  brandSubtitle: {
+    fontSize: FontSize.bodySm,
+    textAlign: 'center',
+    marginTop: 6,
+    lineHeight: 19,
+    maxWidth: 300,
+  },
+  card: {
+    borderRadius: BorderRadius.md,
     borderWidth: 1,
-    borderColor: '#BFDBFE',
-  },
-  eduText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: Colors.primary,
-  },
-  appSubtitle: {
-    fontSize: FontSize.bodySm,
-    color: Colors.textSecondary,
-    marginTop: 4,
-  },
-  formCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
-    borderRadius: BorderRadius.xxl,
     padding: Spacing.xl,
-    borderWidth: 1.5,
-    borderColor: '#E8EFF8',
-    shadowColor: '#1E293B',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.08,
-    shadowRadius: 14,
-    elevation: 4,
   },
-  formTitle: {
-    fontSize: FontSize.title,
-    fontWeight: '900',
-    color: Colors.text,
-    marginBottom: 4,
-  },
-  formDesc: {
+  cardTitle: { fontSize: FontSize.titleLg, fontWeight: '700' },
+  cardSub: {
     fontSize: FontSize.bodySm,
-    color: Colors.textSecondary,
-    lineHeight: 18,
+    marginTop: 4,
     marginBottom: Spacing.lg,
   },
-  loginBtn: {
-    marginTop: Spacing.sm,
-  },
-  demoBtn: {
-    marginTop: Spacing.md,
+  errorBox: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 6,
+    gap: 8,
+    padding: Spacing.md,
+    borderRadius: BorderRadius.sm,
+    borderWidth: 1,
+    marginBottom: Spacing.md,
   },
-  demoBtnText: {
-    fontSize: FontSize.caption,
-    color: Colors.primary,
-    fontWeight: '700',
+  errorText: { fontSize: FontSize.bodySm, fontWeight: '500', flex: 1 },
+  forgotLink: {
+    alignSelf: 'flex-end',
+    marginBottom: Spacing.md,
+    marginTop: -4,
   },
+  forgotText: { fontSize: FontSize.bodySm, fontWeight: '600' },
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginVertical: Spacing.md,
+  },
+  dividerLine: { flex: 1, height: 1 },
+  dividerText: { fontSize: FontSize.caption, fontWeight: '600' },
+  googleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingVertical: 13,
+    paddingHorizontal: 16,
+    borderRadius: BorderRadius.sm,
+    borderWidth: 1,
+  },
+  googleText: { fontSize: FontSize.body, fontWeight: '700' },
   footerRow: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: Spacing.xl,
   },
-  footerText: {
-    fontSize: FontSize.bodySm,
-    color: Colors.textSecondary,
-  },
-  registerLink: {
-    fontSize: FontSize.bodySm,
-    fontWeight: '800',
-    color: Colors.primary,
-  },
+  footerText: { fontSize: FontSize.body },
+  footerLink: { fontSize: FontSize.body, fontWeight: '700' },
 });

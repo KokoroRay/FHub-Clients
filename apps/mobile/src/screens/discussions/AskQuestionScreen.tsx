@@ -3,78 +3,144 @@ import {
   View,
   Text,
   ScrollView,
-  StyleSheet,
   TouchableOpacity,
+  StyleSheet,
+  Switch,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { RootStackParamList } from '../../navigation/types';
 import { HeaderBar } from '../../components/common/HeaderBar';
 import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
-import { Colors } from '../../constants/colors';
+import { useTheme } from '../../context/ThemeContext';
+import { questionApi } from '../../services/api/contentApi';
+import { taxonomyApi } from '../../services/api/taxonomyApi';
 import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
-import { mockCourses } from '../../services/mockData';
+import { extractApiError } from '../../utils/formatters';
+
+type RouteP = RouteProp<RootStackParamList, 'AskQuestion'>;
 
 export const AskQuestionScreen: React.FC = () => {
   const navigation = useNavigation();
+  const route = useRoute<RouteP>();
+  const queryClient = useQueryClient();
+  const { colors } = useTheme();
+
   const [title, setTitle] = useState('');
-  const [courseCode, setCourseCode] = useState('PRN211');
-  const [content, setContent] = useState('');
-  const [tags, setTags] = useState('csharp, winforms');
-  const [submitting, setSubmitting] = useState(false);
+  const [body, setBody] = useState('');
+  const [courseSearch, setCourseSearch] = useState(route.params?.courseCode || '');
+  const [selectedCourseId, setSelectedCourseId] = useState<number | undefined>(
+    route.params?.courseId
+  );
+  const [isAnonymous, setIsAnonymous] = useState(false);
 
-  const handleSubmit = () => {
-    if (!title.trim() || !content.trim()) {
-      Alert.alert('Lỗi', 'Vui lòng điền tiêu đề và nội dung câu hỏi.');
-      return;
-    }
+  const coursesQuery = useQuery({
+    queryKey: ['courses-picker', courseSearch],
+    queryFn: () =>
+      taxonomyApi.getCourses({
+        search: courseSearch.trim() || undefined,
+        pageSize: 12,
+      }),
+  });
 
-    setSubmitting(true);
-    setTimeout(() => {
-      setSubmitting(false);
-      Alert.alert('Thành công', 'Câu hỏi của bạn đã được đăng tải lên FHub!', [
+  const createMutation = useMutation({
+    mutationFn: () =>
+      questionApi.createQuestion({
+        title: title.trim(),
+        body: body.trim(),
+        courseId: selectedCourseId,
+        isAnonymous,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['questions'] });
+      queryClient.invalidateQueries({ queryKey: ['feed-questions'] });
+      if (selectedCourseId) {
+        queryClient.invalidateQueries({ queryKey: ['course-questions', selectedCourseId] });
+      }
+      Alert.alert('Thành công', 'Câu hỏi của bạn đã được đăng lên cộng đồng FHub.', [
         { text: 'OK', onPress: () => navigation.goBack() },
       ]);
-    }, 600);
+    },
+    onError: (err) => {
+      Alert.alert('Không thể đăng câu hỏi', extractApiError(err));
+    },
+  });
+
+  const handleSubmit = () => {
+    if (title.trim().length < 5) {
+      Alert.alert('Thiếu thông tin', 'Tiêu đề câu hỏi cần tối thiểu 5 ký tự.');
+      return;
+    }
+    if (body.trim().length < 10) {
+      Alert.alert('Thiếu thông tin', 'Nội dung chi tiết cần tối thiểu 10 ký tự.');
+      return;
+    }
+    createMutation.mutate();
   };
 
+  const courses = coursesQuery.data?.items || [];
+
   return (
-    <View style={styles.container}>
-      <HeaderBar
-        title="Đặt câu hỏi Q&A"
-        showBack
-        onBackPress={() => navigation.goBack()}
-      />
+    <KeyboardAvoidingView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <HeaderBar title="Đặt câu hỏi mới" showBack showSearch={false} showNotifications={false} />
 
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.helperText}>
-          Đặt câu hỏi rõ ràng, ngắn gọn và mô tả cụ thể lỗi hoặc vấn đề bạn gặp phải để nhận được lời giải đáp nhanh nhất từ giảng viên và cộng đồng.
-        </Text>
-
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Input
-          label="Tiêu đề câu hỏi"
-          placeholder="Ví dụ: Làm thế nào để xử lý async/await trong WinForms?"
+          label="Tiêu đề câu hỏi *"
+          placeholder="Ví dụ: Lỗi CORS khi gọi API ASP.NET Core từ React?"
           value={title}
           onChangeText={setTitle}
         />
 
-        {/* Course Code Selector */}
-        <Text style={styles.fieldLabel}>MÔN HỌC LIÊN QUAN</Text>
+        <Input
+          label="Gắn môn học (tìm mã môn)"
+          placeholder="Nhập mã môn: PRN231, SWP391..."
+          value={courseSearch}
+          onChangeText={setCourseSearch}
+          containerStyle={{ marginBottom: 8 }}
+        />
+
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          style={styles.courseScroll}
-          contentContainerStyle={styles.courseList}
+          contentContainerStyle={styles.courseChips}
         >
-          {mockCourses.map((c) => {
-            const isSelected = courseCode === c.code;
+          <TouchableOpacity
+            onPress={() => setSelectedCourseId(undefined)}
+            style={[
+              styles.chip,
+              {
+                backgroundColor: !selectedCourseId ? colors.primary : colors.surface,
+                borderColor: !selectedCourseId ? colors.primary : colors.border,
+              },
+            ]}
+          >
+            <Text style={[styles.chipText, { color: !selectedCourseId ? '#FFFFFF' : colors.textSecondary }]}>
+              Không gắn môn
+            </Text>
+          </TouchableOpacity>
+          {courses.map((c) => {
+            const active = selectedCourseId === c.courseId;
             return (
               <TouchableOpacity
-                key={c.code}
-                onPress={() => setCourseCode(c.code)}
-                style={[styles.courseChip, isSelected && styles.courseChipActive]}
+                key={c.courseId}
+                onPress={() => setSelectedCourseId(c.courseId)}
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor: active ? colors.primary : colors.surface,
+                    borderColor: active ? colors.primary : colors.border,
+                  },
+                ]}
               >
-                <Text style={[styles.courseChipText, isSelected && styles.courseChipTextActive]}>
+                <Text style={[styles.chipText, { color: active ? '#FFFFFF' : colors.textSecondary }]}>
                   {c.code}
                 </Text>
               </TouchableOpacity>
@@ -83,91 +149,68 @@ export const AskQuestionScreen: React.FC = () => {
         </ScrollView>
 
         <Input
-          label="Chi tiết vấn đề / Code snippets"
-          placeholder="Mô tả các bước tái hiện lỗi, đính kèm đoạn code hoặc thông báo exception..."
-          value={content}
-          onChangeText={setContent}
+          label="Nội dung chi tiết *"
+          placeholder="Mô tả rõ vấn đề bạn gặp phải, đoạn code hoặc lỗi cụ thể..."
+          value={body}
+          onChangeText={setBody}
           multiline
           numberOfLines={6}
-          style={styles.textArea}
+          textAlignVertical="top"
+          style={{ minHeight: 140 }}
         />
 
-        <Input
-          label="Tags (Phân cách bởi dấu phẩy)"
-          placeholder="csharp, ef-core, async-await"
-          value={tags}
-          onChangeText={setTags}
-        />
+        <View
+          style={[
+            styles.anonRow,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.anonTitle, { color: colors.text }]}>Đăng ẩn danh</Text>
+            <Text style={[styles.anonSub, { color: colors.textSecondary }]}>
+              Ẩn tên hiển thị của bạn với sinh viên khác
+            </Text>
+          </View>
+          <Switch
+            value={isAnonymous}
+            onValueChange={setIsAnonymous}
+            trackColor={{ false: colors.border, true: colors.primaryLight }}
+            thumbColor={isAnonymous ? colors.primary : colors.textMuted}
+          />
+        </View>
 
         <Button
           title="Đăng câu hỏi"
-          loading={submitting}
           onPress={handleSubmit}
+          loading={createMutation.isPending}
           size="lg"
-          style={styles.submitBtn}
+          style={{ marginTop: Spacing.md }}
         />
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  content: {
-    padding: Spacing.lg,
-  },
-  helperText: {
-    fontSize: FontSize.bodySm,
-    color: Colors.textSecondary,
-    lineHeight: 20,
-    marginBottom: Spacing.lg,
-    backgroundColor: '#EFF6FF',
-    padding: Spacing.md,
-    borderRadius: BorderRadius.md,
+  container: { flex: 1 },
+  content: { padding: Spacing.lg, paddingBottom: 32 },
+  courseChips: { gap: 8, paddingBottom: 14 },
+  chip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: BorderRadius.pill,
     borderWidth: 1,
-    borderColor: '#BFDBFE',
   },
-  fieldLabel: {
-    fontSize: FontSize.caption,
-    fontWeight: '700',
-    color: Colors.textSecondary,
-    marginBottom: Spacing.xs,
-    letterSpacing: 0.5,
-  },
-  courseScroll: {
+  chipText: { fontSize: FontSize.caption, fontWeight: '700' },
+  anonRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: Spacing.md,
+    borderRadius: BorderRadius.sm,
+    borderWidth: 1,
     marginBottom: Spacing.md,
   },
-  courseList: {
-    gap: 8,
-  },
-  courseChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: BorderRadius.round,
-    backgroundColor: '#FFF',
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  courseChipActive: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primary,
-  },
-  courseChipText: {
-    fontSize: FontSize.caption,
-    fontWeight: '700',
-    color: Colors.text,
-  },
-  courseChipTextActive: {
-    color: '#FFF',
-  },
-  textArea: {
-    height: 120,
-    textAlignVertical: 'top',
-  },
-  submitBtn: {
-    marginTop: Spacing.lg,
-  },
+  anonTitle: { fontSize: FontSize.body, fontWeight: '600' },
+  anonSub: { fontSize: FontSize.caption, marginTop: 2 },
 });

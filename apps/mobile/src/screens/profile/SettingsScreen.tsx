@@ -1,198 +1,187 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
   ScrollView,
-  StyleSheet,
   Switch,
+  StyleSheet,
   Alert,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { HeaderBar } from '../../components/common/HeaderBar';
 import { Card } from '../../components/common/Card';
-import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
-import { Colors } from '../../constants/colors';
+import { useTheme } from '../../context/ThemeContext';
+import { Config } from '../../constants/config';
+import { profileApi } from '../../services/api/studentApi';
 import { FontSize, Spacing } from '../../constants/theme';
-import { Config, DEFAULT_DEV_HOST } from '../../constants/config';
+import { extractApiError } from '../../utils/formatters';
 
 export const SettingsScreen: React.FC = () => {
-  const navigation = useNavigation();
+  const { colors, isDark, toggleTheme } = useTheme();
 
-  // Feed preferences
-  const [preferMajor, setPreferMajor] = useState(true);
-  const [preferCampus, setPreferCampus] = useState(true);
-  const [showHotQuestions, setShowHotQuestions] = useState(true);
+  const [preferMyMajor, setPreferMyMajor] = useState(true);
+  const [preferMyCampus, setPreferMyCampus] = useState(true);
+  const [showContributionHistory, setShowContributionHistory] = useState(true);
+  const [showVoteHistory, setShowVoteHistory] = useState(true);
 
-  // Privacy
-  const [showEmail, setShowEmail] = useState(false);
-  const [showActivity, setShowActivity] = useState(true);
+  const prefsQuery = useQuery({
+    queryKey: ['my-preferences'],
+    queryFn: profileApi.getMyPreferences,
+  });
 
-  // Backend Host Configuration
-  const [customHost, setCustomHost] = useState(Config.services.host);
+  useEffect(() => {
+    const data = prefsQuery.data;
+    if (!data) return;
+    if (data.showContributionHistory !== undefined) {
+      setShowContributionHistory(Boolean(data.showContributionHistory));
+    }
+    if (data.showVoteHistory !== undefined) {
+      setShowVoteHistory(Boolean(data.showVoteHistory));
+    }
+    if (data.feedPreferenceJson) {
+      try {
+        const parsed =
+          typeof data.feedPreferenceJson === 'string'
+            ? JSON.parse(data.feedPreferenceJson)
+            : data.feedPreferenceJson;
+        if (parsed?.preferMyMajor !== undefined) setPreferMyMajor(Boolean(parsed.preferMyMajor));
+        if (parsed?.preferMyCampus !== undefined) setPreferMyCampus(Boolean(parsed.preferMyCampus));
+      } catch {
+        // ignore invalid JSON
+      }
+    }
+  }, [prefsQuery.data]);
 
-  const handleSaveSettings = () => {
-    Config.services.host = customHost.trim() || DEFAULT_DEV_HOST;
-    Alert.alert('Thành công', 'Đã lưu cấu hình tùy chọn và kết nối Backend!');
-  };
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      await Promise.all([
+        profileApi.updateFeedPreferences({ preferMyMajor, preferMyCampus }),
+        profileApi.updatePrivacySettings({
+          profileVisibility: 'PUBLIC',
+          showContributionHistory,
+          showVoteHistory,
+        }),
+      ]);
+    },
+    onSuccess: () => {
+      Alert.alert('Đã lưu cài đặt', 'Tùy chọn của bạn đã được đồng bộ với máy chủ FHub.');
+    },
+    onError: (err) => Alert.alert('Không thể lưu cài đặt', extractApiError(err)),
+  });
+
+  const renderToggle = (
+    title: string,
+    subtitle: string,
+    value: boolean,
+    onChange: (v: boolean) => void
+  ) => (
+    <View style={[styles.row, { borderBottomColor: colors.borderLight }]}>
+      <View style={{ flex: 1, paddingRight: 12 }}>
+        <Text style={[styles.rowTitle, { color: colors.text }]}>{title}</Text>
+        <Text style={[styles.rowSub, { color: colors.textMuted }]}>{subtitle}</Text>
+      </View>
+      <Switch
+        value={value}
+        onValueChange={onChange}
+        trackColor={{ false: colors.border, true: colors.primaryLight }}
+        thumbColor={value ? colors.primary : colors.textMuted}
+      />
+    </View>
+  );
 
   return (
-    <View style={styles.container}>
-      <HeaderBar
-        title="Tùy chọn & Quyền riêng tư"
-        showBack
-        onBackPress={() => navigation.goBack()}
-      />
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <HeaderBar title="Cài đặt & Quyền riêng tư" showBack showSearch={false} showNotifications={false} />
 
       <ScrollView contentContainerStyle={styles.content}>
-        {/* Feed Preferences */}
-        <Text style={styles.sectionHeading}>CẤU HÌNH BẢNG TIN (FEED TUNING)</Text>
+        <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>GIAO DIỆN</Text>
         <Card style={styles.card}>
-          <View style={styles.switchRow}>
-            <View style={styles.switchTextCol}>
-              <Text style={styles.switchTitle}>Ưu tiên bài viết chuyên ngành của tôi</Text>
-              <Text style={styles.switchDesc}>Hiển thị nhiều hơn các môn học, Q&A thuộc ngành SE</Text>
-            </View>
-            <Switch
-              value={preferMajor}
-              onValueChange={setPreferMajor}
-              trackColor={{ false: '#CBD5E1', true: Colors.primary }}
-            />
-          </View>
-
-          <View style={[styles.switchRow, styles.divider]}>
-            <View style={styles.switchTextCol}>
-              <Text style={styles.switchTitle}>Ưu tiên tin tức theo Campus</Text>
-              <Text style={styles.switchDesc}>Nhận các thông báo từ phòng CTSV cơ sở hiện tại</Text>
-            </View>
-            <Switch
-              value={preferCampus}
-              onValueChange={setPreferCampus}
-              trackColor={{ false: '#CBD5E1', true: Colors.primary }}
-            />
-          </View>
-
-          <View style={[styles.switchRow, styles.divider]}>
-            <View style={styles.switchTextCol}>
-              <Text style={styles.switchTitle}>Thảo luận nổi bật</Text>
-              <Text style={styles.switchDesc}>Ghim các câu hỏi có lượt vote cao lên đầu trang chủ</Text>
-            </View>
-            <Switch
-              value={showHotQuestions}
-              onValueChange={setShowHotQuestions}
-              trackColor={{ false: '#CBD5E1', true: Colors.primary }}
-            />
-          </View>
+          {renderToggle(
+            'Chế độ tối (Dark Mode)',
+            'Sử dụng bảng màu #272727 đồng bộ với FHub Web',
+            isDark,
+            () => {
+              toggleTheme();
+            }
+          )}
         </Card>
 
-        {/* Privacy Settings */}
-        <Text style={styles.sectionHeading}>QUYỀN RIÊNG TƯ & TÀI KHOẢN</Text>
+        <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
+          TÙY CHỈNH BẢNG TIN (ĐỒNG BỘ BE)
+        </Text>
         <Card style={styles.card}>
-          <View style={styles.switchRow}>
-            <View style={styles.switchTextCol}>
-              <Text style={styles.switchTitle}>Công khai email sinh viên</Text>
-              <Text style={styles.switchDesc}>Cho phép sinh viên khác nhìn thấy email trên profile</Text>
-            </View>
-            <Switch
-              value={showEmail}
-              onValueChange={setShowEmail}
-              trackColor={{ false: '#CBD5E1', true: Colors.primary }}
-            />
-          </View>
-
-          <View style={[styles.switchRow, styles.divider]}>
-            <View style={styles.switchTextCol}>
-              <Text style={styles.switchTitle}>Hiển thị lịch sử đóng góp</Text>
-              <Text style={styles.switchDesc}>Cho phép xem số lượng bài viết và câu trả lời hữu ích</Text>
-            </View>
-            <Switch
-              value={showActivity}
-              onValueChange={setShowActivity}
-              trackColor={{ false: '#CBD5E1', true: Colors.primary }}
-            />
-          </View>
+          {renderToggle(
+            'Ưu tiên chuyên ngành của tôi',
+            'Hiển thị nhiều nội dung liên quan đến ngành học của bạn',
+            preferMyMajor,
+            setPreferMyMajor
+          )}
+          {renderToggle(
+            'Ưu tiên cơ sở đào tạo',
+            'Gợi ý thảo luận và sự kiện tại campus của bạn',
+            preferMyCampus,
+            setPreferMyCampus
+          )}
         </Card>
 
-        {/* Backend Endpoint Host configuration */}
-        <Text style={styles.sectionHeading}>KẾT NỐI BACKEND MICROSERVICES (DEV)</Text>
+        <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
+          QUYỀN RIÊNG TƯ (ĐỒNG BỘ BE)
+        </Text>
         <Card style={styles.card}>
-          <Text style={styles.helpText}>
-            Địa chỉ IP của máy chủ Backend (mặc định Android Emulator: 10.0.2.2, iOS Simulator: localhost, Thiết bị thật: IP mạng Wi-Fi LAN).
-          </Text>
-          <Input
-            label="Backend Host IP"
-            value={customHost}
-            onChangeText={setCustomHost}
-            placeholder="Ví dụ: 192.168.1.15 hoặc 10.0.2.2"
-          />
+          {renderToggle(
+            'Hiển thị lịch sử đóng góp',
+            'Cho phép sinh viên khác xem bài viết & câu hỏi của bạn',
+            showContributionHistory,
+            setShowContributionHistory
+          )}
+          {renderToggle(
+            'Hiển thị lịch sử bình chọn',
+            'Công khai hoạt động upvote của bạn trên hồ sơ',
+            showVoteHistory,
+            setShowVoteHistory
+          )}
         </Card>
 
         <Button
-          title="Lưu tất cả cài đặt"
-          onPress={handleSaveSettings}
+          title="Lưu cài đặt lên máy chủ"
+          onPress={() => saveMutation.mutate()}
+          loading={saveMutation.isPending}
           size="lg"
-          style={styles.saveBtn}
+          style={{ marginTop: 4 }}
         />
+
+        <Text style={[styles.serverFoot, { color: colors.textMuted }]}>
+          Backend Server: {Config.gatewayUrl}
+        </Text>
       </ScrollView>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
+  container: { flex: 1 },
+  content: { padding: Spacing.lg, paddingBottom: 36 },
+  sectionLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    marginBottom: 8,
+    marginTop: 6,
   },
-  content: {
-    padding: Spacing.md,
-    paddingBottom: 40,
-  },
-  sectionHeading: {
-    fontSize: FontSize.caption,
-    fontWeight: '800',
-    color: Colors.textMuted,
-    letterSpacing: 0.5,
-    marginBottom: Spacing.xs,
-    marginLeft: 4,
-  },
-  card: {
-    padding: Spacing.md,
-    marginBottom: Spacing.lg,
-  },
-  switchRow: {
+  card: { marginBottom: Spacing.lg, paddingVertical: 4 },
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: Spacing.xs,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
   },
-  divider: {
-    borderTopWidth: 1,
-    borderTopColor: Colors.borderLight,
-    paddingTop: Spacing.md,
-    marginTop: Spacing.sm,
-  },
-  switchTextCol: {
-    flex: 1,
-    marginRight: Spacing.md,
-  },
-  switchTitle: {
-    fontSize: FontSize.body,
-    fontWeight: '700',
-    color: Colors.text,
-  },
-  switchDesc: {
+  rowTitle: { fontSize: FontSize.body, fontWeight: '600' },
+  rowSub: { fontSize: FontSize.caption, marginTop: 2, lineHeight: 17 },
+  serverFoot: {
     fontSize: FontSize.caption,
-    color: Colors.textSecondary,
-    marginTop: 2,
-    lineHeight: 16,
-  },
-  helpText: {
-    fontSize: FontSize.caption,
-    color: Colors.textSecondary,
-    marginBottom: Spacing.md,
-    lineHeight: 18,
-  },
-  saveBtn: {
-    marginTop: Spacing.sm,
+    textAlign: 'center',
+    marginTop: Spacing.xl,
   },
 });

@@ -1,242 +1,195 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
   ScrollView,
-  StyleSheet,
   Image,
   TouchableOpacity,
-  ActivityIndicator,
+  StyleSheet,
+  Alert,
+  Share,
 } from 'react-native';
-import { useRoute, useNavigation, RouteProp } from '@react-navigation/native';
+import { useRoute, RouteProp } from '@react-navigation/native';
 import { Feather, Ionicons } from '@expo/vector-icons';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { RootStackParamList } from '../../navigation/types';
 import { HeaderBar } from '../../components/common/HeaderBar';
+import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
-import { Colors } from '../../constants/colors';
-import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
-import { contentApi } from '../../services/api/contentApi';
-import { Article } from '../../types';
+import { VoteControl } from '../../components/common/VoteControl';
+import { CardSkeletonList } from '../../components/common/SkeletonLoader';
+import { ErrorState } from '../../components/common/ErrorState';
+import { ReportContentModal } from '../../components/common/ReportContentModal';
+import { useTheme } from '../../context/ThemeContext';
+import { articleApi } from '../../services/api/contentApi';
+import { bookmarkApi, voteApi } from '../../services/api/studentApi';
+import { FontSize, Spacing } from '../../constants/theme';
+import { extractApiError, formatShortDate, stripHtmlAndMarkdown } from '../../utils/formatters';
 
-type RouteProps = RouteProp<RootStackParamList, 'ArticleDetail'>;
+type RouteP = RouteProp<RootStackParamList, 'ArticleDetail'>;
 
 export const ArticleDetailScreen: React.FC = () => {
-  const route = useRoute<RouteProps>();
-  const navigation = useNavigation();
-  const { id } = route.params;
+  const route = useRoute<RouteP>();
+  const queryClient = useQueryClient();
+  const { colors } = useTheme();
+  const { articleId } = route.params;
+  const [reportVisible, setReportVisible] = useState(false);
 
-  const [article, setArticle] = useState<Article | null>(null);
-  const [likes, setLikes] = useState(0);
-  const [isLiked, setIsLiked] = useState(false);
-  const [isBookmarked, setIsBookmarked] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const articleQuery = useQuery({
+    queryKey: ['article-detail', articleId],
+    queryFn: () => articleApi.getArticleById(articleId),
+  });
 
-  useEffect(() => {
-    const fetchArticle = async () => {
-      setIsLoading(true);
-      try {
-        const data = await contentApi.getArticleById(id);
-        setArticle(data);
-        setLikes(data.likesCount);
-      } catch (e) {
-        console.warn(e);
-      } finally {
-        setIsLoading(false);
+  const voteStatsQuery = useQuery({
+    queryKey: ['vote-stats', 'ARTICLE', articleId],
+    queryFn: () => voteApi.getStats('ARTICLE', articleId),
+  });
+
+  const voteMutation = useMutation({
+    mutationFn: async (val: 1 | -1) => {
+      if (voteStatsQuery.data?.myVoteValue === val) {
+        await voteApi.removeVote('ARTICLE', articleId);
+      } else {
+        await voteApi.vote({ target_type: 'ARTICLE', target_id: articleId, vote_value: val });
       }
-    };
-    fetchArticle();
-  }, [id]);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['vote-stats', 'ARTICLE', articleId] });
+    },
+    onError: (err) => Alert.alert('Lỗi', extractApiError(err)),
+  });
 
-  if (isLoading || !article) {
-    return (
-      <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color={Colors.primary} />
-      </View>
-    );
-  }
+  const bookmarkMutation = useMutation({
+    mutationFn: () => bookmarkApi.addBookmark('ARTICLE', articleId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['bookmarks'] });
+      Alert.alert('Đã lưu', 'Bài viết đã được lưu vào mục Đánh dấu.');
+    },
+    onError: (err) => Alert.alert('Lỗi', extractApiError(err)),
+  });
 
-  const toggleLike = () => {
-    setIsLiked(!isLiked);
-    setLikes((prev) => (isLiked ? prev - 1 : prev + 1));
-  };
+  const article = articleQuery.data;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <HeaderBar
-        title="Bài viết công nghệ"
+        title="Chi tiết bài viết"
         showBack
-        onBackPress={() => navigation.goBack()}
+        showSearch={false}
+        showNotifications={false}
+        rightAction={
+          <View style={styles.headerActions}>
+            <TouchableOpacity
+              onPress={() => bookmarkMutation.mutate()}
+              style={[styles.iconBtn, { backgroundColor: colors.surfaceSubtle }]}
+            >
+              <Ionicons name="bookmark-outline" size={18} color={colors.text} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => setReportVisible(true)}
+              style={[styles.iconBtn, { backgroundColor: colors.surfaceSubtle }]}
+            >
+              <Feather name="flag" size={17} color={colors.danger} />
+            </TouchableOpacity>
+          </View>
+        }
       />
 
       <ScrollView contentContainerStyle={styles.content}>
-        {article.coverImage && (
-          <Image source={{ uri: article.coverImage }} style={styles.coverImage} />
+        {articleQuery.isLoading ? (
+          <CardSkeletonList count={2} />
+        ) : articleQuery.isError || !article ? (
+          <ErrorState
+            message={extractApiError(articleQuery.error)}
+            onRetry={() => articleQuery.refetch()}
+          />
+        ) : (
+          <Card>
+            {article.coverImageUrl ? (
+              <Image
+                source={{ uri: article.coverImageUrl }}
+                style={styles.cover}
+                resizeMode="cover"
+              />
+            ) : null}
+
+            <View style={styles.metaRow}>
+              <Badge label={article.articleType || 'Bài viết'} variant="success" />
+              <Text style={[styles.dateText, { color: colors.textMuted }]}>
+                {formatShortDate(article.publishedAt || article.createdAt)}
+              </Text>
+            </View>
+
+            <Text style={[styles.title, { color: colors.text }]}>{article.title}</Text>
+
+            {article.summary ? (
+              <Text style={[styles.summary, { color: colors.textSecondary }]}>
+                {stripHtmlAndMarkdown(article.summary)}
+              </Text>
+            ) : null}
+
+            <View style={[styles.divider, { backgroundColor: colors.borderLight }]} />
+
+            <Text style={[styles.body, { color: colors.text }]}>
+              {stripHtmlAndMarkdown(article.content || 'Nội dung đang được cập nhật.')}
+            </Text>
+
+            <View style={[styles.actionBar, { borderTopColor: colors.borderLight }]}>
+              <VoteControl
+                score={voteStatsQuery.data?.score ?? 0}
+                userVote={(voteStatsQuery.data?.myVoteValue as 1 | -1 | null) ?? null}
+                onUpvote={() => voteMutation.mutate(1)}
+                onDownvote={() => voteMutation.mutate(-1)}
+              />
+              <TouchableOpacity
+                style={styles.shareBtn}
+                onPress={() => Share.share({ message: `${article.title} — FHub Community` })}
+              >
+                <Feather name="share-2" size={16} color={colors.primary} />
+                <Text style={[styles.shareText, { color: colors.primary }]}>Chia sẻ</Text>
+              </TouchableOpacity>
+            </View>
+          </Card>
         )}
-
-        <View style={styles.bodyWrap}>
-          <Badge label={article.category} variant="primary" />
-
-          <Text style={styles.title}>{article.title}</Text>
-
-          {/* Author Row */}
-          <View style={styles.authorRow}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{article.author.fullName.slice(0, 2).toUpperCase()}</Text>
-            </View>
-            <View>
-              <Text style={styles.authorName}>{article.author.fullName}</Text>
-              <Text style={styles.authorMeta}>
-                {article.readTimeMinutes} phút đọc • {article.createdAt}
-              </Text>
-            </View>
-          </View>
-
-          {/* Summary Box */}
-          <View style={styles.summaryBox}>
-            <Text style={styles.summaryText}>{article.summary}</Text>
-          </View>
-
-          {/* Main Content */}
-          <Text style={styles.articleBodyText}>
-            {article.content ||
-              `Trong bối cảnh phát triển phần mềm ngày nay, việc áp dụng đúng kiến trúc và công cụ hỗ trợ đóng vai trò then chốt giúp sinh viên tự tin hoàn thành các đồ án chuyên ngành như PRN211 và SWP391.\n\n1. Xác định rõ ranh giới các module (Bounded Context).\n2. Quản lý trạng thái và dữ liệu nhất quán giữa Backend và Client.\n3. Viết unit test và thiết lập pipeline CI/CD để đảm bảo chất lượng mã nguồn.`}
-          </Text>
-
-          {/* Tags */}
-          <View style={styles.tagRow}>
-            {article.tags.map((t) => (
-              <Badge key={t} label={`#${t}`} variant="neutral" size="sm" />
-            ))}
-          </View>
-
-          {/* Action Bar */}
-          <View style={styles.actionBar}>
-            <TouchableOpacity onPress={toggleLike} style={styles.actionBtn}>
-              <Ionicons
-                name={isLiked ? 'heart' : 'heart-outline'}
-                size={22}
-                color={isLiked ? Colors.danger : Colors.textSecondary}
-              />
-              <Text style={[styles.actionBtnText, isLiked && { color: Colors.danger }]}>
-                {likes}
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity onPress={() => setIsBookmarked(!isBookmarked)} style={styles.actionBtn}>
-              <Ionicons
-                name={isBookmarked ? 'bookmark' : 'bookmark-outline'}
-                size={22}
-                color={isBookmarked ? Colors.primary : Colors.textSecondary}
-              />
-              <Text style={[styles.actionBtnText, isBookmarked && { color: Colors.primary }]}>
-                {isBookmarked ? 'Đã lưu' : 'Lưu bài'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
       </ScrollView>
+
+      <ReportContentModal
+        visible={reportVisible}
+        onClose={() => setReportVisible(false)}
+        targetType="ARTICLE"
+        targetId={articleId}
+        targetTitle={article?.title}
+      />
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  centerContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  content: {
-    paddingBottom: 40,
-  },
-  coverImage: {
-    width: '100%',
-    height: 200,
-    backgroundColor: '#CBD5E1',
-  },
-  bodyWrap: {
-    padding: Spacing.lg,
-    backgroundColor: '#FFF',
-  },
-  title: {
-    fontSize: FontSize.header,
-    fontWeight: '900',
-    color: Colors.text,
-    lineHeight: 30,
-    marginVertical: Spacing.md,
-  },
-  authorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginBottom: Spacing.lg,
-  },
-  avatar: {
+  container: { flex: 1 },
+  headerActions: { flexDirection: 'row', gap: 8 },
+  iconBtn: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: Colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: {
-    color: '#FFF',
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  authorName: {
-    fontSize: FontSize.body,
-    fontWeight: '700',
-    color: Colors.text,
-  },
-  authorMeta: {
-    fontSize: FontSize.caption,
-    color: Colors.textMuted,
-  },
-  summaryBox: {
-    backgroundColor: '#F8FAFC',
-    borderLeftWidth: 4,
-    borderLeftColor: Colors.primary,
-    padding: Spacing.md,
-    borderRadius: BorderRadius.md,
-    marginBottom: Spacing.lg,
-  },
-  summaryText: {
-    fontSize: FontSize.body,
-    color: Colors.textSecondary,
-    fontStyle: 'italic',
-    lineHeight: 22,
-  },
-  articleBodyText: {
-    fontSize: FontSize.body,
-    color: Colors.text,
-    lineHeight: 24,
-    marginBottom: Spacing.lg,
-  },
-  tagRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginBottom: Spacing.lg,
-  },
+  content: { padding: Spacing.lg, paddingBottom: 32 },
+  cover: { width: '100%', height: 190, borderRadius: 10, marginBottom: 14 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  dateText: { fontSize: FontSize.caption },
+  title: { fontSize: FontSize.titleLg, fontWeight: '800', marginTop: 10, lineHeight: 28 },
+  summary: { fontSize: FontSize.body, marginTop: 8, lineHeight: 21, fontStyle: 'italic' },
+  divider: { height: 1, marginVertical: 14 },
+  body: { fontSize: FontSize.bodyLg, lineHeight: 24 },
   actionBar: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    borderTopWidth: 1,
-    borderTopColor: Colors.borderLight,
-    paddingTop: Spacing.md,
-  },
-  actionBtn: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    justifyContent: 'space-between',
+    marginTop: 20,
+    paddingTop: 14,
+    borderTopWidth: 1,
   },
-  actionBtnText: {
-    fontSize: FontSize.bodySm,
-    fontWeight: '700',
-    color: Colors.textSecondary,
-  },
+  shareBtn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  shareText: { fontSize: FontSize.bodySm, fontWeight: '700' },
 });

@@ -2,191 +2,265 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  ScrollView,
-  StyleSheet,
   TouchableOpacity,
+  StyleSheet,
   KeyboardAvoidingView,
   Platform,
-  Alert,
+  ScrollView,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useNavigation } from '@react-navigation/native';
+import { useQuery } from '@tanstack/react-query';
+import { RootStackParamList } from '../../navigation/types';
+import { useTheme } from '../../context/ThemeContext';
+import { authApi } from '../../services/api/authApi';
+import { taxonomyApi } from '../../services/api/taxonomyApi';
 import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
-import { Colors } from '../../constants/colors';
 import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
-import { authApi } from '../../services/api/authApi';
+import { extractApiError } from '../../utils/formatters';
+
+type NavProp = NativeStackNavigationProp<RootStackParamList, 'Register'>;
 
 export const RegisterScreen: React.FC = () => {
-  const navigation = useNavigation();
+  const navigation = useNavigation<NavProp>();
+  const { colors } = useTheme();
 
   const [fullName, setFullName] = useState('');
   const [studentCode, setStudentCode] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [selectedCampus, setSelectedCampus] = useState('HL');
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
-  const handleRegister = async () => {
-    if (!fullName.trim() || !email.trim() || !password.trim()) {
-      Alert.alert('Thiếu thông tin', 'Vui lòng điền đầy đủ các trường thông tin.');
+  const { data: campuses = [] } = useQuery({
+    queryKey: ['campuses'],
+    queryFn: taxonomyApi.getCampuses,
+    staleTime: 10 * 60 * 1000,
+    retry: 0,
+  });
+
+  const campusOptions =
+    campuses.length > 0
+      ? campuses
+      : [
+          { id: 1, code: 'HL', name: 'FPTU Hà Nội', isActive: true },
+          { id: 2, code: 'HCM', name: 'FPTU TP.HCM', isActive: true },
+          { id: 3, code: 'DN', name: 'FPTU Đà Nẵng', isActive: true },
+          { id: 4, code: 'CT', name: 'FPTU Cần Thơ', isActive: true },
+          { id: 5, code: 'QN', name: 'FPTU Quy Nhơn', isActive: true },
+        ];
+
+  const handleContinueToOtp = async () => {
+    setErrorMsg('');
+    const cleanName = fullName.trim();
+    const cleanEmail = email.trim();
+
+    if (!cleanName || !cleanEmail || !password) {
+      setErrorMsg('Vui lòng điền đầy đủ họ tên, email và mật khẩu.');
       return;
     }
-
-    if (password.trim().length < 6) {
-      Alert.alert('Mật khẩu yếu', 'Mật khẩu phải chứa ít nhất 6 ký tự.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setErrorMsg('Vui lòng nhập địa chỉ email hợp lệ.');
+      return;
+    }
+    if (password.length < 6) {
+      setErrorMsg('Mật khẩu cần tối thiểu 6 ký tự.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setErrorMsg('Mật khẩu xác nhận không khớp.');
       return;
     }
 
     setLoading(true);
     try {
-      await authApi.register({
-        fullName: fullName.trim(),
+      await authApi.requestRegisterOtp(cleanEmail);
+      navigation.navigate('VerifyOtp', {
+        fullName: cleanName,
         studentCode: studentCode.trim() || undefined,
-        email: email.trim(),
-        password: password.trim(),
+        email: cleanEmail,
+        password,
+        campus: selectedCampus,
       });
-
-      Alert.alert(
-        'Đăng ký thành công',
-        'Tài khoản của bạn đã được khởi tạo thành công trên hệ sinh thái FHub. Vui lòng đăng nhập để bắt đầu trải nghiệm.',
-        [{ text: 'Đăng nhập ngay', onPress: () => navigation.goBack() }]
+    } catch (err) {
+      setErrorMsg(
+        extractApiError(err, 'Không thể gửi mã xác thực OTP. Vui lòng kiểm tra lại email.')
       );
-    } catch (err: any) {
-      Alert.alert('Đăng ký thất bại', err.response?.data?.message || err.message || 'Không thể tạo tài khoản.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.container}
-    >
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={22} color={Colors.text} />
-        </TouchableOpacity>
-
-        <View style={styles.header}>
-          <Text style={styles.title}>Tạo tài khoản FHub</Text>
-          <Text style={styles.subtitle}>Kết nối và trao đổi kiến thức cùng sinh viên FPT University.</Text>
-        </View>
-
-        <View style={styles.formCard}>
-          <Input
-            label="Họ và tên sinh viên"
-            placeholder="Nguyễn Văn A"
-            value={fullName}
-            onChangeText={setFullName}
-            leftIcon={<Feather name="user" size={18} color={Colors.textMuted} />}
-          />
-
-          <Input
-            label="Mã số sinh viên (MSSV)"
-            placeholder="SE172481"
-            value={studentCode}
-            onChangeText={setStudentCode}
-            autoCapitalize="characters"
-            leftIcon={<Feather name="credit-card" size={18} color={Colors.textMuted} />}
-          />
-
-          <Input
-            label="Email FPT (@fpt.edu.vn)"
-            placeholder="anv.se172481@fpt.edu.vn"
-            value={email}
-            onChangeText={setEmail}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            leftIcon={<Feather name="mail" size={18} color={Colors.textMuted} />}
-          />
-
-          <Input
-            label="Mật khẩu"
-            placeholder="••••••••"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            leftIcon={<Feather name="lock" size={18} color={Colors.textMuted} />}
-          />
-
-          <Button
-            title="Đăng ký tài khoản"
-            onPress={handleRegister}
-            loading={loading}
-            size="lg"
-            style={styles.submitBtn}
-          />
-        </View>
-
-        <View style={styles.footerRow}>
-          <Text style={styles.footerText}>Đã có tài khoản? </Text>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Text style={styles.loginLink}>Đăng nhập</Text>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+            <Feather name="arrow-left" size={20} color={colors.text} />
+            <Text style={[styles.backText, { color: colors.text }]}>Quay lại đăng nhập</Text>
           </TouchableOpacity>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.stepBadge, { color: colors.primary }]}>BƯỚC 1 / 2</Text>
+            <Text style={[styles.title, { color: colors.text }]}>Tạo tài khoản FHub</Text>
+            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+              Điền thông tin để nhận mã xác thực OTP qua email.
+            </Text>
+
+            {errorMsg ? (
+              <View
+                style={[
+                  styles.errorBox,
+                  { backgroundColor: colors.dangerLight, borderColor: colors.danger },
+                ]}
+              >
+                <Feather name="alert-circle" size={16} color={colors.danger} />
+                <Text style={[styles.errorText, { color: colors.danger }]}>{errorMsg}</Text>
+              </View>
+            ) : null}
+
+            <Input
+              label="Họ và tên *"
+              placeholder="Nguyễn Minh Tâm"
+              value={fullName}
+              onChangeText={setFullName}
+              leftIcon={<Feather name="user" size={17} color={colors.textMuted} />}
+            />
+
+            <Input
+              label="Mã số sinh viên (MSSV)"
+              placeholder="Ví dụ: CE181522 / SE172481"
+              autoCapitalize="characters"
+              value={studentCode}
+              onChangeText={setStudentCode}
+              leftIcon={<Feather name="credit-card" size={17} color={colors.textMuted} />}
+            />
+
+            <Input
+              label="Email *"
+              placeholder="Nhập email của bạn"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              value={email}
+              onChangeText={setEmail}
+              leftIcon={<Feather name="mail" size={17} color={colors.textMuted} />}
+            />
+
+            {/* Campus Selector */}
+            <View style={styles.campusSection}>
+              <Text style={[styles.label, { color: colors.text }]}>Cơ sở đào tạo</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.campusRow}
+              >
+                {campusOptions.map((c) => {
+                  const active = selectedCampus === c.code;
+                  return (
+                    <TouchableOpacity
+                      key={c.code}
+                      onPress={() => setSelectedCampus(c.code)}
+                      style={[
+                        styles.campusChip,
+                        {
+                          backgroundColor: active ? colors.primary : colors.surfaceSubtle,
+                          borderColor: active ? colors.primary : colors.border,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.campusChipText,
+                          { color: active ? '#FFFFFF' : colors.textSecondary },
+                        ]}
+                      >
+                        {c.code}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
+
+            <Input
+              label="Mật khẩu *"
+              placeholder="Tối thiểu 6 ký tự"
+              secureTextEntry
+              value={password}
+              onChangeText={setPassword}
+              leftIcon={<Feather name="lock" size={17} color={colors.textMuted} />}
+            />
+
+            <Input
+              label="Xác nhận mật khẩu *"
+              placeholder="Nhập lại mật khẩu"
+              secureTextEntry
+              value={confirmPassword}
+              onChangeText={setConfirmPassword}
+              leftIcon={<Feather name="check-circle" size={17} color={colors.textMuted} />}
+            />
+
+            <Button
+              title="Tiếp tục & Nhận mã OTP"
+              onPress={handleContinueToOtp}
+              loading={loading}
+              size="lg"
+              icon={<Feather name="arrow-right" size={16} color="#FFFFFF" />}
+              style={{ marginTop: Spacing.sm }}
+            />
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  scrollContent: {
-    padding: Spacing.xl,
-    paddingTop: 40,
-  },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#FFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing.md,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  header: {
-    marginBottom: Spacing.xl,
-  },
-  title: {
-    fontSize: FontSize.header,
-    fontWeight: '900',
-    color: Colors.text,
-    marginBottom: 4,
-  },
-  subtitle: {
-    fontSize: FontSize.bodySm,
-    color: Colors.textSecondary,
-    lineHeight: 18,
-  },
-  formCard: {
-    backgroundColor: '#FFF',
-    borderRadius: BorderRadius.xl,
-    padding: Spacing.lg,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  submitBtn: {
-    marginTop: Spacing.md,
-  },
-  footerRow: {
+  safe: { flex: 1 },
+  scrollContent: { padding: Spacing.xl },
+  backBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: Spacing.lg },
+  backText: { fontSize: FontSize.body, fontWeight: '600' },
+  card: { borderRadius: BorderRadius.md, borderWidth: 1, padding: Spacing.xl },
+  stepBadge: { fontSize: 11, fontWeight: '800', letterSpacing: 0.8, marginBottom: 4 },
+  title: { fontSize: FontSize.titleLg, fontWeight: '700' },
+  subtitle: { fontSize: FontSize.bodySm, marginTop: 4, marginBottom: Spacing.lg, lineHeight: 19 },
+  errorBox: {
     flexDirection: 'row',
-    justifyContent: 'center',
     alignItems: 'center',
-    marginTop: Spacing.xl,
+    gap: 8,
+    padding: Spacing.md,
+    borderRadius: BorderRadius.sm,
+    borderWidth: 1,
+    marginBottom: Spacing.md,
   },
-  footerText: {
-    fontSize: FontSize.bodySm,
-    color: Colors.textSecondary,
+  errorText: { fontSize: FontSize.bodySm, fontWeight: '500', flex: 1 },
+  campusSection: { marginBottom: Spacing.md },
+  label: { fontSize: FontSize.bodySm, fontWeight: '600', marginBottom: 6 },
+  campusRow: { flexDirection: 'row' },
+  campusChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: BorderRadius.pill,
+    borderWidth: 1,
+    marginRight: 8,
   },
-  loginLink: {
-    fontSize: FontSize.bodySm,
-    fontWeight: '800',
-    color: Colors.primary,
-  },
+  campusChipText: { fontSize: FontSize.bodySm, fontWeight: '700' },
 });

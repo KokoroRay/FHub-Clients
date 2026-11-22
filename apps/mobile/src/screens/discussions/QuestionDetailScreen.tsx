@@ -3,330 +3,373 @@ import {
   View,
   Text,
   ScrollView,
-  StyleSheet,
   TextInput,
   TouchableOpacity,
+  StyleSheet,
   KeyboardAvoidingView,
   Platform,
+  Alert,
+  RefreshControl,
 } from 'react-native';
-import { useRoute, useNavigation, RouteProp } from '@react-navigation/native';
+import { useRoute, RouteProp } from '@react-navigation/native';
 import { Feather, Ionicons } from '@expo/vector-icons';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { RootStackParamList } from '../../navigation/types';
 import { HeaderBar } from '../../components/common/HeaderBar';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
 import { VoteControl } from '../../components/common/VoteControl';
-import { Colors } from '../../constants/colors';
-import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
-import { mockQuestions } from '../../services/mockData';
+import { CardSkeletonList } from '../../components/common/SkeletonLoader';
+import { ErrorState } from '../../components/common/ErrorState';
+import { EmptyState } from '../../components/common/EmptyState';
+import { ReportContentModal } from '../../components/common/ReportContentModal';
+import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../hooks/useAuth';
+import { questionApi } from '../../services/api/contentApi';
+import { bookmarkApi, voteApi } from '../../services/api/studentApi';
+import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
+import { extractApiError, formatRelativeTime, stripHtmlAndMarkdown } from '../../utils/formatters';
 
-type RouteProps = RouteProp<RootStackParamList, 'QuestionDetail'>;
+type RouteP = RouteProp<RootStackParamList, 'QuestionDetail'>;
 
 export const QuestionDetailScreen: React.FC = () => {
-  const route = useRoute<RouteProps>();
-  const navigation = useNavigation();
-  const { id } = route.params;
+  const route = useRoute<RouteP>();
+  const queryClient = useQueryClient();
+  const { colors } = useTheme();
   const { currentUser } = useAuth();
+  const { questionId } = route.params;
 
-  const initialQuestion = mockQuestions.find((q) => q.id === id) || mockQuestions[0];
-  const [question, setQuestion] = useState(initialQuestion);
-  const [answers, setAnswers] = useState(initialQuestion.answers || []);
-  const [replyText, setReplyText] = useState('');
+  const [answerText, setAnswerText] = useState('');
+  const [reportVisible, setReportVisible] = useState(false);
 
-  const handleVoteQuestion = (dir: 'UP' | 'DOWN') => {
-    setQuestion((prev) => {
-      const currentVote = prev.userVote;
-      let newVote: 'UP' | 'DOWN' | null = dir;
-      let newScore = prev.upvotes;
+  const questionQuery = useQuery({
+    queryKey: ['question-detail', questionId],
+    queryFn: () => questionApi.getQuestionById(questionId),
+  });
 
-      if (currentVote === dir) {
-        newVote = null;
-        newScore += dir === 'UP' ? -1 : 1;
-      } else if (currentVote === null) {
-        newScore += dir === 'UP' ? 1 : -1;
+  const answersQuery = useQuery({
+    queryKey: ['question-answers', questionId],
+    queryFn: () => questionApi.getAnswers(questionId),
+  });
+
+  const voteStatsQuery = useQuery({
+    queryKey: ['vote-stats', 'QUESTION', questionId],
+    queryFn: () => voteApi.getStats('QUESTION', questionId),
+  });
+
+  const voteMutation = useMutation({
+    mutationFn: async (val: 1 | -1) => {
+      if (voteStatsQuery.data?.myVoteValue === val) {
+        await voteApi.removeVote('QUESTION', questionId);
       } else {
-        newScore += dir === 'UP' ? 2 : -2;
+        await voteApi.vote({ target_type: 'QUESTION', target_id: questionId, vote_value: val });
       }
-      return { ...prev, upvotes: newScore, userVote: newVote };
-    });
-  };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['vote-stats', 'QUESTION', questionId] });
+      queryClient.invalidateQueries({ queryKey: ['question-detail', questionId] });
+    },
+    onError: (err) => Alert.alert('Lỗi bình chọn', extractApiError(err)),
+  });
+
+  const bookmarkMutation = useMutation({
+    mutationFn: () => bookmarkApi.addBookmark('QUESTION', questionId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['bookmarks'] });
+      Alert.alert('Đã lưu', 'Câu hỏi đã được thêm vào danh sách đánh dấu.');
+    },
+    onError: (err) => Alert.alert('Không thể lưu', extractApiError(err)),
+  });
+
+  const createAnswerMutation = useMutation({
+    mutationFn: (body: string) => questionApi.createAnswer(questionId, { body }),
+    onSuccess: () => {
+      setAnswerText('');
+      queryClient.invalidateQueries({ queryKey: ['question-answers', questionId] });
+      queryClient.invalidateQueries({ queryKey: ['question-detail', questionId] });
+    },
+    onError: (err) => Alert.alert('Không thể gửi câu trả lời', extractApiError(err)),
+  });
+
+  const markBestMutation = useMutation({
+    mutationFn: (answerId: number) => questionApi.markBestAnswer(questionId, answerId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['question-answers', questionId] });
+      queryClient.invalidateQueries({ queryKey: ['question-detail', questionId] });
+    },
+    onError: (err) => Alert.alert('Lỗi', extractApiError(err)),
+  });
+
+  const question = questionQuery.data;
+  const answers = answersQuery.data || [];
+  const isOwner = Boolean(
+    question?.authorUserId && currentUser?.userId && Number(question.authorUserId) === Number(currentUser.userId)
+  );
 
   const handleSendAnswer = () => {
-    if (!replyText.trim()) return;
-    const newAns = {
-      id: `ans-${Date.now()}`,
-      questionId: question.id,
-      author: {
-        id: currentUser?.id || 'usr-me',
-        fullName: currentUser?.fullName || 'Tôi',
-        avatarUrl: currentUser?.avatarUrl,
-        role: 'Student' as any,
-        karma: currentUser?.karma || 100,
-      },
-      content: replyText.trim(),
-      upvotes: 0,
-      downvotes: 0,
-      userVote: null,
-      isAccepted: false,
-      createdAt: 'Vừa xong',
-    };
-    setAnswers([newAns, ...answers]);
-    setReplyText('');
+    if (!answerText.trim()) return;
+    createAnswerMutation.mutate(answerText.trim());
   };
 
   return (
     <KeyboardAvoidingView
+      style={[styles.container, { backgroundColor: colors.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.container}
     >
       <HeaderBar
         title="Chi tiết câu hỏi"
         showBack
-        onBackPress={() => navigation.goBack()}
+        showSearch={false}
+        showNotifications={false}
+        rightAction={
+          <View style={styles.headerActions}>
+            <TouchableOpacity
+              onPress={() => bookmarkMutation.mutate()}
+              style={[styles.iconBtn, { backgroundColor: colors.surfaceSubtle }]}
+            >
+              <Ionicons name="bookmark-outline" size={18} color={colors.text} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => setReportVisible(true)}
+              style={[styles.iconBtn, { backgroundColor: colors.surfaceSubtle }]}
+            >
+              <Feather name="flag" size={17} color={colors.danger} />
+            </TouchableOpacity>
+          </View>
+        }
       />
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Main Question Card */}
-        <Card style={styles.mainCard}>
-          <View style={styles.metaRow}>
-            {question.courseCode && <Badge label={question.courseCode} variant="primary" size="sm" />}
-            {question.isSolved && <Badge label="Đã có lời giải" variant="success" size="sm" />}
-            {question.isModVerified && <Badge label="Verified by Mod" variant="purple" size="sm" />}
-          </View>
-
-          <Text style={styles.title}>{question.title}</Text>
-
-          {/* Author snippet */}
-          <View style={styles.authorRow}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>
-                {question.author.fullName.slice(0, 2).toUpperCase()}
-              </Text>
-            </View>
-            <View>
-              <Text style={styles.authorName}>{question.author.fullName}</Text>
-              <Text style={styles.authorMeta}>
-                {question.author.campus} • {question.createdAt}
-              </Text>
-            </View>
-          </View>
-
-          <Text style={styles.content}>{question.content}</Text>
-
-          <View style={styles.tagsContainer}>
-            {question.tags.map((t) => (
-              <Badge key={t} label={`#${t}`} variant="neutral" size="sm" />
-            ))}
-          </View>
-
-          <View style={styles.voteBar}>
-            <VoteControl
-              score={question.upvotes}
-              userVote={question.userVote}
-              onVote={handleVoteQuestion}
-              orientation="horizontal"
-            />
-            <View style={styles.statChip}>
-              <Feather name="eye" size={14} color={Colors.textMuted} />
-              <Text style={styles.statText}>{question.viewsCount} lượt xem</Text>
-            </View>
-          </View>
-        </Card>
-
-        {/* Answers Header */}
-        <View style={styles.answersHeader}>
-          <Text style={styles.answersCountText}>{answers.length} Câu trả lời</Text>
-        </View>
-
-        {/* Answer Cards */}
-        {answers.map((ans) => (
-          <Card key={ans.id} style={styles.answerCard}>
-            <View style={styles.answerHeader}>
-              <View style={styles.authorRow}>
-                <View style={[styles.avatar, { backgroundColor: Colors.purple }]}>
-                  <Text style={styles.avatarText}>
-                    {ans.author.fullName.slice(0, 2).toUpperCase()}
-                  </Text>
-                </View>
-                <View>
-                  <Text style={styles.authorName}>{ans.author.fullName}</Text>
-                  <Text style={styles.authorMeta}>{ans.createdAt}</Text>
-                </View>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={questionQuery.isRefetching || answersQuery.isRefetching}
+            onRefresh={() => {
+              questionQuery.refetch();
+              answersQuery.refetch();
+              voteStatsQuery.refetch();
+            }}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        }
+      >
+        {questionQuery.isLoading ? (
+          <CardSkeletonList count={3} />
+        ) : questionQuery.isError || !question ? (
+          <ErrorState
+            message={extractApiError(questionQuery.error)}
+            onRetry={() => questionQuery.refetch()}
+          />
+        ) : (
+          <>
+            <Card style={styles.questionCard}>
+              <View style={styles.metaRow}>
+                {question.hasBestAnswer ? (
+                  <Badge label="Đã có đáp án" variant="success" />
+                ) : (
+                  <Badge label="Đang mở" variant="purple" />
+                )}
+                <Text style={[styles.dateText, { color: colors.textMuted }]}>
+                  {formatRelativeTime(question.createdAt)}
+                </Text>
               </View>
-              {ans.isAccepted && (
-                <Badge label="Chấp nhận" variant="success" size="sm" />
-              )}
-            </View>
 
-            <Text style={styles.answerContent}>{ans.content}</Text>
-          </Card>
-        ))}
+              <Text style={[styles.title, { color: colors.text }]}>{question.title}</Text>
+              <Text style={[styles.authorLine, { color: colors.textSecondary }]}>
+                Đăng bởi:{' '}
+                {question.isAnonymous
+                  ? 'Ẩn danh'
+                  : question.authorDisplayName || `Thành viên #${question.authorUserId || ''}`}
+              </Text>
+
+              <Text style={[styles.body, { color: colors.text }]}>
+                {stripHtmlAndMarkdown(question.body)}
+              </Text>
+
+              <View style={[styles.voteBar, { borderTopColor: colors.borderLight }]}>
+                <VoteControl
+                  score={voteStatsQuery.data?.score ?? question.upvoteCount - question.downvoteCount}
+                  userVote={(voteStatsQuery.data?.myVoteValue as 1 | -1 | null) ?? null}
+                  onUpvote={() => voteMutation.mutate(1)}
+                  onDownvote={() => voteMutation.mutate(-1)}
+                  disabled={voteMutation.isPending}
+                />
+                <Text style={[styles.statMeta, { color: colors.textMuted }]}>
+                  {question.viewCount} lượt xem • {answers.length} câu trả lời
+                </Text>
+              </View>
+            </Card>
+
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>
+              Câu trả lời ({answers.length})
+            </Text>
+
+            {answers.length === 0 ? (
+              <EmptyState
+                icon="message-square"
+                title="Chưa có câu trả lời nào"
+                description="Hãy đóng góp câu trả lời của bạn ở khung bên dưới."
+              />
+            ) : (
+              answers.map((ans) => (
+                <Card
+                  key={ans.answerId}
+                  style={[
+                    styles.answerCard,
+                    ans.isBestAnswer && { borderColor: colors.success, borderWidth: 1.5 },
+                  ]}
+                >
+                  <View style={styles.metaRow}>
+                    <Text style={[styles.ansAuthor, { color: colors.text }]}>
+                      {ans.isAnonymous
+                        ? 'Ẩn danh'
+                        : ans.authorDisplayName || `Thành viên #${ans.authorUserId || ''}`}
+                    </Text>
+                    {ans.isBestAnswer && <Badge label="Đáp án tốt nhất" variant="success" />}
+                    {ans.isModeratorVerified && <Badge label="Mod xác thực" variant="primary" />}
+                  </View>
+
+                  <Text style={[styles.body, { color: colors.text, marginTop: 8 }]}>
+                    {stripHtmlAndMarkdown(ans.body)}
+                  </Text>
+
+                  <View style={styles.ansFooter}>
+                    <Text style={[styles.dateText, { color: colors.textMuted }]}>
+                      {formatRelativeTime(ans.createdAt)}
+                    </Text>
+                    {isOwner && !ans.isBestAnswer && (
+                      <TouchableOpacity
+                        onPress={() => markBestMutation.mutate(ans.answerId)}
+                        style={[styles.bestBtn, { backgroundColor: colors.successLight }]}
+                      >
+                        <Feather name="check-circle" size={13} color={colors.success} />
+                        <Text style={[styles.bestBtnText, { color: colors.success }]}>
+                          Chọn đáp án tốt nhất
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                </Card>
+              ))
+            )}
+          </>
+        )}
       </ScrollView>
 
-      {/* Answer Input Bar */}
-      <View style={styles.replyBar}>
-        <TextInput
-          value={replyText}
-          onChangeText={setReplyText}
-          placeholder="Viết câu trả lời của bạn..."
-          placeholderTextColor={Colors.textMuted}
-          style={styles.replyInput}
-        />
-        <TouchableOpacity
-          onPress={handleSendAnswer}
-          disabled={!replyText.trim()}
-          style={[styles.sendButton, !replyText.trim() && styles.sendButtonDisabled]}
+      {/* Answer Composer */}
+      {!question?.areCommentsLocked && (
+        <View
+          style={[
+            styles.composer,
+            { backgroundColor: colors.surface, borderTopColor: colors.border },
+          ]}
         >
-          <Ionicons name="send" size={18} color="#FFF" />
-        </TouchableOpacity>
-      </View>
+          <TextInput
+            style={[
+              styles.composerInput,
+              { backgroundColor: colors.surfaceSubtle, color: colors.text, borderColor: colors.border },
+            ]}
+            placeholder="Viết câu trả lời của bạn..."
+            placeholderTextColor={colors.textMuted}
+            value={answerText}
+            onChangeText={setAnswerText}
+            multiline
+          />
+          <TouchableOpacity
+            onPress={handleSendAnswer}
+            disabled={!answerText.trim() || createAnswerMutation.isPending}
+            style={[
+              styles.sendBtn,
+              {
+                backgroundColor:
+                  answerText.trim() && !createAnswerMutation.isPending
+                    ? colors.primary
+                    : colors.border,
+              },
+            ]}
+          >
+            <Feather name="send" size={17} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
+      )}
+
+      <ReportContentModal
+        visible={reportVisible}
+        onClose={() => setReportVisible(false)}
+        targetType="QUESTION"
+        targetId={questionId}
+        targetTitle={question?.title}
+      />
     </KeyboardAvoidingView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  scrollContent: {
-    padding: Spacing.md,
-    paddingBottom: 20,
-  },
-  mainCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: BorderRadius.xxl,
-    padding: Spacing.lg,
-    marginBottom: Spacing.md,
-    borderWidth: 1,
-    borderColor: 'rgba(226, 232, 240, 0.85)',
-  },
-  metaRow: {
-    flexDirection: 'row',
-    gap: 6,
-    marginBottom: Spacing.sm,
-  },
-  title: {
-    fontSize: FontSize.title,
-    fontWeight: '900',
-    color: Colors.text,
-    lineHeight: 24,
-    marginBottom: Spacing.md,
-  },
-  authorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginBottom: Spacing.md,
-  },
-  avatar: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: Colors.primary,
+  container: { flex: 1 },
+  headerActions: { flexDirection: 'row', gap: 8 },
+  iconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: {
-    color: '#FFF',
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  authorName: {
-    fontSize: FontSize.bodySm,
-    fontWeight: '700',
-    color: Colors.text,
-  },
-  authorMeta: {
-    fontSize: FontSize.caption,
-    color: Colors.textMuted,
-  },
-  content: {
-    fontSize: FontSize.body,
-    color: Colors.textSecondary,
-    lineHeight: 22,
-    marginBottom: Spacing.md,
-  },
-  tagsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginBottom: Spacing.md,
-  },
+  content: { padding: Spacing.lg, paddingBottom: 32 },
+  questionCard: { marginBottom: Spacing.lg },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  dateText: { fontSize: FontSize.caption, marginLeft: 'auto' },
+  title: { fontSize: FontSize.titleLg, fontWeight: '800', marginTop: 10, lineHeight: 26 },
+  authorLine: { fontSize: FontSize.caption, marginTop: 6, marginBottom: 12 },
+  body: { fontSize: FontSize.body, lineHeight: 22 },
   voteBar: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 16,
+    paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#F8FAFC',
-    paddingTop: Spacing.md,
   },
-  statChip: {
+  statMeta: { fontSize: FontSize.caption, fontWeight: '600' },
+  sectionTitle: { fontSize: FontSize.titleSm, fontWeight: '800', marginBottom: 10 },
+  answerCard: { marginBottom: 12 },
+  ansAuthor: { fontSize: FontSize.bodySm, fontWeight: '700' },
+  ansFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 12,
+  },
+  bestBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: BorderRadius.pill,
   },
-  statText: {
-    fontSize: FontSize.caption,
-    color: Colors.textMuted,
-  },
-  answersHeader: {
-    marginVertical: Spacing.sm,
-  },
-  answersCountText: {
-    fontSize: FontSize.titleSm,
-    fontWeight: '800',
-    color: Colors.text,
-  },
-  answerCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: BorderRadius.xxl,
+  bestBtnText: { fontSize: FontSize.caption, fontWeight: '700' },
+  composer: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 10,
     padding: Spacing.md,
-    marginBottom: Spacing.sm,
-    borderWidth: 1,
-    borderColor: 'rgba(226, 232, 240, 0.85)',
-  },
-  answerHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: Spacing.sm,
-  },
-  answerContent: {
-    fontSize: FontSize.body,
-    color: Colors.text,
-    lineHeight: 22,
-  },
-  replyBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFF',
-    paddingHorizontal: Spacing.md,
-    paddingTop: Spacing.sm,
-    paddingBottom: Platform.OS === 'ios' ? 24 : Spacing.sm,
     borderTopWidth: 1,
-    borderTopColor: Colors.border,
-    gap: Spacing.sm,
   },
-  replyInput: {
+  composerInput: {
     flex: 1,
-    backgroundColor: '#F1F5F9',
-    borderRadius: BorderRadius.round,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 9,
-    fontSize: FontSize.bodySm,
-    color: Colors.text,
+    borderWidth: 1,
+    borderRadius: BorderRadius.md,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    maxHeight: 110,
+    fontSize: FontSize.body,
   },
-  sendButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: Colors.primary,
+  sendBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  sendButtonDisabled: {
-    opacity: 0.5,
   },
 });

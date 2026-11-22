@@ -3,248 +3,253 @@ import {
   View,
   Text,
   ScrollView,
-  StyleSheet,
   TextInput,
   TouchableOpacity,
+  StyleSheet,
   KeyboardAvoidingView,
   Platform,
+  Alert,
+  RefreshControl,
 } from 'react-native';
-import { useRoute, useNavigation, RouteProp } from '@react-navigation/native';
-import { Feather, Ionicons } from '@expo/vector-icons';
+import { useRoute, RouteProp } from '@react-navigation/native';
+import { Feather } from '@expo/vector-icons';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { RootStackParamList } from '../../navigation/types';
 import { HeaderBar } from '../../components/common/HeaderBar';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
-import { Colors } from '../../constants/colors';
+import { Button } from '../../components/common/Button';
+import { CardSkeletonList } from '../../components/common/SkeletonLoader';
+import { ErrorState } from '../../components/common/ErrorState';
+import { useTheme } from '../../context/ThemeContext';
+import { studentSupportTicketApi } from '../../services/api/studentApi';
 import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
-import { mockSupportTickets } from '../../services/mockData';
+import { extractApiError, formatRelativeTime } from '../../utils/formatters';
 
-type RouteProps = RouteProp<RootStackParamList, 'SupportTicketDetail'>;
-
-interface TicketMessage {
-  id: string;
-  senderName: string;
-  senderRole: string;
-  isStaff: boolean;
-  content: string;
-  time: string;
-}
+type RouteP = RouteProp<RootStackParamList, 'SupportTicketDetail'>;
 
 export const SupportTicketDetailScreen: React.FC = () => {
-  const route = useRoute<RouteProps>();
-  const navigation = useNavigation();
-  const { id } = route.params;
-
-  const ticket = mockSupportTickets.find((t) => t.id === id) || mockSupportTickets[0];
-
-  const [messages, setMessages] = useState<TicketMessage[]>([
-    {
-      id: 'm-1',
-      senderName: ticket.reporterName || 'Bảo Nguyễn',
-      senderRole: 'Sinh viên',
-      isStaff: false,
-      content: ticket.description || 'Em đã nộp bản photo công chứng chứng chỉ IELTS 7.5 tại phòng CTSV cơ sở Hòa Lạc.',
-      time: ticket.createdAt,
-    },
-    {
-      id: 'm-2',
-      senderName: 'Vũ Thị Mai Hương',
-      senderRole: 'Cán bộ Phòng CTSV',
-      isStaff: true,
-      content: 'Chào em, phòng CTSV đã tiếp nhận hồ sơ photo của em và đang kiểm tra đối soát trên hệ thống FAP. Dự kiến hoàn tất cập nhật trong 24h làm việc.',
-      time: '3 giờ trước',
-    },
-  ]);
+  const route = useRoute<RouteP>();
+  const queryClient = useQueryClient();
+  const { colors } = useTheme();
+  const { ticketId } = route.params;
 
   const [replyText, setReplyText] = useState('');
 
-  const handleSendReply = () => {
-    if (!replyText.trim()) return;
-    const newMsg: TicketMessage = {
-      id: `m-${Date.now()}`,
-      senderName: 'Bảo Nguyễn',
-      senderRole: 'Sinh viên',
-      isStaff: false,
-      content: replyText.trim(),
-      time: 'Vừa xong',
-    };
-    setMessages([...messages, newMsg]);
-    setReplyText('');
-  };
+  const ticketQuery = useQuery({
+    queryKey: ['support-ticket', ticketId],
+    queryFn: () => studentSupportTicketApi.getTicketById(ticketId),
+  });
+
+  const replyMutation = useMutation({
+    mutationFn: (msg: string) => studentSupportTicketApi.addReply(ticketId, msg),
+    onSuccess: () => {
+      setReplyText('');
+      queryClient.invalidateQueries({ queryKey: ['support-ticket', ticketId] });
+      queryClient.invalidateQueries({ queryKey: ['support-tickets'] });
+    },
+    onError: (err) => Alert.alert('Không thể gửi phản hồi', extractApiError(err)),
+  });
+
+  const statusMutation = useMutation({
+    mutationFn: (nextStatus: 'OPEN' | 'CLOSED') =>
+      studentSupportTicketApi.updateStatus(ticketId, nextStatus),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['support-ticket', ticketId] });
+      queryClient.invalidateQueries({ queryKey: ['support-tickets'] });
+    },
+    onError: (err) => Alert.alert('Lỗi', extractApiError(err)),
+  });
+
+  const ticket = ticketQuery.data;
+  const replies = ticket?.replies || [];
+  const isClosed = ticket?.status?.toUpperCase() === 'CLOSED';
 
   return (
     <KeyboardAvoidingView
+      style={[styles.container, { backgroundColor: colors.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.container}
     >
       <HeaderBar
-        title={ticket.ticketId}
+        title={ticket?.ticketCode || `Ticket #${ticketId}`}
         showBack
-        onBackPress={() => navigation.goBack()}
+        showSearch={false}
+        showNotifications={false}
       />
 
-      <ScrollView contentContainerStyle={styles.content}>
-        {/* Ticket Overview Card */}
-        <Card style={styles.ticketCard}>
-          <View style={styles.topRow}>
-            <Badge label={ticket.category} variant="primary" size="sm" />
-            <Badge
-              label={ticket.status === 'RESOLVED' ? 'Đã giải quyết' : 'Đang xử lý'}
-              variant={ticket.status === 'RESOLVED' ? 'success' : 'warning'}
-              size="sm"
-            />
-          </View>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={ticketQuery.isRefetching}
+            onRefresh={() => {
+              ticketQuery.refetch();
+            }}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        }
+      >
+        {ticketQuery.isLoading ? (
+          <CardSkeletonList count={3} />
+        ) : ticketQuery.isError || !ticket ? (
+          <ErrorState
+            message={extractApiError(ticketQuery.error)}
+            onRetry={() => ticketQuery.refetch()}
+          />
+        ) : (
+          <>
+            <Card style={{ marginBottom: 14 }}>
+              <View style={styles.metaRow}>
+                <Badge label={ticket.status} variant={isClosed ? 'neutral' : 'primary'} />
+                <Badge label={ticket.category} variant="info" />
+                <Badge label={ticket.priority} variant="warning" />
+              </View>
+              <Text style={[styles.subject, { color: colors.text }]}>{ticket.subject}</Text>
+              {ticket.description ? (
+                <Text style={[styles.desc, { color: colors.textSecondary }]}>
+                  {ticket.description}
+                </Text>
+              ) : null}
+              <View style={styles.statusActionRow}>
+                <Text style={[styles.time, { color: colors.textMuted }]}>
+                  Tạo lúc: {formatRelativeTime(ticket.createdAt)}
+                </Text>
+                <Button
+                  title={isClosed ? 'Mở lại phiếu' : 'Đóng phiếu'}
+                  variant="outline"
+                  size="sm"
+                  loading={statusMutation.isPending}
+                  onPress={() => statusMutation.mutate(isClosed ? 'OPEN' : 'CLOSED')}
+                />
+              </View>
+            </Card>
 
-          <Text style={styles.title}>{ticket.title}</Text>
-          <Text style={styles.metaText}>Khởi tạo lúc: {ticket.createdAt}</Text>
-        </Card>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>
+              Trao đổi hỗ trợ ({replies.length})
+            </Text>
 
-        {/* Message Thread */}
-        <Text style={styles.threadHeading}>TRAO ĐỔI HỖ TRỢ</Text>
-
-        {messages.map((msg) => (
-          <View
-            key={msg.id}
-            style={[
-              styles.msgContainer,
-              msg.isStaff ? styles.staffMsgContainer : styles.studentMsgContainer,
-            ]}
-          >
-            <View style={styles.msgHeader}>
-              <Text style={styles.msgSender}>{msg.senderName}</Text>
-              <Badge
-                label={msg.senderRole}
-                variant={msg.isStaff ? 'purple' : 'neutral'}
-                size="sm"
-              />
-            </View>
-            <Text style={styles.msgContent}>{msg.content}</Text>
-            <Text style={styles.msgTime}>{msg.time}</Text>
-          </View>
-        ))}
+            {replies.length === 0 ? (
+              <Card>
+                <Text style={[styles.emptyReply, { color: colors.textMuted }]}>
+                  Chưa có phản hồi nào. Đội ngũ hỗ trợ sẽ sớm phản hồi yêu cầu của bạn.
+                </Text>
+              </Card>
+            ) : (
+              replies.map((r, idx) => {
+                const isStaff = String(r.senderType || '').toUpperCase() === 'STAFF';
+                return (
+                  <Card
+                    key={String(r.replyId ?? idx)}
+                    style={[
+                      styles.replyCard,
+                      isStaff && {
+                        borderColor: colors.primary,
+                        backgroundColor: colors.primarySoft,
+                      },
+                    ]}
+                  >
+                    <View style={styles.replyHeader}>
+                      <Text style={[styles.replyAuthor, { color: isStaff ? colors.primary : colors.text }]}>
+                        {r.senderName || (isStaff ? 'FHub Support' : 'Bạn')}
+                      </Text>
+                      <Text style={[styles.time, { color: colors.textMuted }]}>
+                        {formatRelativeTime(r.createdAt)}
+                      </Text>
+                    </View>
+                    <Text style={[styles.replyBody, { color: colors.text }]}>{r.body}</Text>
+                  </Card>
+                );
+              })
+            )}
+          </>
+        )}
       </ScrollView>
 
-      {/* Reply Input Bar */}
-      <View style={styles.inputBar}>
-        <TextInput
-          value={replyText}
-          onChangeText={setReplyText}
-          placeholder="Phản hồi cán bộ hỗ trợ..."
-          placeholderTextColor={Colors.textMuted}
-          style={styles.textInput}
-        />
-        <TouchableOpacity
-          onPress={handleSendReply}
-          disabled={!replyText.trim()}
-          style={[styles.sendBtn, !replyText.trim() && styles.sendBtnDisabled]}
+      {!isClosed && (
+        <View
+          style={[
+            styles.composer,
+            { backgroundColor: colors.surface, borderTopColor: colors.border },
+          ]}
         >
-          <Ionicons name="send" size={18} color="#FFF" />
-        </TouchableOpacity>
-      </View>
+          <TextInput
+            style={[
+              styles.input,
+              { backgroundColor: colors.surfaceSubtle, borderColor: colors.border, color: colors.text },
+            ]}
+            placeholder="Nhập nội dung phản hồi..."
+            placeholderTextColor={colors.textMuted}
+            value={replyText}
+            onChangeText={setReplyText}
+            multiline
+          />
+          <TouchableOpacity
+            onPress={() => {
+              if (replyText.trim()) replyMutation.mutate(replyText.trim());
+            }}
+            disabled={!replyText.trim() || replyMutation.isPending}
+            style={[
+              styles.sendBtn,
+              {
+                backgroundColor:
+                  replyText.trim() && !replyMutation.isPending ? colors.primary : colors.border,
+              },
+            ]}
+          >
+            <Feather name="send" size={17} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
+      )}
     </KeyboardAvoidingView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  content: {
-    padding: Spacing.md,
-    paddingBottom: 20,
-  },
-  ticketCard: {
-    padding: Spacing.md,
-    marginBottom: Spacing.md,
-  },
-  topRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: Spacing.xs,
-  },
-  title: {
-    fontSize: FontSize.titleSm,
-    fontWeight: '800',
-    color: Colors.text,
-    lineHeight: 22,
-    marginVertical: 4,
-  },
-  metaText: {
-    fontSize: FontSize.caption,
-    color: Colors.textMuted,
-  },
-  threadHeading: {
-    fontSize: FontSize.caption,
-    fontWeight: '800',
-    color: Colors.textMuted,
-    letterSpacing: 0.5,
-    marginBottom: Spacing.sm,
-    marginLeft: 4,
-  },
-  msgContainer: {
-    padding: Spacing.md,
-    borderRadius: BorderRadius.lg,
-    marginBottom: Spacing.sm,
-    borderWidth: 1,
-  },
-  studentMsgContainer: {
-    backgroundColor: '#FFF',
-    borderColor: Colors.border,
-  },
-  staffMsgContainer: {
-    backgroundColor: '#EFF6FF',
-    borderColor: '#BFDBFE',
-  },
-  msgHeader: {
+  container: { flex: 1 },
+  content: { padding: Spacing.lg, paddingBottom: 32 },
+  metaRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
+  subject: { fontSize: FontSize.title, fontWeight: '800', marginTop: 10 },
+  desc: { fontSize: FontSize.body, marginTop: 8, lineHeight: 21 },
+  statusActionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 6,
+    marginTop: 14,
   },
-  msgSender: {
-    fontSize: FontSize.bodySm,
-    fontWeight: '700',
-    color: Colors.text,
-  },
-  msgContent: {
-    fontSize: FontSize.body,
-    color: Colors.text,
-    lineHeight: 20,
-    marginBottom: 6,
-  },
-  msgTime: {
-    fontSize: FontSize.caption,
-    color: Colors.textMuted,
-    alignSelf: 'flex-end',
-  },
-  inputBar: {
+  time: { fontSize: FontSize.caption },
+  sectionTitle: { fontSize: FontSize.titleSm, fontWeight: '800', marginBottom: 10 },
+  emptyReply: { fontSize: FontSize.bodySm, textAlign: 'center', paddingVertical: 8 },
+  replyCard: { marginBottom: 10 },
+  replyHeader: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#FFF',
-    padding: Spacing.sm,
+    marginBottom: 6,
+  },
+  replyAuthor: { fontSize: FontSize.bodySm, fontWeight: '700' },
+  replyBody: { fontSize: FontSize.body, lineHeight: 21 },
+  composer: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 10,
+    padding: Spacing.md,
     borderTopWidth: 1,
-    borderTopColor: Colors.border,
-    gap: Spacing.sm,
   },
-  textInput: {
+  input: {
     flex: 1,
-    backgroundColor: '#F1F5F9',
-    borderRadius: BorderRadius.round,
-    paddingHorizontal: Spacing.md,
+    borderWidth: 1,
+    borderRadius: BorderRadius.md,
+    paddingHorizontal: 14,
     paddingVertical: 10,
+    maxHeight: 100,
     fontSize: FontSize.body,
-    color: Colors.text,
   },
   sendBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: Colors.primary,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  sendBtnDisabled: {
-    opacity: 0.5,
   },
 });

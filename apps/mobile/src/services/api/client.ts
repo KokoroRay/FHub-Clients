@@ -2,6 +2,26 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Config, resolveApiUrl } from '../../constants/config';
 
+type UnauthorizedListener = () => void;
+const unauthorizedListeners = new Set<UnauthorizedListener>();
+
+export function subscribeUnauthorized(listener: UnauthorizedListener): () => void {
+  unauthorizedListeners.add(listener);
+  return () => {
+    unauthorizedListeners.delete(listener);
+  };
+}
+
+function emitUnauthorized() {
+  unauthorizedListeners.forEach((listener) => {
+    try {
+      listener();
+    } catch {
+      // ignore listener errors
+    }
+  });
+}
+
 export const apiClient = axios.create({
   timeout: Config.timeout,
   headers: {
@@ -9,39 +29,34 @@ export const apiClient = axios.create({
   },
 });
 
-// Request interceptor: dynamic URL resolution & auth token injection
+// Request interceptor: dynamic URL resolution & real JWT / user-id headers
 apiClient.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
-    // 1. Resolve multi-service URL if relative path
     if (config.url && config.url.startsWith('/api')) {
       config.url = resolveApiUrl(config.url);
     }
 
-    // 2. Attach JWT Access Token from AsyncStorage
     try {
       const token = await AsyncStorage.getItem('fhub_token');
       if (token && config.headers) {
         config.headers.Authorization = `Bearer ${token}`;
       }
 
-      // 3. Attach User ID headers expected by backend microservices
       const storedUser = await AsyncStorage.getItem('fhub_user');
-      let userId = '1';
-      if (storedUser) {
+      if (storedUser && config.headers) {
         try {
           const u = JSON.parse(storedUser);
-          if (u.id) userId = String(u.id).replace(/\D/g, '') || '1';
+          const numericId = String(u.userId ?? u.id ?? '').replace(/\D/g, '');
+          if (numericId) {
+            if (!config.headers['X-Governance-Account-Id']) {
+              config.headers['X-Governance-Account-Id'] = numericId;
+            }
+            if (!config.headers['X-User-Id']) {
+              config.headers['X-User-Id'] = numericId;
+            }
+          }
         } catch {
           // ignore parse error
-        }
-      }
-
-      if (config.headers) {
-        if (!config.headers['X-Governance-Account-Id']) {
-          config.headers['X-Governance-Account-Id'] = userId;
-        }
-        if (!config.headers['X-User-Id']) {
-          config.headers['X-User-Id'] = userId;
         }
       }
     } catch (e) {
@@ -74,7 +89,12 @@ const processQueue = (error: any, token: string | null = null) => {
   failedQueue = [];
 };
 
-// Response interceptor: Silent refresh token on 401
+async function clearSessionAndNotify() {
+  await AsyncStorage.multiRemove(['fhub_token', 'fhub_refresh_token', 'fhub_user']);
+  emitUnauthorized();
+}
+
+// Response interceptor: Silent refresh token on 401 with guaranteed AuthContext sync
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError<{ message?: string; title?: string }>) => {
@@ -84,16 +104,22 @@ apiClient.interceptors.response.use(
       const requestUrl = originalRequest.url || '';
       const isAuthEndpoint =
         requestUrl.includes('/api/auth/login') ||
-        requestUrl.includes('/api/auth/refresh');
+        requestUrl.includes('/api/auth/register') ||
+        requestUrl.includes('/api/auth/refresh') ||
+        requestUrl.includes('/api/auth/password-recovery');
 
-      if (isAuthEndpoint || originalRequest._retry) {
-        await AsyncStorage.multiRemove(['fhub_token', 'fhub_refresh_token', 'fhub_user']);
+      if (isAuthEndpoint) {
+        return Promise.reject(error);
+      }
+
+      if (originalRequest._retry) {
+        await clearSessionAndNotify();
         return Promise.reject(error);
       }
 
       const refreshToken = await AsyncStorage.getItem('fhub_refresh_token');
       if (!refreshToken) {
-        await AsyncStorage.multiRemove(['fhub_token', 'fhub_refresh_token', 'fhub_user']);
+        await clearSessionAndNotify();
         return Promise.reject(error);
       }
 
@@ -118,30 +144,31 @@ apiClient.interceptors.response.use(
         const refreshResponse = await axios.post(
           refreshUrl,
           { refreshToken },
-          { headers: { 'Content-Type': 'application/json' }, timeout: 10000 }
+          { headers: { 'Content-Type': 'application/json' }, timeout: Config.timeout }
         );
 
-        const newAccessToken = refreshResponse.data?.data?.accessToken;
-        const newRefreshToken = refreshResponse.data?.data?.refreshToken;
+        const data = refreshResponse.data?.data || refreshResponse.data;
+        const newAccessToken = data?.accessToken;
+        const newRefreshToken = data?.refreshToken;
 
-        if (newAccessToken) {
-          await AsyncStorage.setItem('fhub_token', newAccessToken);
-          if (newRefreshToken) {
-            await AsyncStorage.setItem('fhub_refresh_token', newRefreshToken);
-          }
-
-          if (originalRequest.headers) {
-            originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-          }
-          processQueue(null, newAccessToken);
-          return apiClient(originalRequest);
-        } else {
-          throw new Error('Refresh response missing access token');
+        if (!newAccessToken) {
+          throw new Error('Refresh response missing accessToken');
         }
-      } catch (refreshErr) {
-        processQueue(refreshErr, null);
-        await AsyncStorage.multiRemove(['fhub_token', 'fhub_refresh_token', 'fhub_user']);
-        return Promise.reject(refreshErr);
+
+        await AsyncStorage.setItem('fhub_token', newAccessToken);
+        if (newRefreshToken) {
+          await AsyncStorage.setItem('fhub_refresh_token', newRefreshToken);
+        }
+
+        processQueue(null, newAccessToken);
+        if (originalRequest.headers) {
+          originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+        }
+        return apiClient(originalRequest);
+      } catch (refreshError) {
+        processQueue(refreshError, null);
+        await clearSessionAndNotify();
+        return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;
       }

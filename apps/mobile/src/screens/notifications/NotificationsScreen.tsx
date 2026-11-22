@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -6,185 +6,238 @@ import {
   TouchableOpacity,
   StyleSheet,
   RefreshControl,
-  ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Feather, Ionicons } from '@expo/vector-icons';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Feather } from '@expo/vector-icons';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { RootStackParamList } from '../../navigation/types';
 import { HeaderBar } from '../../components/common/HeaderBar';
 import { Card } from '../../components/common/Card';
+import { CardSkeletonList } from '../../components/common/SkeletonLoader';
 import { EmptyState } from '../../components/common/EmptyState';
-import { Colors } from '../../constants/colors';
-import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
-import { studentApi } from '../../services/api/studentApi';
+import { ErrorState } from '../../components/common/ErrorState';
+import { useTheme } from '../../context/ThemeContext';
+import { notificationApi } from '../../services/api/studentApi';
 import { NotificationItem } from '../../types';
+import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
+import { extractApiError, formatRelativeTime } from '../../utils/formatters';
+
+type NavProp = NativeStackNavigationProp<RootStackParamList>;
 
 export const NotificationsScreen: React.FC = () => {
-  const navigation = useNavigation();
-  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
+  const navigation = useNavigation<NavProp>();
+  const queryClient = useQueryClient();
+  const { colors } = useTheme();
+  const [tab, setTab] = useState<'all' | 'unread' | 'read'>('all');
 
-  const fetchNotifs = async () => {
-    setIsLoading(true);
-    try {
-      const data = await studentApi.getNotifications();
-      setNotifications(data);
-    } catch (e) {
-      console.warn(e);
-    } finally {
-      setIsLoading(false);
-      setRefreshing(false);
+  const notifQuery = useQuery({
+    queryKey: ['notifications'],
+    queryFn: () => notificationApi.getNotifications({ pageSize: 50 }),
+  });
+
+  const markReadMutation = useMutation({
+    mutationFn: (id: string) => notificationApi.markAsRead(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+  });
+
+  const markAllMutation = useMutation({
+    mutationFn: () => notificationApi.markAllAsRead(),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+    onError: (err) => Alert.alert('Lỗi', extractApiError(err)),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => notificationApi.deleteNotification(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+  });
+
+  const items = notifQuery.data || [];
+  const filtered = items.filter((n) => {
+    if (tab === 'unread') return !n.isRead;
+    if (tab === 'read') return n.isRead;
+    return true;
+  });
+
+  const handlePressNotif = (n: NotificationItem) => {
+    if (!n.isRead) {
+      markReadMutation.mutate(n.id);
     }
-  };
-
-  useEffect(() => {
-    fetchNotifs();
-  }, []);
-
-  const onRefresh = () => {
-    setRefreshing(true);
-    fetchNotifs();
-  };
-
-  const markAsRead = async (id: string) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
-    );
-    await studentApi.markNotificationAsRead(id);
-  };
-
-  const getIconForType = (type: string) => {
-    switch (type) {
-      case 'ANSWER':
-        return <Feather name="message-square" size={18} color={Colors.primary} />;
-      case 'BADGE':
-        return <Ionicons name="trophy" size={18} color="#D97706" />;
-      case 'TICKET':
-        return <Feather name="life-buoy" size={18} color="#EC4899" />;
-      default:
-        return <Feather name="bell" size={18} color={Colors.textSecondary} />;
+    if (n.targetType && n.targetId) {
+      if (n.targetType === 'QUESTION') {
+        navigation.navigate('QuestionDetail', { questionId: n.targetId });
+      } else if (n.targetType === 'ARTICLE') {
+        navigation.navigate('ArticleDetail', { articleId: n.targetId });
+      } else if (n.targetType === 'WORKFLOW') {
+        navigation.navigate('WorkflowDetail', { workflowId: n.targetId });
+      } else if (n.targetType === 'STUDY_MATERIAL') {
+        navigation.navigate('StudyMaterialDetail', { materialId: n.targetId });
+      }
     }
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <HeaderBar
         title="Thông báo"
         showBack
-        onBackPress={() => navigation.goBack()}
+        showSearch={false}
+        showNotifications={false}
+        rightAction={
+          items.some((n) => !n.isRead) ? (
+            <TouchableOpacity
+              onPress={() => markAllMutation.mutate()}
+              style={[styles.readAllBtn, { backgroundColor: colors.primaryLight }]}
+            >
+              <Text style={[styles.readAllText, { color: colors.primary }]}>Đọc tất cả</Text>
+            </TouchableOpacity>
+          ) : undefined
+        }
       />
 
-      {isLoading && !refreshing ? (
-        <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color={Colors.primary} />
-        </View>
-      ) : (
-        <FlatList
-          data={notifications}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContent}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-          renderItem={({ item }) => (
-            <Card
-              onPress={() => markAsRead(item.id)}
-              style={[styles.card, !item.isRead ? styles.unreadCard : undefined]}
+      <View
+        style={[
+          styles.tabsRow,
+          { backgroundColor: colors.surface, borderBottomColor: colors.border },
+        ]}
+      >
+        {(
+          [
+            { id: 'all', label: `Tất cả (${items.length})` },
+            { id: 'unread', label: `Chưa đọc (${items.filter((i) => !i.isRead).length})` },
+            { id: 'read', label: 'Đã đọc' },
+          ] as const
+        ).map((t) => {
+          const active = tab === t.id;
+          return (
+            <TouchableOpacity
+              key={t.id}
+              onPress={() => setTab(t.id)}
+              style={[
+                styles.tabChip,
+                {
+                  backgroundColor: active ? colors.primary : colors.surfaceSubtle,
+                  borderColor: active ? colors.primary : colors.border,
+                },
+              ]}
             >
-              <View style={styles.row}>
-                <View style={styles.iconCircle}>{getIconForType(item.type)}</View>
+              <Text style={[styles.tabText, { color: active ? '#FFFFFF' : colors.textSecondary }]}>
+                {t.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
 
-                <View style={styles.textCol}>
-                  <View style={styles.topRow}>
-                    <Text style={styles.title} numberOfLines={1}>
-                      {item.title}
-                    </Text>
-                    {!item.isRead && <View style={styles.unreadDot} />}
-                  </View>
-
-                  <Text style={styles.message}>{item.message}</Text>
-                  <Text style={styles.timeText}>{item.createdAt}</Text>
-                </View>
-              </View>
-            </Card>
-          )}
-          ListEmptyComponent={
+      <FlatList
+        data={filtered}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.listContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={notifQuery.isRefetching}
+            onRefresh={() => {
+              notifQuery.refetch();
+            }}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        }
+        ListEmptyComponent={
+          notifQuery.isLoading ? (
+            <CardSkeletonList count={5} />
+          ) : notifQuery.isError ? (
+            <ErrorState
+              message={extractApiError(notifQuery.error)}
+              onRetry={() => notifQuery.refetch()}
+            />
+          ) : (
             <EmptyState
               icon="bell"
-              title="Không có thông báo mới"
-              description="Bạn đã đọc hết tất cả thông báo học tập gần đây."
+              title="Không có thông báo nào"
+              description="Các cập nhật mới về câu hỏi, bài viết và tin nhắn sẽ hiển thị tại đây."
             />
-          }
-        />
-      )}
+          )
+        }
+        renderItem={({ item }) => (
+          <Card
+            style={[
+              styles.card,
+              !item.isRead && {
+                borderColor: colors.primary,
+                backgroundColor: colors.primarySoft,
+              },
+            ]}
+            onPress={() => handlePressNotif(item)}
+          >
+            <View style={styles.row}>
+              <View
+                style={[
+                  styles.iconWrap,
+                  { backgroundColor: item.isRead ? colors.surfaceSubtle : colors.primaryLight },
+                ]}
+              >
+                <Feather
+                  name="bell"
+                  size={16}
+                  color={item.isRead ? colors.textMuted : colors.primary}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.title, { color: colors.text }]}>{item.title}</Text>
+                {item.message ? (
+                  <Text style={[styles.msg, { color: colors.textSecondary }]} numberOfLines={3}>
+                    {item.message}
+                  </Text>
+                ) : null}
+                <Text style={[styles.time, { color: colors.textMuted }]}>
+                  {formatRelativeTime(item.createdAt)}
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => deleteMutation.mutate(item.id)}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Feather name="trash-2" size={15} color={colors.textMuted} />
+              </TouchableOpacity>
+            </View>
+          </Card>
+        )}
+      />
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  centerContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  listContent: {
-    padding: Spacing.md,
-    paddingBottom: 40,
-  },
-  card: {
-    padding: Spacing.md,
-    marginBottom: Spacing.sm,
-  },
-  unreadCard: {
-    backgroundColor: '#EFF6FF',
-    borderColor: '#BFDBFE',
-  },
-  row: {
+  container: { flex: 1 },
+  readAllBtn: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: BorderRadius.pill },
+  readAllText: { fontSize: FontSize.caption, fontWeight: '700' },
+  tabsRow: {
     flexDirection: 'row',
-    gap: Spacing.md,
+    gap: 8,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
+    borderBottomWidth: 1,
   },
-  iconCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: '#FFF',
-    alignItems: 'center',
-    justifyContent: 'center',
+  tabChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: BorderRadius.pill,
     borderWidth: 1,
-    borderColor: Colors.border,
   },
-  textCol: {
-    flex: 1,
-  },
-  topRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  tabText: { fontSize: FontSize.caption, fontWeight: '700' },
+  listContent: { padding: Spacing.lg, paddingBottom: 32 },
+  card: { marginBottom: 10 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  iconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
-    marginBottom: 2,
+    justifyContent: 'center',
   },
-  title: {
-    fontSize: FontSize.body,
-    fontWeight: '800',
-    color: Colors.text,
-    flex: 1,
-  },
-  unreadDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: Colors.primary,
-    marginLeft: Spacing.xs,
-  },
-  message: {
-    fontSize: FontSize.bodySm,
-    color: Colors.textSecondary,
-    lineHeight: 18,
-    marginVertical: 4,
-  },
-  timeText: {
-    fontSize: FontSize.caption,
-    color: Colors.textMuted,
-  },
+  title: { fontSize: FontSize.body, fontWeight: '700' },
+  msg: { fontSize: FontSize.bodySm, marginTop: 3, lineHeight: 19 },
+  time: { fontSize: FontSize.caption, marginTop: 6 },
 });
