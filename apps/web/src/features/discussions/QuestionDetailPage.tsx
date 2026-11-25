@@ -35,7 +35,8 @@ import { useLanguage } from '../../context/LanguageContext';
 import { SeriesSidebarCard } from '../../components/common/SeriesSidebarCard';
 import { questionApi, alumniApi } from '../../services/api/contentApi';
 import { voteApi, bookmarkApi, profileApi, notificationApi } from '../../services/api/studentApi';
-import { courseNodesApi, semanticTagsApi } from '../../services/api/adminApi';
+import { courseNodesApi, semanticTagsApi, CourseNodeListItem, SemanticTagItemDto } from '../../services/api/adminApi';
+import { CourseSelect } from '../../components/common/CourseSelect';
 import { normalizeMediaUrl } from '../../utils/mediaUtils';
 import { Answer, CommentItem, QuestionPost } from '../../types';
 import { Card, CardBody, CardHeader } from '../../components/common/Card';
@@ -108,6 +109,13 @@ export const QuestionDetailPage: React.FC = () => {
   };
   const [editQuestionTitle, setEditQuestionTitle] = useState('');
   const [editQuestionBody, setEditQuestionBody] = useState('');
+  const [editCourseCode, setEditCourseCode] = useState('');
+  const [editSelectedCourse, setEditSelectedCourse] = useState<CourseNodeListItem | undefined>(undefined);
+  const [editAvailableTags, setEditAvailableTags] = useState<SemanticTagItemDto[]>([]);
+  const [editTagIds, setEditTagIds] = useState<number[]>([]);
+  const [editComposerTab, setEditComposerTab] = useState<'write' | 'preview'>('write');
+  const [isSavingEditQuestion, setIsSavingEditQuestion] = useState(false);
+  const [editQuestionError, setEditQuestionError] = useState<string | null>(null);
   const [authorProfiles, setAuthorProfiles] = useState<Record<number, { fullName: string; avatarUrl?: string; campus?: string }>>({});
 
   const KNOWN_SEED_USERS: Record<number, string> = {
@@ -949,6 +957,18 @@ export const QuestionDetailPage: React.FC = () => {
                     onClick={() => {
                       setEditQuestionTitle(question.title);
                       setEditQuestionBody(question.content);
+                      setEditCourseCode(question.courseCode || '');
+                      setEditSelectedCourse(undefined);
+                      setEditComposerTab('write');
+                      setEditQuestionError(null);
+                      semanticTagsApi.getTags().then((res) => {
+                        const list = res?.items || [];
+                        setEditAvailableTags(list);
+                        const matchedIds = list
+                          .filter((tg) => question.tags.some((qt) => qt.toLowerCase() === tg.tagName.toLowerCase()))
+                          .map((tg) => tg.semanticTagId);
+                        setEditTagIds(matchedIds);
+                      }).catch(() => {});
                       setShowEditQuestionModal(true);
                     }}
                     leftIcon={<Edit3 className="w-3.5 h-3.5 text-slate-500" />}
@@ -1477,11 +1497,11 @@ export const QuestionDetailPage: React.FC = () => {
         downvotesCount={voteDetails.downvotes}
       />
 
-      {/* ─── 3.4.4 Edit Question Post Modal ────────────────────────────────────── */}
+      {/* ─── 3.4.4 Edit Question Post Modal (Full Parity with Create) ────────── */}
       {showEditQuestionModal && question && (
         <div id="modal-edit-question" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 max-w-xl w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 max-w-2xl w-full max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-6 py-4 shrink-0">
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <Edit3 className="w-5 h-5 text-[#0076D1]" />
                 <span>{t("Chỉnh Sửa Câu Hỏi Học Thuật")}</span>
@@ -1489,79 +1509,186 @@ export const QuestionDetailPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowEditQuestionModal(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="space-y-3">
+            <div className="p-6 overflow-y-auto space-y-4 flex-1">
+              {editQuestionError && (
+                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold">
+                  {editQuestionError}
+                </div>
+              )}
+
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">{t("Tiêu đề câu hỏi")}</label>
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">{t("Tiêu đề câu hỏi *")}</label>
                 <input
                   type="text"
                   value={editQuestionTitle}
                   onChange={(e) => setEditQuestionTitle(e.target.value)}
-                  className="w-full p-2.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-medium"
+                  className="w-full p-2.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-[#0076D1]"
                 />
               </div>
 
-              <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">{t("Môn học & Tags")}</label>
-                <div className="flex items-center gap-2">
-                  <span className="px-2.5 py-1 bg-blue-50 text-[#0076D1] border border-blue-200 rounded-lg text-xs font-mono font-bold">
-                    {question.courseCode || 'SWP391'}
-                  </span>
-                  {question.tags.map(t => (
-                    <span key={t} className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 rounded-md text-[11px] font-mono text-slate-600 dark:text-slate-400">
-                      #{t}
-                    </span>
-                  ))}
+              <CourseSelect
+                label={t("Môn học liên quan")}
+                value={editCourseCode}
+                onChange={(code, course) => {
+                  setEditCourseCode(code);
+                  setEditSelectedCourse(course);
+                }}
+                allowEmpty={true}
+                emptyLabel="-- Chung (Không gắn môn) --"
+                required={false}
+              />
+
+              {editAvailableTags.length > 0 && (
+                <div>
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                    {t("Thẻ ngữ nghĩa (Semantic Tags - Tối đa 5)")} ({editTagIds.length}/5)
+                  </label>
+                  <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl">
+                    {editAvailableTags.slice(0, 24).map((tg) => {
+                      const active = editTagIds.includes(tg.semanticTagId);
+                      return (
+                        <button
+                          key={tg.semanticTagId}
+                          type="button"
+                          onClick={() =>
+                            setEditTagIds((prev) =>
+                              prev.includes(tg.semanticTagId)
+                                ? prev.filter((x) => x !== tg.semanticTagId)
+                                : prev.length < 5
+                                  ? [...prev, tg.semanticTagId]
+                                  : prev
+                            )
+                          }
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[#0076D1] text-white'
+                              : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-[#0076D1]'
+                          }`}
+                        >
+                          #{tg.tagName}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">{t("Nội dung câu hỏi (Markdown)")}</label>
-                <textarea
-                  rows={6}
-                  value={editQuestionBody}
-                  onChange={(e) => setEditQuestionBody(e.target.value)}
-                  className="w-full p-3 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-mono resize-none"
-                />
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">{t("Nội dung câu hỏi (Markdown) *")}</label>
+                  <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => setEditComposerTab('write')}
+                      className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${
+                        editComposerTab === 'write' ? 'bg-white dark:bg-slate-700 text-[#0076D1] shadow-2xs' : 'text-slate-500'
+                      }`}
+                    >
+                      {t("Soạn thảo")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditComposerTab('preview')}
+                      className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${
+                        editComposerTab === 'preview' ? 'bg-white dark:bg-slate-700 text-[#0076D1] shadow-2xs' : 'text-slate-500'
+                      }`}
+                    >
+                      {t("Xem trước")}
+                    </button>
+                  </div>
+                </div>
+
+                {editComposerTab === 'write' ? (
+                  <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden bg-slate-50 dark:bg-slate-800">
+                    <div className="flex items-center gap-1 px-2.5 py-1.5 border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                      {[
+                        { icon: Bold, wrap: ['**', '**'], title: 'Bold' },
+                        { icon: Italic, wrap: ['*', '*'], title: 'Italic' },
+                        { icon: Code, wrap: ['\n```\n', '\n```\n'], title: 'Code Block' },
+                        { icon: List, wrap: ['\n- ', ''], title: 'Bullet List' },
+                        { icon: Quote, wrap: ['\n> ', ''], title: 'Quote' },
+                      ].map(({ icon: Icon, wrap, title }) => (
+                        <button
+                          key={title}
+                          type="button"
+                          title={title}
+                          onClick={() => setEditQuestionBody((prev) => `${prev}${wrap[0]}${wrap[1]}`)}
+                          className="p-1.5 text-slate-500 hover:text-[#0076D1] hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
+                        >
+                          <Icon className="w-3.5 h-3.5" />
+                        </button>
+                      ))}
+                    </div>
+                    <textarea
+                      rows={8}
+                      value={editQuestionBody}
+                      onChange={(e) => setEditQuestionBody(e.target.value)}
+                      className="w-full p-3 text-xs bg-transparent font-mono resize-y focus:outline-none text-slate-900 dark:text-slate-100"
+                    />
+                  </div>
+                ) : (
+                  <div className="p-4 min-h-[180px] border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800/50 text-xs">
+                    <MarkdownPreview content={editQuestionBody || t('*Chưa có nội dung để xem trước*')} />
+                  </div>
+                )}
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-end gap-2.5 px-6 py-4 border-t border-slate-100 dark:border-slate-800 shrink-0">
               <button
                 type="button"
+                disabled={isSavingEditQuestion}
                 onClick={() => setShowEditQuestionModal(false)}
-                className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+                className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
               >
                 {t("Hủy")}</button>
               <button
                 id="btn-save-edit-question"
                 type="button"
+                disabled={isSavingEditQuestion}
                 onClick={async () => {
                   if (!id) return;
+                  if (!editQuestionTitle.trim() || !editQuestionBody.trim()) {
+                    setEditQuestionError(t("Vui lòng nhập đầy đủ tiêu đề và nội dung câu hỏi."));
+                    return;
+                  }
                   const numId = Number(id.replace(/\D/g, ''));
+                  setEditQuestionError(null);
+                  setIsSavingEditQuestion(true);
                   try {
+                    const selectedCourseId = Number(editSelectedCourse?.courseNodeId ?? editSelectedCourse?.id);
                     await questionApi.updateQuestion(numId, {
-                      title: editQuestionTitle,
-                      body: editQuestionBody,
+                      title: editQuestionTitle.trim(),
+                      body: editQuestionBody.trim(),
+                      courseId: selectedCourseId > 0 ? selectedCourseId : undefined,
+                      semanticTagIds: editTagIds.length > 0 ? editTagIds : undefined,
                     });
+                    const updatedTagNames = editAvailableTags
+                      .filter((tg) => editTagIds.includes(tg.semanticTagId))
+                      .map((tg) => tg.tagName);
                     setQuestion((prev) => prev ? ({
                       ...prev,
-                      title: editQuestionTitle,
-                      content: editQuestionBody,
+                      title: editQuestionTitle.trim(),
+                      content: editQuestionBody.trim(),
+                      courseCode: editCourseCode || prev.courseCode,
+                      tags: updatedTagNames.length > 0 ? updatedTagNames : prev.tags,
                     }) : null);
                     setShowEditQuestionModal(false);
-                  } catch (err) {
-                    console.error('Failed to update question:', err);
+                  } catch (err: any) {
+                    setEditQuestionError(err?.response?.data?.message || err?.message || t("Không thể lưu thay đổi câu hỏi."));
+                  } finally {
+                    setIsSavingEditQuestion(false);
                   }
                 }}
-                className="px-5 py-2 text-xs font-bold text-white bg-[#0076D1] hover:bg-blue-700 rounded-xl transition-colors shadow-xs"
+                className="px-5 py-2 text-xs font-bold text-white bg-[#0076D1] hover:bg-blue-700 disabled:opacity-50 rounded-xl transition-colors shadow-xs cursor-pointer"
               >
-                {t("Lưu thay đổi")}</button>
+                {isSavingEditQuestion ? t("Đang lưu...") : t("Lưu thay đổi")}</button>
             </div>
           </div>
         </div>

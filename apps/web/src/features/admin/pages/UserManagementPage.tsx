@@ -743,10 +743,27 @@ export const UserManagementPage: React.FC = () => {
               <button
                 id="btn-confirm-delete-user"
                 type="button"
-                onClick={() => setDeleteModalUser(null)}
-                className="px-4 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl transition-colors shadow-xs"
+                disabled={deleteAccountMutation.isPending}
+                onClick={async () => {
+                  const target = deleteModalUser;
+                  if (!target) return;
+                  const numericId = Number(String(target.id).replace(/\D/g, '')) || 0;
+                  try {
+                    await deleteAccountMutation.mutateAsync({
+                      id: numericId,
+                      reason: 'Soft deleted by Administrator from User Directory',
+                    });
+                    setActionSuccess(t("User #{p0} deleted successfully.", undefined, { p0: numericId }));
+                    setDeleteModalUser(null);
+                  } catch (e: any) {
+                    console.error('Delete user error:', e);
+                    setActionSuccess(t("Delete error: {p0}", undefined, { p0: e?.message || 'Failed' }));
+                    setDeleteModalUser(null);
+                  }
+                }}
+                className="px-4 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 rounded-xl transition-colors shadow-xs cursor-pointer"
               >
-                {t("Confirm Delete")}</button>
+                {deleteAccountMutation.isPending ? t("Deleting...") : t("Confirm Delete")}</button>
             </div>
           </div>
         </div>

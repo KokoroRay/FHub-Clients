@@ -63,6 +63,9 @@ export const CourseEvaluationDetailPage: React.FC = () => {
   const [editWorkload, setEditWorkload] = useState(4);
   const [editDifficulty, setEditDifficulty] = useState(4);
   const [editComment, setEditComment] = useState('');
+  const [editSurvivalTips, setEditSurvivalTips] = useState('');
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) {
@@ -324,61 +327,101 @@ export const CourseEvaluationDetailPage: React.FC = () => {
               </button>
             </div>
 
-            <div className="space-y-3">
-              <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">{t("Môn học")}</label>
-                <div className="px-3 py-2 bg-slate-100 rounded-xl text-xs font-mono font-bold text-slate-800">
-                  {evaluation.courseCode} - {evaluation.courseTitle}
+            <div className="space-y-4">
+              {editError && (
+                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold">
+                  {editError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-slate-700 block mb-1">{t("Môn học")}</label>
+                  <div className="px-3 py-2 bg-slate-100 rounded-xl text-xs font-mono font-bold text-slate-800">
+                    {evaluation.courseCode} - {evaluation.courseTitle}
+                  </div>
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-slate-700 block mb-1">{t("Học kỳ học")}</label>
+                  <div className="px-3 py-2 bg-slate-100 rounded-xl text-xs font-semibold text-slate-700">
+                    {evaluation.semesterTaken || 'Spring 2026'}
+                  </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">{t("Đánh giá chung")}</label>
-                  <select
-                    value={editRating}
-                    onChange={(e) => setEditRating(Number(e.target.value))}
-                    className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
-                  >
-                    {[5, 4, 3, 2, 1].map((r) => (
-                      <option key={r} value={r}>{r}  {t("sao")}</option>
+              {/* Interactive Star Rating */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                  <label className="text-xs font-semibold text-slate-700 block mb-1.5">{t("Đánh giá chung")}</label>
+                  <div className="flex items-center gap-1">
+                    {[1, 2, 3, 4, 5].map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => setEditRating(r)}
+                        className="p-0.5 cursor-pointer"
+                      >
+                        <Star className={`w-4 h-4 ${r <= editRating ? 'text-amber-400 fill-amber-400' : 'text-slate-300'}`} />
+                      </button>
                     ))}
-                  </select>
+                    <span className="ml-1 text-xs font-bold text-slate-700">{editRating}/5</span>
+                  </div>
                 </div>
-                <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">{t("Độ khó")}</label>
-                  <select
-                    value={editDifficulty}
-                    onChange={(e) => setEditDifficulty(Number(e.target.value))}
-                    className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
-                  >
-                    {[5, 4, 3, 2, 1].map((r) => (
-                      <option key={r} value={r}>{r}/5</option>
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                  <label className="text-xs font-semibold text-slate-700 block mb-1.5">{t("Độ khó")}</label>
+                  <div className="flex items-center gap-1">
+                    {[1, 2, 3, 4, 5].map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => setEditDifficulty(r)}
+                        className={`w-6 h-6 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
+                          r <= editDifficulty ? 'bg-rose-500 text-white' : 'bg-white text-slate-500 border border-slate-200'
+                        }`}
+                      >
+                        {r}
+                      </button>
                     ))}
-                  </select>
+                  </div>
                 </div>
-                <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">{t("Khối lượng (Workload)")}</label>
-                  <select
-                    value={editWorkload}
-                    onChange={(e) => setEditWorkload(Number(e.target.value))}
-                    className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
-                  >
-                    {[5, 4, 3, 2, 1].map((r) => (
-                      <option key={r} value={r}>{r}/5</option>
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                  <label className="text-xs font-semibold text-slate-700 block mb-1.5">{t("Khối lượng")}</label>
+                  <div className="flex items-center gap-1">
+                    {[1, 2, 3, 4, 5].map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => setEditWorkload(r)}
+                        className={`w-6 h-6 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
+                          r <= editWorkload ? 'bg-[#0076D1] text-white' : 'bg-white text-slate-500 border border-slate-200'
+                        }`}
+                      >
+                        {r}
+                      </button>
                     ))}
-                  </select>
+                  </div>
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">{t("Nội dung đánh giá & Kinh nghiệm qua môn")}</label>
+                <label className="text-xs font-semibold text-slate-700 block mb-1">{t("Nội dung đánh giá & Kinh nghiệm qua môn *")}</label>
                 <textarea
                   rows={4}
                   value={editComment}
                   onChange={(e) => setEditComment(e.target.value)}
-                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs resize-none"
+                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs resize-none focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-[#0076D1]"
                   placeholder={t("Chia sẻ kinh nghiệm học tập, giảng viên, đồ án môn học...")}
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-slate-700 block mb-1">{t("Mẹo qua môn (Survival Tips - Tùy chọn)")}</label>
+                <textarea
+                  rows={2}
+                  value={editSurvivalTips}
+                  onChange={(e) => setEditSurvivalTips(e.target.value)}
+                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs resize-none focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-[#0076D1]"
+                  placeholder={t("Ví dụ: Ôn kỹ lab tuần 4-6, chuẩn bị đồ án sớm...")}
                 />
               </div>
             </div>
@@ -386,26 +429,47 @@ export const CourseEvaluationDetailPage: React.FC = () => {
             <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
               <button
                 type="button"
+                disabled={isSavingEdit}
                 onClick={() => setShowEditModal(false)}
-                className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+                className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
               >
                 {t("Hủy")}</button>
               <button
                 id="btn-save-edit-evaluation"
                 type="button"
-                onClick={() => {
-                  setEvaluation({
-                    ...evaluation,
-                    rating: editRating,
-                    difficultyRating: editDifficulty,
-                    workloadRating: editWorkload,
-                    comment: editComment,
-                  });
-                  setShowEditModal(false);
+                disabled={isSavingEdit}
+                onClick={async () => {
+                  if (!editComment.trim()) {
+                    setEditError(t("Vui lòng nhập nội dung đánh giá môn học."));
+                    return;
+                  }
+                  setEditError(null);
+                  setIsSavingEdit(true);
+                  try {
+                    await courseReviewApi.updateReview(Number(evaluation.id), {
+                      overallRating: editRating,
+                      difficultyRating: editDifficulty,
+                      workloadRating: editWorkload,
+                      reviewContent: editComment.trim(),
+                      survivalTips: editSurvivalTips.trim() || undefined,
+                    });
+                    setEvaluation({
+                      ...evaluation,
+                      rating: editRating,
+                      difficultyRating: editDifficulty,
+                      workloadRating: editWorkload,
+                      comment: editComment.trim(),
+                    });
+                    setShowEditModal(false);
+                  } catch (err: any) {
+                    setEditError(err?.response?.data?.message || err?.message || t("Không thể cập nhật đánh giá."));
+                  } finally {
+                    setIsSavingEdit(false);
+                  }
                 }}
-                className="px-5 py-2 text-xs font-bold text-white bg-[#0076D1] hover:bg-blue-700 rounded-xl transition-colors shadow-xs"
+                className="px-5 py-2 text-xs font-bold text-white bg-[#0076D1] hover:bg-blue-700 disabled:opacity-50 rounded-xl transition-colors shadow-xs cursor-pointer"
               >
-                {t("Cập nhật đánh giá")}</button>
+                {isSavingEdit ? t("Đang lưu...") : t("Cập nhật đánh giá")}</button>
             </div>
           </div>
         </div>

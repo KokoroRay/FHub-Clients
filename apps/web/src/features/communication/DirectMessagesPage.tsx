@@ -107,6 +107,10 @@ export const DirectMessagesPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [inputText, setInputText] = useState('');
+  const [showNewConvModal, setShowNewConvModal] = useState(false);
+  const [newConvRecipientId, setNewConvRecipientId] = useState('');
+  const [isCreatingConv, setIsCreatingConv] = useState(false);
+  const [newConvError, setNewConvError] = useState<string | null>(null);
   const { on, send, isSoundEnabled, setIsSoundEnabled, playNotificationSound } = useRealtime();
   const [isPartnerTyping, setIsPartnerTyping] = useState(false);
   const typingTimerRef = useRef<any>(null);
@@ -1112,6 +1116,21 @@ export const DirectMessagesPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2">
+          {/* New Conversation Button */}
+          <button
+            id="btn-new-conversation"
+            type="button"
+            onClick={() => {
+              setNewConvRecipientId('');
+              setNewConvError(null);
+              setShowNewConvModal(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-[#0076D1] hover:bg-blue-700 rounded-xl transition-colors shadow-xs cursor-pointer"
+          >
+            <MessageSquare className="w-3.5 h-3.5" />
+            <span>{t('messages.newConversation', 'Tạo hội thoại mới')}</span>
+          </button>
+
           {/* Blocked Users Button */}
           <button
             id="btn-blocked-users"
@@ -2267,6 +2286,94 @@ export const DirectMessagesPage: React.FC = () => {
                 className="px-3.5 py-1.5 text-xs font-bold text-white bg-[#0076D1] hover:bg-blue-700 disabled:opacity-50 rounded-xl transition-colors shadow-2xs cursor-pointer"
               >
                 {t("Xác nhận bỏ chặn")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Create New Conversation */}
+      {showNewConvModal && (
+        <div id="modal-new-conversation" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#0076D1]">
+                  <MessageSquare className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">{t('Tạo cuộc trò chuyện mới')}</h3>
+                  <p className="text-[11px] text-slate-500">{t('Nhập ID thành viên FPTU hoặc chọn người dùng để nhắn tin')}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowNewConvModal(false)}
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {newConvError && (
+              <div className="p-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold">
+                {newConvError}
+              </div>
+            )}
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  {t('User ID người nhận *')}
+                </label>
+                <input
+                  id="input-new-conv-recipient"
+                  type="text"
+                  value={newConvRecipientId}
+                  onChange={(e) => setNewConvRecipientId(e.target.value)}
+                  placeholder={t('Ví dụ: 2, 3, 4...')}
+                  className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-[#0076D1]"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => setShowNewConvModal(false)}
+                className="px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer"
+              >
+                {t('common.cancel', 'Hủy')}
+              </button>
+              <button
+                id="btn-confirm-new-conversation"
+                type="button"
+                disabled={isCreatingConv}
+                onClick={async () => {
+                  const target = newConvRecipientId.trim();
+                  if (!target) {
+                    setNewConvError(t('Vui lòng nhập User ID người nhận.'));
+                    return;
+                  }
+                  setNewConvError(null);
+                  setIsCreatingConv(true);
+                  try {
+                    const created = await directMessageApi.createConversation(target);
+                    const convId = String((created as any)?.conversationId || (created as any)?.id || '');
+                    if (convId) {
+                      setActiveConvId(convId);
+                      setSearchParams({ conversationId: convId });
+                    }
+                    setShowNewConvModal(false);
+                  } catch (err: any) {
+                    setNewConvError(err?.response?.data?.message || err?.message || t('Không thể tạo cuộc trò chuyện.'));
+                  } finally {
+                    setIsCreatingConv(false);
+                  }
+                }}
+                className="px-4 py-2 text-xs font-bold text-white bg-[#0076D1] hover:bg-blue-700 disabled:opacity-50 rounded-xl transition-colors shadow-xs cursor-pointer"
+              >
+                {isCreatingConv ? t('Đang tạo...') : t('Bắt đầu nhắn tin')}
               </button>
             </div>
           </div>

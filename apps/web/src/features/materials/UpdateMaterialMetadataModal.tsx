@@ -4,7 +4,7 @@ import { Modal } from '../../components/common/Modal';
 import { Button } from '../../components/common/Button';
 import { Input, Textarea, Select } from '../../components/common/Input';
 import { CourseSelect } from '../../components/common/CourseSelect';
-import { CourseNodeListItem } from '../../services/api/adminApi';
+import { CourseNodeListItem, semanticTagsApi, SemanticTagItemDto } from '../../services/api/adminApi';
 import { studyMaterialApi } from '../../services/api/contentApi';
 import { StudyMaterial } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
@@ -28,6 +28,8 @@ export const UpdateMaterialMetadataModal: React.FC<UpdateMaterialMetadataModalPr
   const [courseCode, setCourseCode] = useState(material.courseCode === 'Other' ? '' : material.courseCode);
   const [selectedCourse, setSelectedCourse] = useState<CourseNodeListItem | undefined>(undefined);
   const [fileType, setFileType] = useState(material.fileType);
+  const [availableTags, setAvailableTags] = useState<SemanticTagItemDto[]>([]);
+  const [selectedTagIds, setSelectedTagIds] = useState<number[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -37,8 +39,18 @@ export const UpdateMaterialMetadataModal: React.FC<UpdateMaterialMetadataModalPr
     setCourseCode(material.courseCode === 'Other' ? '' : material.courseCode);
     setSelectedCourse(undefined);
     setFileType(material.fileType);
+    setSelectedTagIds((material as any).semanticTagIds || []);
     setErrorMessage(null);
+    if (isOpen && availableTags.length === 0) {
+      semanticTagsApi.getTags().then((res) => setAvailableTags(res?.items || [])).catch(() => {});
+    }
   }, [material, isOpen]);
+
+  const toggleTag = (tagId: number) => {
+    setSelectedTagIds((prev) =>
+      prev.includes(tagId) ? prev.filter((id) => id !== tagId) : prev.length < 5 ? [...prev, tagId] : prev
+    );
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,6 +73,7 @@ export const UpdateMaterialMetadataModal: React.FC<UpdateMaterialMetadataModalPr
         description: description.trim() || undefined,
         courseId: effectiveCourseId,
         updateCourseId: true,
+        semanticTagIds: selectedTagIds.length > 0 ? selectedTagIds : undefined,
       });
 
       onUpdated({
@@ -140,6 +153,33 @@ export const UpdateMaterialMetadataModal: React.FC<UpdateMaterialMetadataModalPr
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
+
+        {availableTags.length > 0 && (
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              {t('Thẻ ngữ nghĩa (Semantic Tags - Tối đa 5)')}
+            </label>
+            <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl">
+              {availableTags.slice(0, 24).map((tag) => {
+                const active = selectedTagIds.includes(tag.semanticTagId);
+                return (
+                  <button
+                    key={tag.semanticTagId}
+                    type="button"
+                    onClick={() => toggleTag(tag.semanticTagId)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#0076D1] text-white'
+                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-[#0076D1]'
+                    }`}
+                  >
+                    #{tag.tagName}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </form>
     </Modal>
   );

@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { workflowApi } from '../../services/api/contentApi';
 import { bookmarkApi, voteApi, notificationApi } from '../../services/api/studentApi';
-import { courseNodesApi, CourseNodeListItem } from '../../services/api/adminApi';
+import { courseNodesApi, CourseNodeListItem, semanticTagsApi, SemanticTagItemDto } from '../../services/api/adminApi';
 import { loadAllSemanticTags, getSemanticTagMap, resolveTagNames } from '../../utils/tagUtils';
 import { ContentActionMenu } from '../../components/common/ContentActionMenu';
 import { Card, CardBody } from '../../components/common/Card';
@@ -101,6 +101,8 @@ export const WorkflowDetailPage: React.FC = () => {
   const [editSelectedCourse, setEditSelectedCourse] = useState<CourseNodeListItem | undefined>(undefined);
   const [editStatus, setEditStatus] = useState<'PUBLISHED' | 'DRAFT'>('PUBLISHED');
   const [editSteps, setEditSteps] = useState<ParsedStep[]>([]);
+  const [editAvailableTags, setEditAvailableTags] = useState<SemanticTagItemDto[]>([]);
+  const [editTagIds, setEditTagIds] = useState<number[]>([]);
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
 
@@ -308,6 +310,8 @@ export const WorkflowDetailPage: React.FC = () => {
         : [{ stepNumber: 1, title: '', instruction: '', codeSnippet: '', language: 'bash' }]
     );
     setEditError(null);
+    setEditTagIds(workflow.semanticTagIds || []);
+    semanticTagsApi.getTags().then((res) => setEditAvailableTags(res?.items || [])).catch(() => {});
     setShowEditWorkflowModal(true);
   };
 
@@ -403,7 +407,7 @@ export const WorkflowDetailPage: React.FC = () => {
         courseId: effectiveCourseId,
         status: editStatus,
         steps: payloadSteps,
-        semanticTagIds: workflow.semanticTagIds?.length ? workflow.semanticTagIds : undefined,
+        semanticTagIds: editTagIds.length ? editTagIds : (workflow.semanticTagIds?.length ? workflow.semanticTagIds : undefined),
       });
 
       const updatedSteps: ParsedStep[] = (updated.steps || [])
@@ -923,6 +927,41 @@ export const WorkflowDetailPage: React.FC = () => {
                   className="w-full p-3 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl resize-none text-slate-900 dark:text-slate-100"
                 />
               </div>
+
+              {editAvailableTags.length > 0 && (
+                <div>
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                    {t('Thẻ ngữ nghĩa (Semantic Tags - Tối đa 5)')} ({editTagIds.length}/5)
+                  </label>
+                  <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl">
+                    {editAvailableTags.slice(0, 24).map((tg) => {
+                      const active = editTagIds.includes(tg.semanticTagId);
+                      return (
+                        <button
+                          key={tg.semanticTagId}
+                          type="button"
+                          onClick={() =>
+                            setEditTagIds((prev) =>
+                              prev.includes(tg.semanticTagId)
+                                ? prev.filter((x) => x !== tg.semanticTagId)
+                                : prev.length < 5
+                                  ? [...prev, tg.semanticTagId]
+                                  : prev
+                            )
+                          }
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[#0076D1] text-white'
+                              : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-[#0076D1]'
+                          }`}
+                        >
+                          #{tg.tagName}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {/* Full Steps Editor */}
               <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
