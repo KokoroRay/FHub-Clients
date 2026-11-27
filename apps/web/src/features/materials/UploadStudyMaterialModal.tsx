@@ -113,7 +113,11 @@ export const UploadStudyMaterialModal: React.FC<UploadStudyMaterialModalProps> =
     setSelectedFiles(merged);
 
     if (!title && merged.length > 0) {
-      setTitle(merged[0].name.replace(/\.[^/.]+$/, ''));
+      const cleanedName = merged[0].name
+        .replace(/\.[^/.]+$/, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      setTitle(cleanedName);
     }
     if (merged.length > 0) {
       setFileType(inferFileType(merged[0].name));
@@ -175,7 +179,8 @@ export const UploadStudyMaterialModal: React.FC<UploadStudyMaterialModalProps> =
       if (effectiveCourseId !== null) {
         formData.append('courseId', String(effectiveCourseId));
       }
-      formData.append('title', title.trim());
+      const normalizedTitle = title.trim().replace(/\s+/g, ' ');
+      formData.append('title', normalizedTitle);
       if (description.trim()) {
         formData.append('description', description.trim());
       }
@@ -224,7 +229,21 @@ export const UploadStudyMaterialModal: React.FC<UploadStudyMaterialModalProps> =
       setErrorMessage(null);
       onClose();
     } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || t('Có lỗi xảy ra khi tải lên tài liệu.');
+      const data = err?.response?.data;
+      let detailedMsg = '';
+      if (data?.errors && typeof data.errors === 'object') {
+        const flatErrors = Object.values(data.errors).flat().filter(Boolean);
+        if (flatErrors.length > 0) {
+          detailedMsg = flatErrors.join(' ');
+        }
+      }
+      const msg =
+        detailedMsg ||
+        data?.message ||
+        data?.detail ||
+        data?.title ||
+        err?.message ||
+        t('Có lỗi xảy ra khi tải lên tài liệu.');
       setErrorMessage(msg);
     } finally {
       setIsSubmitting(false);
