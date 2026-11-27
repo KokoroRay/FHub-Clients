@@ -1078,6 +1078,18 @@ export interface IssueWarningPayload {
 }
 
 export const governanceModerationApi = {
+  // Submit new Content Report (any authenticated user)
+  createReport: async (payload: {
+    targetType: string;
+    targetId: number;
+    reasonCode: string;
+    description?: string;
+    evidenceUrl?: string;
+  }) => {
+    const res = await apiClient.post<ApiResponse<ContentReportItem>>('/api/governance/reports', payload);
+    return res.data.data;
+  },
+
   // Reports Queue
   getReports: async (params?: { status?: string; targetType?: string; pageNumber?: number; pageSize?: number }) => {
     const res = await apiClient.get<ApiResponse<PagedResult<ContentReportItem>>>('/api/governance/reports', { params });

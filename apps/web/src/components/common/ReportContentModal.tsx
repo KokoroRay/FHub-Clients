@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
-import { Flag, AlertTriangle, CheckCircle2, Loader2, ExternalLink } from 'lucide-react';
+import { Flag, AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
 import { Modal } from './Modal';
 import { Button } from './Button';
 import { Textarea } from './Input';
-import { studentSupportTicketApi } from '../../services/api/studentApi';
+import { governanceModerationApi } from '../../services/api/adminApi';
 import { useLanguage } from '../../context/LanguageContext';
-import { Link } from 'react-router-dom';
 
 export type ReportTargetType =
   | 'ARTICLE'
@@ -36,7 +35,7 @@ export const ReportContentModal: React.FC<ReportContentModalProps> = ({
   const [details, setDetails] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [createdTicketId, setCreatedTicketId] = useState<string | null>(null);
+  const [createdReportId, setCreatedReportId] = useState<string | null>(null);
 
   const TARGET_TYPE_LABELS: Record<ReportTargetType, string> = {
     ARTICLE: t('nav.articles', 'Bài viết học thuật'),
@@ -61,7 +60,7 @@ export const ReportContentModal: React.FC<ReportContentModalProps> = ({
     setDetails('');
     setIsSubmitting(false);
     setErrorMessage(null);
-    setCreatedTicketId(null);
+    setCreatedReportId(null);
   };
 
   const handleClose = () => {
@@ -76,33 +75,31 @@ export const ReportContentModal: React.FC<ReportContentModalProps> = ({
       return;
     }
 
+    const numericTargetId = Number(String(targetId).replace(/\D/g, ''));
+    if (!numericTargetId || numericTargetId <= 0) {
+      setErrorMessage(t('Không xác định được ID nội dung cần báo cáo.', 'Không xác định được ID nội dung cần báo cáo.'));
+      return;
+    }
+
     setIsSubmitting(true);
     setErrorMessage(null);
 
-    const typeLabel = TARGET_TYPE_LABELS[targetType] || t("Nội dung");
-    const reasonObj = REPORT_REASONS.find((r) => r.id === selectedReason);
-
     try {
-      const res: any = await studentSupportTicketApi.createTicket({
-        title: `[REPORT ${targetType}] ${targetTitle.slice(0, 80)}`,
-        category: 'ACADEMIC',
-        priority: 'HIGH',
-        description: `=== HỆ THỐNG BÁO CÁO VI PHẠM NỘI DUNG ===
-- Loại đối tượng: ${typeLabel} (${targetType})
-- ID đối tượng: ${targetId}
-- Tiêu đề đối tượng: ${targetTitle}
-- Lý do báo cáo: ${reasonObj?.label || selectedReason}
-- Chi tiết người báo cáo cung cấp:
-${details.trim()}
-=========================================`,
+      const res: any = await governanceModerationApi.createReport({
+        targetType,
+        targetId: numericTargetId,
+        reasonCode: selectedReason,
+        description: `[${targetTitle.slice(0, 120)}] ${details.trim()}`,
       });
 
-      const ticketId = res?.id || res?.ticketId || `REP-${Date.now().toString().slice(-6)}`;
-      setCreatedTicketId(String(ticketId));
+      const reportId = res?.contentReportId || res?.id || `${Date.now().toString().slice(-6)}`;
+      setCreatedReportId(String(reportId));
     } catch (err: any) {
-      console.warn('Could not submit ticket to backend API, using client fallback:', err);
-      const fallbackTicketId = `REP-${Date.now().toString().slice(-6)}`;
-      setCreatedTicketId(fallbackTicketId);
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        t('Không thể gửi báo cáo vi phạm đến hệ thống kiểm duyệt. Vui lòng thử lại.', 'Không thể gửi báo cáo vi phạm đến hệ thống kiểm duyệt. Vui lòng thử lại.');
+      setErrorMessage(msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -112,10 +109,10 @@ ${details.trim()}
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
-      title={createdTicketId ? t('Đã gửi báo cáo thành công', 'Đã gửi báo cáo thành công') : t('Report Content', 'Báo cáo vi phạm nội dung')}
+      title={createdReportId ? t('Đã gửi báo cáo kiểm duyệt thành công', 'Đã gửi báo cáo kiểm duyệt thành công') : t('Report Content', 'Báo cáo vi phạm nội dung')}
       size="md"
     >
-      {createdTicketId ? (
+      {createdReportId ? (
         <div className="py-4 space-y-4 text-center">
           <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center">
             <CheckCircle2 className="w-6 h-6" />
@@ -126,19 +123,13 @@ ${details.trim()}
               {t('Cảm ơn bạn đã hỗ trợ bảo vệ cộng đồng FHub!', 'Cảm ơn bạn đã hỗ trợ bảo vệ cộng đồng FHub!')}
             </h4>
             <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
-              {t("Ticket")} <strong className="text-slate-700 dark:text-slate-200">#{createdTicketId}</strong>
+              {t('Báo cáo vi phạm', 'Báo cáo vi phạm')}{' '}
+              <strong className="text-slate-700 dark:text-slate-200">#{createdReportId}</strong>{' '}
+              {t('đã được chuyển trực tiếp vào hàng đợi Kiểm duyệt Nội dung (Content Moderation) để Moderator xử lý.', 'đã được chuyển trực tiếp vào hàng đợi Kiểm duyệt Nội dung (Content Moderation) để Moderator xử lý.')}
             </p>
           </div>
 
           <div className="pt-2 flex items-center justify-center gap-3">
-            <Link
-              to="/tickets"
-              onClick={handleClose}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-[#0076D1] bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 rounded-xl transition-colors"
-            >
-              <span>{t('nav.supportTickets', 'Xem Ticket của bạn')}</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </Link>
             <Button variant="primary" size="sm" onClick={handleClose}>
               {t('common.close', 'Đóng')}
             </Button>
