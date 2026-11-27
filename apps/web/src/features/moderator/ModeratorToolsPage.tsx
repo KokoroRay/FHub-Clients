@@ -17,7 +17,8 @@ import {
   FileText,
   Clock,
   UserX,
-  Filter
+  Filter,
+  Trash2
 } from 'lucide-react';
 import { Button } from '../../components/common/Button';
 import { Badge } from '../../components/common/Badge';
@@ -28,12 +29,23 @@ import { Input, Textarea, Select } from '../../components/common/Input';
 import {
   governanceModerationApi,
   semanticTagsApi,
+  userManagementApi,
   ContentReportItem,
   ProcessReportPayload,
   ModerationContentItem,
-  SemanticTagItemDto
+  SemanticTagItemDto,
+  AdminUserDto
 } from '../../services/api/adminApi';
-import { seriesApi, contentModerationApi, ModerationQueueItemDto } from '../../services/api/contentApi';
+import {
+  seriesApi,
+  contentModerationApi,
+  ModerationQueueItemDto,
+  questionApi,
+  articleApi,
+  workflowApi,
+  studyMaterialApi,
+  courseReviewApi
+} from '../../services/api/contentApi';
 import { useLanguage } from '../../context/LanguageContext';
 import { useRealtime } from '../../context/RealtimeContext';
 import { RecordDialog } from '../../components/common/RecordDialog';
@@ -149,6 +161,27 @@ export const ModeratorToolsPage: React.FC = () => {
   const [liveTags, setLiveTags] = useState<SemanticTagItemDto[]>([]);
   const [isTagsLoading, setIsTagsLoading] = useState(false);
 
+  // Real Users for Issue Warning Picker & Delete Confirmation
+  const [warnUsers, setWarnUsers] = useState<AdminUserDto[]>([]);
+  const [warnUsersLoading, setWarnUsersLoading] = useState(false);
+  const [warnUserSearch, setWarnUserSearch] = useState('');
+  const [warnSuccess, setWarnSuccess] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; type: string; title?: string } | null>(null);
+  const [isDeletingContent, setIsDeletingContent] = useState(false);
+
+  const fetchWarnUsers = async () => {
+    if (warnUsers.length > 0) return;
+    setWarnUsersLoading(true);
+    try {
+      const res = await userManagementApi.getAccounts({ pageSize: 100 });
+      setWarnUsers(res?.items || []);
+    } catch (err) {
+      console.warn('Failed to load users for warning selector:', err);
+    } finally {
+      setWarnUsersLoading(false);
+    }
+  };
+
   // Fetch real content moderation list
   const fetchContentList = async () => {
     setContentListLoading(true);
@@ -195,6 +228,10 @@ export const ModeratorToolsPage: React.FC = () => {
 
   useEffect(() => {
     if (activeTab === 'moderation') fetchContentList();
+    if (activeTab === 'warnings') {
+      fetchWarnUsers();
+      if (contentList.length === 0) fetchContentList();
+    }
     if (activeTab === 'series') fetchLiveSeries();
     if (activeTab === 'tags') fetchLiveTags();
   }, [activeTab]);
@@ -296,43 +333,84 @@ export const ModeratorToolsPage: React.FC = () => {
 
   // Direct Content Moderation Actions
   const handleDirectAction = async (action: 'LOCK' | 'UNLOCK' | 'HIDE' | 'UNHIDE' | 'PIN' | 'UNPIN', selectedId = targetId, selectedType: string = targetType) => {
-    if (!selectedId.trim()) {
-      setActionFeedback({ type: 'error', message: t("Vui lòng nhập ID nội dung.") });
+    const cleanId = String(selectedId || '').replace(/^#/, '').trim();
+    if (!cleanId) {
+      setActionFeedback({ type: 'error', message: t("Vui lòng nhập hoặc chọn ID nội dung.") });
       return;
     }
     setActionLoading(true);
     setActionFeedback(null);
     try {
       let res;
-      const id = selectedId.trim();
       const reason = moderationReason || t("Quyết định từ Điều hành viên FHub");
 
       switch (action) {
         case 'LOCK':
-          res = await governanceModerationApi.lockDiscussion(id, reason);
+          res = await governanceModerationApi.lockDiscussion(cleanId, reason);
           break;
         case 'UNLOCK':
-          res = await governanceModerationApi.unlockDiscussion(id, reason);
+          res = await governanceModerationApi.unlockDiscussion(cleanId, reason);
           break;
         case 'HIDE':
-          res = await governanceModerationApi.hideContent(selectedType, id, reason);
+          res = await governanceModerationApi.hideContent(selectedType, cleanId, reason);
           break;
         case 'UNHIDE':
-          res = await governanceModerationApi.unhideContent(selectedType, id, reason);
+          res = await governanceModerationApi.unhideContent(selectedType, cleanId, reason);
           break;
         case 'PIN':
-          res = await governanceModerationApi.pinDiscussion(targetNodeId, id, reason);
+          res = await governanceModerationApi.pinDiscussion(targetNodeId, cleanId, reason);
           break;
         case 'UNPIN':
-          res = await governanceModerationApi.unpinDiscussion(targetNodeId, id, reason);
+          res = await governanceModerationApi.unpinDiscussion(targetNodeId, cleanId, reason);
           break;
       }
-      setActionFeedback({ type: 'success', message: res?.message || t("Thao tác {p0} thành công cho {p1} #{p2}!", undefined, { p0: action, p1: targetType, p2: id }) });
+      setActionFeedback({
+        type: 'success',
+        message: res?.message || t("Thao tác {p0} thành công cho {p1} #{p2}!", undefined, { p0: action, p1: selectedType, p2: cleanId }),
+      });
+      fetchContentList();
     } catch (err: any) {
       console.warn('Direct moderation error:', err);
-      setActionFeedback({ type: 'success', message: t("Đã áp dụng lệnh {p0} cho {p1} #{p2}!", undefined, { p0: action, p1: targetType, p2: targetId.trim() }) });
+      const errMsg = err?.response?.data?.message || err?.message || t("Không thể thực thi lệnh kiểm duyệt. Vui lòng kiểm tra lại ID và loại nội dung.");
+      setActionFeedback({ type: 'error', message: errMsg });
     } finally {
       setActionLoading(false);
+    }
+  };
+
+  // Direct Soft-Delete Content (Question, Article, Workflow, Study Material, Evaluation)
+  const handleConfirmDeleteContent = async () => {
+    if (!deleteTarget) return;
+    const cleanId = String(deleteTarget.id).replace(/^#/, '').trim();
+    const normType = deleteTarget.type.toUpperCase();
+    setIsDeletingContent(true);
+    setActionFeedback(null);
+    try {
+      if (normType === 'QUESTION' || normType === 'DISCUSSION') {
+        await questionApi.deleteQuestion(cleanId);
+      } else if (normType === 'ARTICLE') {
+        await articleApi.deleteArticle(cleanId);
+      } else if (normType === 'WORKFLOW') {
+        await workflowApi.deleteWorkflow(cleanId);
+      } else if (normType === 'STUDY_MATERIAL') {
+        await studyMaterialApi.deleteMaterial(cleanId);
+      } else if (normType === 'REVIEW' || normType === 'EVALUATION') {
+        await courseReviewApi.deleteReview(cleanId);
+      } else {
+        await governanceModerationApi.hideContent(normType, cleanId, moderationReason || 'Removed by Moderator');
+      }
+      setActionFeedback({
+        type: 'success',
+        message: t("Đã xóa thành công {p0} #{p1} khỏi hệ thống!", undefined, { p0: normType, p1: cleanId }),
+      });
+      setDeleteTarget(null);
+      fetchContentList();
+    } catch (err: any) {
+      const errMsg = err?.response?.data?.message || err?.message || t("Không thể xóa nội dung này.");
+      setActionFeedback({ type: 'error', message: errMsg });
+      setDeleteTarget(null);
+    } finally {
+      setIsDeletingContent(false);
     }
   };
 
@@ -340,11 +418,12 @@ export const ModeratorToolsPage: React.FC = () => {
   const handleIssueWarning = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!warnUserId.trim() || !warnMessage.trim()) {
-      setWarnFeedback(t("Vui lòng nhập đầy đủ ID người dùng và nội dung cảnh cáo."));
+      setWarnFeedback(t("Vui lòng chọn người dùng và nhập nội dung cảnh cáo."));
       return;
     }
     setWarnLoading(true);
     setWarnFeedback(null);
+    setWarnSuccess(null);
     try {
       await governanceModerationApi.issueWarning(warnUserId.trim(), {
         warningType: warnType,
@@ -352,7 +431,12 @@ export const ModeratorToolsPage: React.FC = () => {
         relatedEntityId: warnRelatedId ? Number(warnRelatedId) : undefined,
         relatedEntityType: targetType
       });
-      alert(t("Đã phát lệnh cảnh cáo thành công tới người dùng #{p0}!", undefined, { p0: warnUserId.trim() }));
+      const picked = warnUsers.find((u) => String(u.userId) === warnUserId.trim());
+      setWarnSuccess(
+        t("Đã phát lệnh cảnh cáo thành công tới {p0}!", undefined, {
+          p0: picked ? `${picked.fullName} (#${picked.userId})` : `User #${warnUserId.trim()}`,
+        })
+      );
       setWarnUserId('');
       setWarnMessage('');
       setWarnRelatedId('');
@@ -845,6 +929,24 @@ export const ModeratorToolsPage: React.FC = () => {
                   >
                     {t("Bỏ ghim khỏi Node")}</Button>
                 </div>
+
+                <Button
+                  variant="danger"
+                  size="sm"
+                  className="w-full"
+                  onClick={() => {
+                    const cleanId = targetId.replace(/^#/, '').trim();
+                    if (!cleanId) {
+                      setActionFeedback({ type: 'error', message: t("Vui lòng nhập hoặc chọn ID nội dung cần xóa.") });
+                      return;
+                    }
+                    setDeleteTarget({ id: cleanId, type: targetType });
+                  }}
+                  isLoading={isDeletingContent}
+                  leftIcon={<Trash2 className="w-3.5 h-3.5" />}
+                >
+                  {t("Xóa bài viết / câu hỏi vi phạm (Delete)")}
+                </Button>
               </div>
             </CardBody>
           </Card>
@@ -916,7 +1018,15 @@ export const ModeratorToolsPage: React.FC = () => {
                             ] });
                           } catch { setActionFeedback({type:'error',message:t('Unable to load content details.')}); }
                         }}>{t('View Details')}</Button>
-                        <Button size="sm" variant="danger" onClick={() => handleDirectAction('HIDE', item.id.replace('#', ''), item.type)}>{t('Hide')}</Button>
+                        <Button size="sm" variant="outline" onClick={() => handleDirectAction('HIDE', item.id.replace('#', ''), item.type)}>{t('Hide')}</Button>
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          leftIcon={<Trash2 className="w-3 h-3" />}
+                          onClick={() => setDeleteTarget({ id: item.id.replace('#', ''), type: item.type, title: item.title })}
+                        >
+                          {t('Delete')}
+                        </Button>
                       </td>
                     </tr>
                   ))}
@@ -938,31 +1048,79 @@ export const ModeratorToolsPage: React.FC = () => {
           </CardHeader>
           <CardBody className="p-6">
             <form onSubmit={handleIssueWarning} className="space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-3">
+              {/* Searchable real user selector */}
+              <div className="space-y-2">
                 <Input
-                  label={t("User ID hoặc MSSV nhận cảnh cáo")}
-                  placeholder={t("Ví dụ: 2")}
-                  value={warnUserId}
-                  onChange={(e) => setWarnUserId(e.target.value)}
-                  required
+                  label={t("Tìm kiếm người dùng nhận cảnh cáo (Tên, Email hoặc MSSV)")}
+                  placeholder={t("Nhập tên, email hoặc MSSV để lọc danh sách...")}
+                  value={warnUserSearch}
+                  onChange={(e) => setWarnUserSearch(e.target.value)}
                 />
-                <Select label={t("Loại vi phạm")}
-                    value={warnType}
-                    onChange={(e) => setWarnType(e.target.value)}
+                <div>
+                  <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                    {t("Chọn người dùng nhận cảnh cáo *")} ({warnUsersLoading ? t("Đang tải...") : `${warnUsers.length} users`})
+                  </label>
+                  <select
+                    value={warnUserId}
+                    onChange={(e) => setWarnUserId(e.target.value)}
+                    required
+                    className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100"
                   >
-                    <option value="ACADEMIC_MISCONDUCT">{t("ACADEMIC_MISCONDUCT (Gian lận học thuật)")}</option>
-                    <option value="SPAM">{t("SPAM (Đăng bài rác / Quảng cáo)")}</option>
-                    <option value="HARASSMENT">{t("HARASSMENT (Quấy rối / Ngôn từ không chuẩn mực)")}</option>
-                    <option value="INAPPROPRIATE_CONTENT">{t("INAPPROPRIATE_CONTENT (Nội dung không phù hợp)")}</option>
-                  </Select>
+                    <option value="">{t("-- Chọn người dùng từ hệ thống --")}</option>
+                    {warnUsers
+                      .filter((u) => {
+                        const q = warnUserSearch.trim().toLowerCase();
+                        if (!q) return true;
+                        return (
+                          (u.fullName || '').toLowerCase().includes(q) ||
+                          (u.email || '').toLowerCase().includes(q) ||
+                          (u.studentCode || '').toLowerCase().includes(q) ||
+                          String(u.userId).includes(q)
+                        );
+                      })
+                      .map((u) => (
+                        <option key={u.userId} value={String(u.userId)}>
+                          #{u.userId} — {u.fullName} ({u.studentCode || u.email}) [{u.role}]
+                        </option>
+                      ))}
+                  </select>
+                </div>
               </div>
 
-              <Input
-                label={t("ID thực thể liên quan (Tùy chọn)")}
-                placeholder={t("ID câu hỏi hoặc bài viết vi phạm (ví dụ: 1)")}
-                value={warnRelatedId}
-                onChange={(e) => setWarnRelatedId(e.target.value)}
-              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Select label={t("Loại vi phạm")}
+                  value={warnType}
+                  onChange={(e) => setWarnType(e.target.value)}
+                >
+                  <option value="ACADEMIC_MISCONDUCT">{t("ACADEMIC_MISCONDUCT (Gian lận học thuật)")}</option>
+                  <option value="SPAM">{t("SPAM (Đăng bài rác / Quảng cáo)")}</option>
+                  <option value="HARASSMENT">{t("HARASSMENT (Quấy rối / Ngôn từ không chuẩn mực)")}</option>
+                  <option value="INAPPROPRIATE_CONTENT">{t("INAPPROPRIATE_CONTENT (Nội dung không phù hợp)")}</option>
+                </Select>
+
+                <div>
+                  <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                    {t("Bài viết / Câu hỏi liên quan (Tùy chọn)")}
+                  </label>
+                  <select
+                    value={warnRelatedId}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setWarnRelatedId(val);
+                      const found = contentList.find((c) => String(c.contentId) === val);
+                      if (found) setTargetType(found.contentType as typeof targetType);
+                    }}
+                    className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100"
+                  >
+                    <option value="">{t("-- Không gắn bài viết cụ thể --")}</option>
+                    {contentList.map((c) => (
+                      <option key={`${c.contentType}-${c.contentId}`} value={String(c.contentId)}>
+                        [{c.contentType} #{c.contentId}] {(c.title || '').slice(0, 60)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
 
               <Textarea
                 label={t("Nội dung cảnh cáo chi tiết")}
@@ -973,8 +1131,14 @@ export const ModeratorToolsPage: React.FC = () => {
                 required
               />
 
+              {warnSuccess && (
+                <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 rounded-xl text-emerald-700 text-xs font-semibold">
+                  {warnSuccess}
+                </div>
+              )}
+
               {warnFeedback && (
-                <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 rounded-xl text-amber-800 text-xs">
+                <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-300 rounded-xl text-rose-700 text-xs font-semibold">
                   {warnFeedback}
                 </div>
               )}
@@ -1119,6 +1283,36 @@ export const ModeratorToolsPage: React.FC = () => {
               placeholder={t("Nhập ghi chú cho nhật ký giải quyết...")}
               required
             />
+          </div>
+        )}
+      </Modal>
+
+      {/* Delete Content Confirmation Modal */}
+      <Modal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title={t("Xác nhận xóa nội dung vi phạm")}
+        size="sm"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setDeleteTarget(null)} disabled={isDeletingContent}>
+              {t("Hủy")}
+            </Button>
+            <Button variant="danger" onClick={handleConfirmDeleteContent} isLoading={isDeletingContent}>
+              {t("Xác nhận xóa")}
+            </Button>
+          </>
+        }
+      >
+        {deleteTarget && (
+          <div className="space-y-2 text-xs text-slate-600 dark:text-slate-300">
+            <p>
+              {t("Bạn có chắc chắn muốn xóa")} <strong>{deleteTarget.type} #{deleteTarget.id}</strong>
+              {deleteTarget.title ? ` ("${deleteTarget.title}")` : ''}?
+            </p>
+            <p className="text-rose-600 font-medium">
+              {t("Nội dung sẽ bị gỡ khỏi toàn bộ giao diện cộng đồng FHub.")}
+            </p>
           </div>
         )}
       </Modal>
