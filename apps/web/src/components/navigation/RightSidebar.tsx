@@ -118,7 +118,7 @@ export const RightSidebar: React.FC = () => {
   ];
 
   return (
-    <aside className="w-[260px] shrink-0 hidden xl:block sticky top-[calc(var(--header-height,64px)+1rem)] max-h-[calc(100vh-var(--header-height,64px)-2.5rem)] overflow-y-auto overflow-x-hidden pt-1 pb-4 px-1.5 space-y-4">
+    <aside className="w-[260px] shrink-0 hidden xl:block sticky top-[calc(var(--header-height,64px)+1rem)] max-h-[calc(100vh-var(--header-height,64px)-2.5rem)] overflow-y-auto overflow-x-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden pt-1 pb-4 px-1.5 space-y-4">
       {/* CARD 1: My Academic Profile */}
       <div className="soft-ambient-glow-card bg-white dark:bg-[#272727] rounded-2xl border border-slate-200/90 dark:border-slate-800 p-4 space-y-3">
         <div className="flex items-center gap-3">
