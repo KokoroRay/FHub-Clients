@@ -370,8 +370,8 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
             isExpanded ? 'justify-between px-2.5 py-1.5' : 'justify-center p-1.5'
           } rounded-xl text-xs font-semibold transition-all duration-200 cursor-pointer ${
             isActive
-              ? 'bg-[#EC4899] text-white shadow-[0_4px_12px_rgba(236,72,153,0.35)]'
-              : 'bg-transparent text-slate-600 dark:text-slate-300 hover:bg-[#FCE7F3] dark:hover:bg-pink-950/25 hover:text-[#DB2777] dark:hover:text-pink-300'
+              ? 'bg-[#8B5CF6] text-white shadow-[0_4px_12px_rgba(139,92,246,0.25)]'
+              : 'bg-transparent text-slate-600 dark:text-slate-300 hover:bg-[#F3E8FF] dark:hover:bg-violet-950/25 hover:text-[#7C3AED] dark:hover:text-violet-300'
           }`
         }
       >
@@ -383,7 +383,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-all duration-200 ${
                   isActive
                     ? 'bg-white/20 text-white shadow-xs'
-                    : `${item.color.bg} ${item.color.text} ${item.color.darkBg} ${item.color.darkText} group-hover:bg-[#FCE7F3] group-hover:text-[#DB2777] dark:group-hover:bg-pink-900/40 dark:group-hover:text-pink-300`
+                    : `${item.color.bg} ${item.color.text} ${item.color.darkBg} ${item.color.darkText} group-hover:bg-[#F3E8FF] group-hover:text-[#7C3AED] dark:group-hover:bg-violet-900/40 dark:group-hover:text-violet-300`
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110" />
@@ -395,7 +395,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                   className={`truncate transition-all duration-200 whitespace-nowrap ${
                     isActive
                       ? 'text-white font-bold'
-                      : 'text-slate-600 dark:text-slate-300 group-hover:text-[#DB2777] dark:group-hover:text-pink-300'
+                      : 'text-slate-600 dark:text-slate-300 group-hover:text-[#7C3AED] dark:group-hover:text-violet-300'
                   }`}
                   style={{
                     transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)',
@@ -411,8 +411,8 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
               <span
                 className={`ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold shrink-0 transition-colors ${
                   isActive
-                    ? 'bg-white text-[#EC4899]'
-                    : 'bg-pink-100 text-[#DB2777] dark:bg-pink-950/60 dark:text-pink-300 group-hover:bg-[#EC4899] group-hover:text-white'
+                    ? 'bg-white text-[#8B5CF6]'
+                    : 'bg-violet-100 text-[#7C3AED] dark:bg-violet-950/60 dark:text-violet-300 group-hover:bg-[#8B5CF6] group-hover:text-white'
                 }`}
               >
                 {item.badge}
@@ -422,8 +422,8 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
             {/* Notification Pulse Dot (Collapsed Mode) */}
             {!isExpanded && item.badge !== undefined && (
               <span className="absolute top-1 right-1 flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-pink-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#EC4899]"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-violet-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#8B5CF6]"></span>
               </span>
             )}
 
@@ -432,7 +432,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
               <div className="absolute left-full ml-3 px-2.5 py-1 bg-slate-900/95 dark:bg-slate-800/95 text-white text-[11px] font-semibold rounded-lg shadow-xl opacity-0 group-hover:opacity-100 pointer-events-none transition-all duration-150 whitespace-nowrap z-50 translate-x-1 group-hover:translate-x-0 flex items-center gap-1.5 border border-slate-700/50">
                 <span>{item.name}</span>
                 {item.badge !== undefined && (
-                  <span className="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-[#EC4899] text-white">
+                  <span className="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-[#8B5CF6] text-white">
                     {item.badge}
                   </span>
                 )}
@@ -511,7 +511,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           onClick={handleTogglePin}
           className={`w-full flex items-center ${
             isExpanded ? 'justify-between px-2.5 py-1.5' : 'justify-center p-1.5'
-          } rounded-xl text-slate-500 hover:text-[#DB2777] dark:hover:text-pink-400 hover:bg-[#FCE7F3]/70 dark:hover:bg-pink-950/20 transition-all duration-200 group cursor-pointer`}
+          } rounded-xl text-slate-500 hover:text-[#7C3AED] dark:hover:text-violet-400 hover:bg-[#F3E8FF] dark:hover:bg-violet-950/20 transition-all duration-200 group cursor-pointer`}
           title={
             isPinned
               ? t('nav.collapseSidebar', 'Thu gọn sidebar (Ctrl + [)')
@@ -534,7 +534,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
               )}
             </div>
             {isExpanded && (
-              <span className="text-xs font-bold text-slate-600 dark:text-slate-300 group-hover:text-[#DB2777] dark:group-hover:text-pink-300 whitespace-nowrap transition-colors">
+              <span className="text-xs font-bold text-slate-600 dark:text-slate-300 group-hover:text-[#7C3AED] dark:group-hover:text-violet-300 whitespace-nowrap transition-colors">
                 {isPinned ? t('nav.collapse', 'Thu gọn') : t('nav.pinSidebar', 'Ghim mở rộng')}
               </span>
             )}
