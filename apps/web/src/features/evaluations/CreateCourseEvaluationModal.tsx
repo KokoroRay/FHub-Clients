@@ -11,6 +11,7 @@ import { CourseReview } from '../../types';
 import { courseReviewApi } from '../../services/api/contentApi';
 import { filterCompactCourses } from '../../utils/courseFilter';
 
+// Props cho Modal tạo bài đánh giá môn học mới
 export interface CreateCourseEvaluationModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -18,6 +19,7 @@ export interface CreateCourseEvaluationModalProps {
   defaultCourseCode?: string;
 }
 
+// Modal cho phép sinh viên viết và gửi đánh giá chi tiết về một môn học
 export const CreateCourseEvaluationModal: React.FC<CreateCourseEvaluationModalProps> = ({
   isOpen,
   onClose,
@@ -37,12 +39,14 @@ export const CreateCourseEvaluationModal: React.FC<CreateCourseEvaluationModalPr
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [courses, setCourses] = useState<Array<{ id: number; code: string; title: string; majorCode?: string }>>([]);
 
+  // Đồng bộ mã môn học mặc định khi mở Modal
   useEffect(() => {
     if (defaultCourseCode) {
       setCourseCode(defaultCourseCode.toUpperCase());
     }
   }, [defaultCourseCode, isOpen]);
 
+  // Tải danh sách môn học từ API để ánh xạ mã môn sang courseId khi gửi đánh giá
   useEffect(() => {
     let isMounted = true;
     const loadCourses = async () => {
@@ -86,6 +90,7 @@ export const CreateCourseEvaluationModal: React.FC<CreateCourseEvaluationModalPr
     return () => { isMounted = false; };
   }, [courseCode, currentUser]);
 
+  // Kiểm tra dữ liệu và gửi bài đánh giá môn học lên API (có fallback cục bộ nếu lỗi mạng)
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (comment.trim().length < 20) {
@@ -206,7 +211,7 @@ export const CreateCourseEvaluationModal: React.FC<CreateCourseEvaluationModalPr
           onChange={(e) => setLecturerName(e.target.value)}
         />
 
-        {/* Rating Bars */}
+        {/* Khu vực chấm điểm sao, khối lượng bài tập và độ khó */}
         <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
           <div>
             <div className="flex items-center justify-between text-xs font-bold text-slate-700 mb-1">

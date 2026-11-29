@@ -25,6 +25,7 @@ import {
   questionApi,
 } from '../../services/api/contentApi';
 
+// Props cho Modal tạo mới hoặc chỉnh sửa Series
 export interface SeriesModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -34,6 +35,7 @@ export interface SeriesModalProps {
 
 type SeriesContentType = 'ARTICLE' | 'WORKFLOW' | 'QUESTION';
 
+// Tùy chọn nội dung đã đăng của người dùng để thêm vào Series
 interface UserContentOption {
   contentId: number;
   type: SeriesContentType;
@@ -43,27 +45,32 @@ interface UserContentOption {
   url: string;
 }
 
+// Tạo đường dẫn chi tiết tương ứng theo loại nội dung
 const getContentUrl = (type: SeriesContentType, contentId: number): string => {
   if (type === 'WORKFLOW') return `/workflows/${contentId}`;
   if (type === 'QUESTION') return `/discussions/${contentId}`;
   return `/articles/${contentId}`;
 };
 
+// Trả về class màu sắc badge theo loại nội dung
 const getTypeBadgeStyle = (type: SeriesContentType): string => {
   if (type === 'WORKFLOW') return 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/40 dark:text-violet-300 dark:border-violet-800';
   if (type === 'QUESTION') return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800';
   return 'bg-blue-50 text-[#0076D1] border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800';
 };
 
+// Trả về nhãn hiển thị theo loại nội dung
 const getTypeLabel = (type: SeriesContentType, t: (key: string, fallback?: string) => string): string => {
   if (type === 'WORKFLOW') return t('Workflow');
   if (type === 'QUESTION') return t('Q&A');
   return t('Article');
 };
 
+// Tạo khóa định danh duy nhất cho từng mục nội dung trong Series
 const getContentKey = (type: SeriesContentType, contentId?: number, fallbackId?: string): string =>
   `${type}_${contentId ?? fallbackId ?? ''}`;
 
+// Modal quản lý tạo mới và chỉnh sửa Series, cho phép chọn và sắp xếp bài viết/workflow/Q&A
 export const SeriesModal: React.FC<SeriesModalProps> = ({
   isOpen,
   onClose,
@@ -84,7 +91,7 @@ export const SeriesModal: React.FC<SeriesModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Reset form state whenever modal opens or initialSeries changes
+  // Khởi tạo lại State của form mỗi khi mở Modal hoặc đổi initialSeries
   useEffect(() => {
     if (!isOpen) return;
     setTitle(initialSeries?.title || '');
@@ -95,7 +102,7 @@ export const SeriesModal: React.FC<SeriesModalProps> = ({
     setErrorMessage(null);
   }, [isOpen, initialSeries]);
 
-  // Fetch logged-in user's own Articles, Workflows, and Q&A Questions
+  // Tải danh sách Article, Workflow và Q&A của người dùng hiện tại
   useEffect(() => {
     if (!isOpen) return;
     let isMounted = true;
@@ -203,6 +210,7 @@ export const SeriesModal: React.FC<SeriesModalProps> = ({
     });
   }, [userContents, filterType, searchQuery]);
 
+  // Chọn hoặc bỏ chọn một bài viết trong danh sách đưa vào Series
   const handleToggleOption = (option: UserContentOption) => {
     const key = getContentKey(option.type, option.contentId);
     if (selectedKeys.has(key)) {
@@ -230,12 +238,14 @@ export const SeriesModal: React.FC<SeriesModalProps> = ({
     ]);
   };
 
+  // Gỡ một mục khỏi danh sách bài trong Series
   const handleRemoveItem = (id: string) => {
     setItems((prev) =>
       prev.filter((it) => it.id !== id).map((it, idx) => ({ ...it, orderIndex: idx + 1 }))
     );
   };
 
+  // Di chuyển thứ tự bài lên hoặc xuống trong Series
   const handleMove = (index: number, direction: 'UP' | 'DOWN') => {
     const targetIdx = direction === 'UP' ? index - 1 : index + 1;
     if (targetIdx < 0 || targetIdx >= items.length) return;
@@ -246,12 +256,14 @@ export const SeriesModal: React.FC<SeriesModalProps> = ({
     setItems(nextItems.map((it, idx) => ({ ...it, orderIndex: idx + 1 })));
   };
 
+  // Trích xuất contentId dạng số từ mục Series hoặc từ URL
   const resolveContentId = (item: Series['items'][number]): number | undefined => {
     if (item.contentId && item.contentId > 0) return item.contentId;
     const fromUrl = Number((item.url || '').split('/').pop());
     return !isNaN(fromUrl) && fromUrl > 0 ? fromUrl : undefined;
   };
 
+  // Lưu Series (tạo mới hoặc cập nhật thông tin, thêm/xóa và sắp xếp lại danh sách bài)
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || isSubmitting) return;
@@ -275,7 +287,7 @@ export const SeriesModal: React.FC<SeriesModalProps> = ({
           status: 'PUBLISHED',
         });
 
-        // Sync items against backend series
+        // Đồng bộ danh sách bài trong Series với backend
         const initialMap = new Map<string, { seriesItemId: number; contentId: number; type: SeriesContentType }>();
         for (const oldItem of initialSeries.items || []) {
           const cid = resolveContentId(oldItem);
@@ -295,14 +307,14 @@ export const SeriesModal: React.FC<SeriesModalProps> = ({
           if (cid) currentKeys.add(getContentKey(it.type, cid));
         }
 
-        // 1. Remove deleted items
+        // 1. Xóa các mục đã bị gỡ khỏi Series
         for (const [key, oldInfo] of initialMap.entries()) {
           if (!currentKeys.has(key)) {
             await seriesApi.removeItem(seriesId, oldInfo.seriesItemId);
           }
         }
 
-        // 2. Add newly selected items
+        // 2. Thêm các mục mới được chọn
         for (const it of items) {
           const cid = resolveContentId(it);
           if (!cid) continue;
@@ -315,7 +327,7 @@ export const SeriesModal: React.FC<SeriesModalProps> = ({
           }
         }
 
-        // 3. Reload series & reorder if needed
+        // 3. Tải lại Series và cập nhật thứ tự nếu có thay đổi
         const refreshed = await seriesApi.getSeriesById(seriesId);
         if (refreshed?.items && refreshed.items.length > 1) {
           const keyToItemId = new Map<string, number>();
@@ -398,7 +410,7 @@ export const SeriesModal: React.FC<SeriesModalProps> = ({
           });
         }
 
-        // Publish series so it appears in the public Series directory
+        // Xuất bản Series để hiển thị trên danh mục công khai
         try {
           const published = await seriesApi.updateSeries(created.seriesId, {
             title: title.trim(),
@@ -497,7 +509,7 @@ export const SeriesModal: React.FC<SeriesModalProps> = ({
           onChange={(e) => setDescription(e.target.value)}
         />
 
-        {/* User's Published Content Picker */}
+        {/* Bộ chọn bài viết đã đăng của người dùng */}
         <div className="space-y-2.5 pt-2 border-t border-slate-200 dark:border-slate-800">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <span className="font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider text-[11px]">
@@ -528,7 +540,7 @@ export const SeriesModal: React.FC<SeriesModalProps> = ({
             </div>
           </div>
 
-          {/* Search box */}
+          {/* Ô tìm kiếm nội dung */}
           <div className="relative">
             <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
@@ -540,7 +552,7 @@ export const SeriesModal: React.FC<SeriesModalProps> = ({
             />
           </div>
 
-          {/* Available Posts List */}
+          {/* Danh sách bài viết khả dụng */}
           <div className="max-h-48 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
             {isLoadingContents ? (
               <div className="p-6 flex items-center justify-center gap-2 text-slate-400">
@@ -602,7 +614,7 @@ export const SeriesModal: React.FC<SeriesModalProps> = ({
           </div>
         </div>
 
-        {/* Selected & Reorderable Series Items */}
+        {/* Danh sách bài đã chọn và sắp xếp thứ tự */}
         <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
           <div className="flex items-center justify-between">
             <span className="font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider text-[11px]">

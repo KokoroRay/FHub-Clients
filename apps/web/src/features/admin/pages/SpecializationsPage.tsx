@@ -28,6 +28,7 @@ import {
   SpecializationItemDto
 } from '../../../services/api';
 
+// Trang quản trị danh sách chuyên ngành (Specializations)
 export const SpecializationsPage: React.FC = () => {
   const { t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState('');
@@ -36,13 +37,13 @@ export const SpecializationsPage: React.FC = () => {
   const [pageNumber, setPageNumber] = useState(1);
   const pageSize = 15;
 
-  // Modals state
+  // State quản lý các Modal
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingSpec, setEditingSpec] = useState<SpecializationItemDto | null>(null);
   const [deletingSpec, setDeletingSpec] = useState<SpecializationItemDto | null>(null);
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
-  // Form state
+  // State dữ liệu form tạo và chỉnh sửa chuyên ngành
   const [formMajorId, setFormMajorId] = useState<number | ''>('');
   const [formCode, setFormCode] = useState('');
   const [formName, setFormName] = useState('');
@@ -50,7 +51,7 @@ export const SpecializationsPage: React.FC = () => {
   const [formIsActive, setFormIsActive] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
 
-  // Reset page number on filter changes
+  // Đặt lại về trang 1 khi thay đổi bộ lọc
   const handleSearchChange = (val: string) => {
     setSearchQuery(val);
     setPageNumber(1);
@@ -66,7 +67,7 @@ export const SpecializationsPage: React.FC = () => {
     setPageNumber(1);
   };
 
-  // Queries & Mutations
+  // Hook truy vấn và cập nhật dữ liệu API
   const { data: majorsData } = useMajors({ pageSize: 100 });
   const {
     data: specsData,
@@ -90,15 +91,17 @@ export const SpecializationsPage: React.FC = () => {
   const totalPages = Math.ceil(totalCount / pageSize) || 1;
   const majors = majorsData?.items || [];
 
-  // Metrics
+  // Số liệu thống kê nhanh trên trang hiện tại
   const activeCount = specializations.filter((s) => s.isActive).length;
   const totalCurricula = specializations.reduce((sum, s) => sum + (s.curriculaCount || 0), 0);
 
+  // Hiển thị thông báo tạm thời (tự ẩn sau 4 giây)
   const showNotification = (type: 'success' | 'error', message: string) => {
     setNotice({ type, message });
     setTimeout(() => setNotice(null), 4000);
   };
 
+  // Mở Modal tạo mới và khởi tạo giá trị mặc định cho form
   const handleOpenCreate = () => {
     setFormMajorId(majors.length > 0 ? majors[0].majorId : '');
     setFormCode('');
@@ -109,6 +112,7 @@ export const SpecializationsPage: React.FC = () => {
     setShowCreateModal(true);
   };
 
+  // Mở Modal chỉnh sửa và nạp dữ liệu chuyên ngành được chọn
   const handleOpenEdit = (spec: SpecializationItemDto) => {
     setEditingSpec(spec);
     setFormName(spec.specializationName);
@@ -117,6 +121,7 @@ export const SpecializationsPage: React.FC = () => {
     setFormError(null);
   };
 
+  // Kiểm tra hợp lệ và gửi yêu cầu tạo chuyên ngành mới
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
@@ -152,6 +157,7 @@ export const SpecializationsPage: React.FC = () => {
     }
   };
 
+  // Gửi yêu cầu cập nhật chuyên ngành đang chỉnh sửa
   const handleUpdateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingSpec) return;
@@ -181,6 +187,7 @@ export const SpecializationsPage: React.FC = () => {
     }
   };
 
+  // Xác nhận xóa chuyên ngành được chọn
   const handleDeleteSubmit = async () => {
     if (!deletingSpec) return;
 
@@ -198,7 +205,7 @@ export const SpecializationsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
-      {/* Header aligned with Academic Taxonomy (Majors / Campuses / Courses) */}
+      {/* Tiêu đề trang quản lý chuyên ngành */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
@@ -234,7 +241,7 @@ export const SpecializationsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Toast Notice */}
+      {/* Thông báo kết quả thao tác */}
       {notice && (
         <div
           className={`p-3 rounded-xl border flex items-center justify-between text-xs transition-all animate-fadeIn ${
@@ -259,7 +266,7 @@ export const SpecializationsPage: React.FC = () => {
         </div>
       )}
 
-      {/* 4 Stat Cards Row (Consistent with MajorsPage) */}
+      {/* Hàng 4 thẻ thống kê nhanh */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
         <div className="p-4 bg-white rounded-xl border border-slate-200/90 shadow-2xs">
           <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('TOTAL SPECIALIZATIONS', 'TOTAL SPECIALIZATIONS')}</span>
@@ -286,7 +293,7 @@ export const SpecializationsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Filter and Search Bar */}
+      {/* Thanh tìm kiếm và bộ lọc */}
       <div className="p-4 bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col md:flex-row items-center gap-3">
         <div className="relative flex-1 w-full">
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -325,7 +332,7 @@ export const SpecializationsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Data Table */}
+      {/* Bảng danh sách chuyên ngành */}
       <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
         {isLoading ? (
           <div className="p-12 text-center text-slate-500 flex flex-col items-center justify-center gap-2">
@@ -422,7 +429,7 @@ export const SpecializationsPage: React.FC = () => {
           </div>
         )}
 
-        {/* Pagination Bar */}
+        {/* Thanh phân trang (Pagination) */}
         {totalCount > 0 && (
           <div className="p-3.5 bg-slate-50/60 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
             <div>
@@ -483,7 +490,7 @@ export const SpecializationsPage: React.FC = () => {
         )}
       </div>
 
-      {/* Modal: Create Specialization */}
+      {/* Modal tạo chuyên ngành mới */}
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4">
@@ -600,7 +607,7 @@ export const SpecializationsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Modal: Edit Specialization */}
+      {/* Modal chỉnh sửa chuyên ngành */}
       {editingSpec && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4">
@@ -693,7 +700,7 @@ export const SpecializationsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Modal: Delete Confirmation */}
+      {/* Modal xác nhận xóa chuyên ngành */}
       {deletingSpec && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl border border-slate-200 max-w-sm w-full p-6 shadow-xl space-y-4">

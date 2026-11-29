@@ -11,8 +11,10 @@ import { ResourcesHubScreen } from '../screens/resources/ResourcesHubScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
 import { useTheme } from '../context/ThemeContext';
 
+// Khởi tạo Bottom Tab Navigator cho 5 tab chính
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
+// Thanh điều hướng 5 tab chính ở đáy màn hình (Bảng tin, Môn học, Tin nhắn, Tài nguyên, Cá nhân)
 export const MainTabNavigator: React.FC = () => {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -34,6 +36,7 @@ export const MainTabNavigator: React.FC = () => {
         ],
         tabBarLabelStyle: styles.tabLabel,
         tabBarIcon: ({ focused, color, size }) => {
+          // Tab Tin nhắn ở giữa được làm nổi bật bằng dạng pill
           if (route.name === 'MessagesTab') {
             return (
               <View

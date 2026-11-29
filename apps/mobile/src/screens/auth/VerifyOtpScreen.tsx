@@ -25,6 +25,7 @@ import { extractApiError } from '../../utils/formatters';
 type RouteP = RouteProp<RootStackParamList, 'VerifyOtp'>;
 type NavProp = NativeStackNavigationProp<RootStackParamList, 'VerifyOtp'>;
 
+// Màn hình xác thực mã OTP và hoàn tất đăng ký tài khoản (Bước 2/2)
 export const VerifyOtpScreen: React.FC = () => {
   const navigation = useNavigation<NavProp>();
   const route = useRoute<RouteP>();
@@ -33,12 +34,14 @@ export const VerifyOtpScreen: React.FC = () => {
 
   const { fullName, studentCode, email, password, campus } = route.params;
 
+  // State quản lý mã OTP, bộ đếm gửi lại và trạng thái xử lý
   const [otpCode, setOtpCode] = useState('');
   const [countdown, setCountdown] = useState(60);
   const [resending, setResending] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
+  // Đếm ngược thời gian chờ trước khi cho phép gửi lại mã OTP
   useEffect(() => {
     if (countdown <= 0) return;
     const timer = setInterval(() => {
@@ -47,6 +50,7 @@ export const VerifyOtpScreen: React.FC = () => {
     return () => clearInterval(timer);
   }, [countdown]);
 
+  // Gửi lại mã OTP mới tới email đăng ký
   const handleResend = async () => {
     if (countdown > 0 || resending) return;
     setErrorMsg('');
@@ -62,6 +66,7 @@ export const VerifyOtpScreen: React.FC = () => {
     }
   };
 
+  // Kiểm tra đủ 6 chữ số OTP và gửi yêu cầu tạo tài khoản
   const handleVerifyAndRegister = async () => {
     setErrorMsg('');
     const cleanOtp = otpCode.trim();

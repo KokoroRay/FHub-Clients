@@ -1,20 +1,14 @@
-/**
- * FHub Unified Token & Session Expiration Manager
- *
- * Implements security compliance:
- * 1. Automatic logout when access or refresh token expires.
- * 2. Regular user (Student) persistent session without arbitrary 1-day forced expiration.
- * 3. Operator / Staff / Admin sessions strictly enforced to 1-day (24-hour) maximum lifespan.
- */
+// Trình quản lý JWT token và thời hạn phiên đăng nhập thống nhất cho FHub:
+// - Tự động đăng xuất khi access/refresh token hết hạn.
+// - Phiên đăng nhập của tài khoản vận hành/quản trị (Operator/Staff/Admin) bị giới hạn tối đa 24 giờ.
 
-// Maximum lifespan for operator sessions: exactly 1 day (24 hours)
+// Thời hạn tối đa của phiên đăng nhập vận hành: đúng 1 ngày (24 giờ)
 export const OPERATOR_MAX_SESSION_MS = 24 * 60 * 60 * 1000;
 
+// Lý do kích hoạt đăng xuất
 export type LogoutReason = 'TOKEN_EXPIRED' | 'OPERATOR_EXPIRED_1_DAY' | 'UNAUTHORIZED' | 'MANUAL';
 
-/**
- * Safely parse a JWT payload without external dependencies
- */
+// Giải mã an toàn phần payload của JWT mà không cần thư viện ngoài
 export function parseJwtPayload(token: string): any | null {
   try {
     const parts = token.split('.');
@@ -33,11 +27,9 @@ export function parseJwtPayload(token: string): any | null {
   }
 }
 
-/**
- * Check if the given user or token belongs to an operational / staff / admin role
- */
+// Kiểm tra người dùng hoặc token hiện tại có thuộc nhóm tài khoản vận hành / quản trị hay không
 export function isOperatorAccount(user?: any, token?: string): boolean {
-  // 1. Check subdomain context: ops.fhub.com.vn or admin.fhub.com.vn
+  // 1. Kiểm tra ngữ cảnh subdomain (ops.* hoặc admin.*)
   if (typeof window !== 'undefined' && window.location) {
     const host = window.location.hostname.toLowerCase();
     if (host.startsWith('ops.') || host.startsWith('admin.')) {
@@ -45,7 +37,7 @@ export function isOperatorAccount(user?: any, token?: string): boolean {
     }
   }
 
-  // 2. Check user object role & properties
+  // 2. Kiểm tra vai trò và cờ nhân sự trên đối tượng user
   if (user) {
     const role = String(user.role || '').toLowerCase();
     if (
@@ -61,7 +53,7 @@ export function isOperatorAccount(user?: any, token?: string): boolean {
     }
   }
 
-  // 3. Check active token payload claims
+  // 3. Kiểm tra claims trong JWT payload đang hoạt động
   const activeToken =
     token ||
     (typeof window !== 'undefined'
@@ -86,7 +78,7 @@ export function isOperatorAccount(user?: any, token?: string): boolean {
     }
   }
 
-  // 4. Check stored operator flag
+  // 4. Kiểm tra cờ operator đã lưu trong bộ nhớ trình duyệt
   if (typeof window !== 'undefined') {
     if (
       localStorage.getItem('fhub_is_operator') === 'true' ||
@@ -99,9 +91,7 @@ export function isOperatorAccount(user?: any, token?: string): boolean {
   return false;
 }
 
-/**
- * Determine if an operator session has exceeded the 1-day (24 hours) maximum lifespan
- */
+// Kiểm tra phiên đăng nhập của tài khoản vận hành đã vượt quá giới hạn 24 giờ hay chưa
 export function isOperatorSessionExpired(): boolean {
   if (typeof window === 'undefined') return false;
 
@@ -123,9 +113,7 @@ export function isOperatorSessionExpired(): boolean {
   return Date.now() - loginAt >= OPERATOR_MAX_SESSION_MS;
 }
 
-/**
- * Check if a JWT token has expired or is about to expire within `skewSeconds`
- */
+// Kiểm tra JWT token đã hết hạn hoặc sắp hết hạn trong khoảng skewSeconds giây hay chưa
 export function isTokenExpired(token: string, skewSeconds: number = 0): boolean {
   const payload = parseJwtPayload(token);
   if (!payload || typeof payload.exp !== 'number') return true;
@@ -134,9 +122,7 @@ export function isTokenExpired(token: string, skewSeconds: number = 0): boolean 
   return Date.now() + skewSeconds * 1000 >= expirationMs;
 }
 
-/**
- * Record a fresh login timestamp and operator security flag
- */
+// Ghi nhận thời điểm đăng nhập mới và cờ bảo mật operator vào storage tương ứng
 export function recordLoginSession(user: any, token?: string, rememberMe: boolean = true): void {
   if (typeof window === 'undefined') return;
 
@@ -158,9 +144,7 @@ export function recordLoginSession(user: any, token?: string, rememberMe: boolea
   }
 }
 
-/**
- * Wipe all authentication tokens, session timestamps, and user data from browser storage
- */
+// Xóa toàn bộ token xác thực, dấu thời gian phiên và dữ liệu người dùng khỏi trình duyệt
 export function clearAllAuthTokens(): void {
   if (typeof window === 'undefined') return;
 
@@ -179,10 +163,7 @@ export function clearAllAuthTokens(): void {
   });
 }
 
-/**
- * Centralized automatic logout trigger.
- * Dispatches event to update React auth state and redirects cleanly.
- */
+// Kích hoạt đăng xuất tự động tập trung: xóa token, phát sự kiện đồng bộ state và điều hướng về trang đăng nhập
 export function triggerAutoLogout(reason: LogoutReason = 'TOKEN_EXPIRED'): void {
   if (typeof window === 'undefined') return;
 
@@ -193,14 +174,14 @@ export function triggerAutoLogout(reason: LogoutReason = 'TOKEN_EXPIRED'): void 
 
   clearAllAuthTokens();
 
-  // Notify active listeners (AuthContext, RealtimeContext, etc.)
+  // Thông báo cho các listener đang hoạt động (AuthContext, RealtimeContext...)
   try {
     window.dispatchEvent(new CustomEvent('fhub:auth:logout', { detail: { reason } }));
   } catch (e) {
     console.warn('Failed to dispatch fhub:auth:logout event:', e);
   }
 
-  // Redirect to appropriate login screen
+  // Điều hướng về màn hình đăng nhập tương ứng với subdomain hiện tại
   const currentPath = window.location.pathname;
   const isSubdomain =
     window.location.hostname.startsWith('ops.') || window.location.hostname.startsWith('admin.');
@@ -213,7 +194,7 @@ export function triggerAutoLogout(reason: LogoutReason = 'TOKEN_EXPIRED'): void 
       window.location.href = `/login?reason=${reasonParam}&redirect=${redirectParam}`;
     }
   } else {
-    // Main community portal: always redirect to /landing (never /admin/login)
+    // Cổng cộng đồng chính: luôn điều hướng về /landing (không chuyển sang /admin/login)
     if (currentPath !== '/landing' && !currentPath.includes('/login')) {
       window.location.href = `/landing?reason=${reasonParam}`;
     }

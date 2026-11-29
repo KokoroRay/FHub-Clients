@@ -47,6 +47,7 @@ type NavProp = NativeStackNavigationProp<RootStackParamList>;
 type RouteP = RouteProp<RootStackParamList, 'UserWall'>;
 type WallTab = 'articles' | 'questions' | 'materials' | 'badges';
 
+// Màn hình tường cá nhân (UserWall) hiển thị thông tin, Karma, huy hiệu và các nội dung đã đóng góp
 export const UserWallScreen: React.FC = () => {
   const navigation = useNavigation<NavProp>();
   const route = useRoute<RouteP>();
@@ -139,6 +140,7 @@ export const UserWallScreen: React.FC = () => {
   );
   const badges = badgesQuery.data || [];
 
+  // Chọn ảnh đại diện hoặc ảnh bìa, tải lên server và cập nhật trực tiếp vào hồ sơ
   const handleUploadImage = async (kind: 'avatar' | 'cover') => {
     try {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -191,6 +193,7 @@ export const UserWallScreen: React.FC = () => {
     }
   };
 
+  // Làm mới toàn bộ dữ liệu hồ sơ, điểm uy tín, huy hiệu và bài đăng trên tường
   const onRefresh = () => {
     profileQuery.refetch();
     repQuery.refetch();
@@ -220,7 +223,7 @@ export const UserWallScreen: React.FC = () => {
           />
         }
       >
-        {/* Facebook-style Cover Photo */}
+        {/* Khu vực ảnh bìa trang cá nhân */}
         <View style={[styles.coverWrap, { backgroundColor: colors.primary }]}>
           {coverUrl ? (
             <Image source={{ uri: coverUrl }} style={styles.coverImg} resizeMode="cover" />
@@ -248,7 +251,7 @@ export const UserWallScreen: React.FC = () => {
           )}
         </View>
 
-        {/* Avatar Overlapping Cover + Profile Info */}
+        {/* Ảnh đại diện đè lên ảnh bìa và thông tin hồ sơ */}
         <View style={[styles.headerCard, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
           <View style={styles.avatarRow}>
             <View style={[styles.avatarRing, { borderColor: colors.surface, backgroundColor: colors.primary }]}>
@@ -327,7 +330,7 @@ export const UserWallScreen: React.FC = () => {
             </View>
           )}
 
-          {/* Wall Tabs */}
+          {/* Các tab nội dung trên tường cá nhân */}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.wallTabs}>
             {(
               [
@@ -361,7 +364,7 @@ export const UserWallScreen: React.FC = () => {
           </ScrollView>
         </View>
 
-        {/* Wall Feed Content */}
+        {/* Nội dung danh sách theo tab đang chọn */}
         <View style={styles.wallBody}>
           {activeTab === 'articles' &&
             (myArticles.length === 0 ? (

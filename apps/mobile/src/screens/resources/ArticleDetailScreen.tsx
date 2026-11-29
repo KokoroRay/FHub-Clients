@@ -28,8 +28,10 @@ import { bookmarkApi, voteApi } from '../../services/api/studentApi';
 import { FontSize, Spacing } from '../../constants/theme';
 import { extractApiError, formatShortDate, stripHtmlAndMarkdown } from '../../utils/formatters';
 
+// Kiểu tham số route cho màn hình chi tiết bài viết
 type RouteP = RouteProp<RootStackParamList, 'ArticleDetail'>;
 
+// Màn hình hiển thị nội dung chi tiết bài viết cùng bình chọn, đánh dấu và báo cáo
 export const ArticleDetailScreen: React.FC = () => {
   const route = useRoute<RouteP>();
   const queryClient = useQueryClient();
@@ -38,16 +40,19 @@ export const ArticleDetailScreen: React.FC = () => {
   const { articleId } = route.params;
   const [reportVisible, setReportVisible] = useState(false);
 
+  // Truy vấn thông tin chi tiết bài viết
   const articleQuery = useQuery({
     queryKey: ['article-detail', articleId],
     queryFn: () => articleApi.getArticleById(articleId),
   });
 
+  // Truy vấn thống kê lượt bình chọn của bài viết
   const voteStatsQuery = useQuery({
     queryKey: ['vote-stats', 'ARTICLE', articleId],
     queryFn: () => voteApi.getStats('ARTICLE', articleId),
   });
 
+  // Xử lý bình chọn hoặc hủy bình chọn nếu nhấn lại cùng trạng thái
   const voteMutation = useMutation({
     mutationFn: async (val: 1 | -1) => {
       if (voteStatsQuery.data?.myVoteValue === val) {
@@ -62,6 +67,7 @@ export const ArticleDetailScreen: React.FC = () => {
     onError: (err) => toast.error('Lỗi bình chọn', extractApiError(err)),
   });
 
+  // Lưu bài viết vào danh sách đánh dấu cá nhân
   const bookmarkMutation = useMutation({
     mutationFn: () => bookmarkApi.addBookmark('ARTICLE', articleId),
     onSuccess: () => {
@@ -98,6 +104,7 @@ export const ArticleDetailScreen: React.FC = () => {
         }
       />
 
+      {/* Nội dung chính của bài viết */}
       <ScrollView contentContainerStyle={styles.content}>
         {articleQuery.isLoading ? (
           <CardSkeletonList count={2} />
@@ -135,6 +142,7 @@ export const ArticleDetailScreen: React.FC = () => {
 
             <RichContentView content={article.content || 'Nội dung đang được cập nhật.'} />
 
+            {/* Thanh tương tác bình chọn và chia sẻ */}
             <View style={[styles.actionBar, { borderTopColor: colors.borderLight }]}>
               <VoteControl
                 score={voteStatsQuery.data?.score ?? 0}
@@ -154,6 +162,7 @@ export const ArticleDetailScreen: React.FC = () => {
         )}
       </ScrollView>
 
+      {/* Modal báo cáo nội dung vi phạm */}
       <ReportContentModal
         visible={reportVisible}
         onClose={() => setReportVisible(false)}

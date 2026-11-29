@@ -21,6 +21,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuditLogs, useGovernanceAccounts } from '../../../services/api';
 import { auditLogsApi, staffApi } from '../../../services/api/adminApi';
 
+// Trang quản lý nhật ký kiểm toán hệ thống (tìm kiếm, lọc theo microservice và xuất báo cáo CSV/JSON)
 export const AuditLogsPage: React.FC = () => {
   const { t } = useLanguage();
   const { data: logsData, isLoading, refetch } = useAuditLogs({ pageSize: 100 });
@@ -35,6 +36,7 @@ export const AuditLogsPage: React.FC = () => {
   const [selectedService, setSelectedService] = useState('ALL');
   const [exportNotice, setExportNotice] = useState<string | null>(null);
 
+  // Ánh xạ dữ liệu nhật ký kiểm toán cùng bảng tra cứu tài khoản nhân sự/người dùng
   useEffect(() => {
     if (logsData?.items) {
       const accountMap = new Map<string, { email: string; name?: string; role?: string }>();
@@ -64,7 +66,7 @@ export const AuditLogsPage: React.FC = () => {
         const action = l.actionType || 'MUTATION';
         const isFail = action.includes('FAIL');
 
-        // Resolve real email from payload, account mapping, or admin account
+        // Xác định email thực tế từ payload, bảng ánh xạ tài khoản hoặc mặc định Admin
         let realEmail = '';
         if (l.oldValues && l.oldValues.includes('@')) {
           realEmail = l.oldValues.trim();
@@ -88,7 +90,7 @@ export const AuditLogsPage: React.FC = () => {
           realEmail = l.actorRole ? `${l.actorRole.toLowerCase()}@fhub.com.vn` : (l.actorAccountId ? `staff.${l.actorAccountId}@fhub.com.vn` : (l.actorUserId ? `user.${l.actorUserId}@fpt.edu.vn` : 'system.daemon@fhub.com.vn'));
         }
 
-        // Resolve role
+        // Xác định vai trò người thực hiện
         let role = l.actorRole || 'Admin';
         if (l.actorAccountId === 1) {
           role = 'Admin';
@@ -98,7 +100,7 @@ export const AuditLogsPage: React.FC = () => {
           role = accountMap.get(`user_${l.actorUserId}`)!.role!;
         }
 
-        // Human-readable action description
+        // Tạo mô tả hành động dễ đọc cho người quản trị
         let detailsText = `${action} on ${l.entityType || 'Record'} #${l.entityId || l.auditLogId}`;
         if (action === 'AUTH_LOGIN_SUCCESS') {
           detailsText = `Xác thực đăng nhập thành công (${realEmail})`;
@@ -139,6 +141,7 @@ export const AuditLogsPage: React.FC = () => {
     }
   }, [logsData, accountsData, staffData]);
 
+  // Lọc danh sách nhật ký theo từ khóa tìm kiếm và microservice
   const filteredLogs = logs.filter((log) => {
     const q = searchQuery.toLowerCase();
     const matchesSearch =
@@ -151,6 +154,7 @@ export const AuditLogsPage: React.FC = () => {
     return matchesSearch && matchesService;
   });
 
+  // Xuất báo cáo nhật ký kiểm toán theo định dạng CSV hoặc JSON
   const handleExport = async (format: 'CSV' | 'JSON') => {
     try {
       await auditLogsApi.exportLogs(format.toLowerCase() as 'csv' | 'json');
@@ -164,7 +168,7 @@ export const AuditLogsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Header */}
+      {/* Tiêu đề trang và các nút xuất báo cáo */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
@@ -206,7 +210,7 @@ export const AuditLogsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Filter Bar */}
+      {/* Thanh tìm kiếm và lọc theo microservice */}
       <div className="p-4 bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col md:flex-row items-center gap-3">
         <div className="relative flex-1 w-full">
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -232,7 +236,7 @@ export const AuditLogsPage: React.FC = () => {
         </select>
       </div>
 
-      {/* Audit Log Table (Figma 64:12427) */}
+      {/* Bảng danh sách nhật ký kiểm toán */}
       <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">

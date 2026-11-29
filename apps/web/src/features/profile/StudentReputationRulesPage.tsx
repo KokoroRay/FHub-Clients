@@ -4,6 +4,7 @@ import { Award, Zap, Shield, Search, ArrowRight, X, Sparkles, CheckCircle2 } fro
 import { studentReputationApi } from '../../services/api/studentApi';
 
 
+// Cấu trúc hiển thị của một quy tắc tính điểm uy tín (Karma)
 interface ReputationRuleItem {
   id: string;
   code: string;
@@ -15,6 +16,7 @@ interface ReputationRuleItem {
   eligibility: string;
 }
 
+// Trang tra cứu danh sách quy tắc cộng/trừ điểm uy tín (Karma) cho sinh viên
 export const StudentReputationRulesPage: React.FC = () => {
   const { t } = useLanguage();
   const [rules, setRules] = useState<ReputationRuleItem[]>([]);
@@ -23,6 +25,7 @@ export const StudentReputationRulesPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRule, setSelectedRule] = useState<ReputationRuleItem | null>(null);
 
+  // Tải danh sách quy tắc uy tín từ API và chuẩn hóa phân loại hiển thị
   useEffect(() => {
     let isMounted = true;
     const fetchRules = async () => {
@@ -57,6 +60,7 @@ export const StudentReputationRulesPage: React.FC = () => {
     return () => { isMounted = false; };
   }, []);
 
+  // Lọc danh sách quy tắc theo nhóm danh mục và từ khóa tìm kiếm
   const filteredRules = rules.filter(r => {
     if (activeCategory !== 'ALL' && r.category !== activeCategory) return false;
     if (searchQuery.trim()) {
@@ -68,7 +72,7 @@ export const StudentReputationRulesPage: React.FC = () => {
 
   return (
     <div className="space-y-6 w-full pb-16">
-      {/* Header */}
+      {/* Tiêu đề trang */}
       <div>
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-bold text-[#181C22]">{t("Reputation & Karma Rules")}</h1>
@@ -79,7 +83,7 @@ export const StudentReputationRulesPage: React.FC = () => {
           {t("Learn how reputation points, karma badges, and community privileges are earned across FHub.")}</p>
       </div>
 
-      {/* Filter Tabs & Search */}
+      {/* Bộ lọc danh mục và thanh tìm kiếm */}
       <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-xs space-y-3">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
           {(['ALL', 'DISCUSSION', 'CONTENT', 'ACADEMIC', 'PENALTY'] as const).map(cat => (
@@ -109,7 +113,7 @@ export const StudentReputationRulesPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Rules Grid */}
+      {/* Lưới hiển thị các quy tắc */}
       {loading ? (
         <div className="bg-white rounded-2xl p-12 text-center text-slate-400 border border-slate-100 shadow-xs">
           <p className="text-xs">{t('reputation.loading', 'Đang tải danh sách quy tắc uy tín...')}</p>
@@ -162,7 +166,7 @@ export const StudentReputationRulesPage: React.FC = () => {
         </div>
       )}
 
-      {/* View Reputation Rule Detail Modal (Figma & Functional Requirement) */}
+      {/* Modal xem chi tiết quy tắc tính điểm uy tín */}
       {selectedRule && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in">
           <div className="bg-white rounded-2xl shadow-xl border border-slate-100 max-w-lg w-full p-6 space-y-5">

@@ -5,6 +5,7 @@ import { profileApi } from '../services/api/studentApi';
 
 export type { SupportedLanguage };
 
+// Cấu hình một tùy chọn ngôn ngữ hiển thị trên bộ chuyển đổi
 export interface LanguageOption {
   code: SupportedLanguage;
   label: string;
@@ -12,12 +13,14 @@ export interface LanguageOption {
   nativeName: string;
 }
 
+// Danh sách các ngôn ngữ được hỗ trợ (Tiếng Việt, Tiếng Anh, Tiếng Nhật)
 export const LANGUAGE_OPTIONS: LanguageOption[] = [
   { code: 'vi', label: 'Tiếng Việt', flag: '🇻🇳', nativeName: 'Tiếng Việt' },
   { code: 'en', label: 'English', flag: '🇺🇸', nativeName: 'English (US)' },
   { code: 'ja', label: '日本語', flag: '🇯🇵', nativeName: '日本語 (Japanese)' },
 ];
 
+// Kiểu dữ liệu cung cấp bởi LanguageContext
 interface LanguageContextType {
   language: SupportedLanguage;
   locale: string;
@@ -30,14 +33,15 @@ interface LanguageContextType {
 
 export const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
+// Xác định ngôn ngữ khởi tạo theo thứ tự ưu tiên: cache trực tiếp -> tùy chọn người dùng -> ngôn ngữ trình duyệt
 const getInitialLanguage = (): SupportedLanguage => {
-  // 1. Direct language cache
+  // 1. Đọc từ khóa ngôn ngữ trực tiếp trong localStorage
   try {
     const cachedLang = normalizeLanguage(localStorage.getItem('fhub_language'));
     if (cachedLang) return cachedLang;
   } catch {}
 
-  // 2. User preferences cache
+  // 2. Đọc từ đối tượng tùy chọn người dùng đã lưu
   try {
     const prefs = localStorage.getItem('fhub_user_preferences');
     if (prefs) {
@@ -47,7 +51,7 @@ const getInitialLanguage = (): SupportedLanguage => {
     }
   } catch {}
 
-  // 3. Fallback to browser language
+  // 3. Dự phòng theo ngôn ngữ mặc định của trình duyệt
   if (typeof navigator !== 'undefined' && navigator.language) {
     const navLang = navigator.language.toLowerCase();
     if (navLang.startsWith('vi')) return 'vi';
@@ -58,6 +62,7 @@ const getInitialLanguage = (): SupportedLanguage => {
   return 'vi';
 };
 
+// Provider quản lý ngôn ngữ giao diện, hàm dịch t() và đồng bộ tùy chọn ngôn ngữ giữa các tab / backend
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [language, setLanguageState] = useState<SupportedLanguage>(getInitialLanguage);
 
@@ -69,7 +74,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     try {
       localStorage.setItem('fhub_language', newLang);
 
-      // Sync with preferences JSON
+      // Đồng bộ ngôn ngữ vào JSON tùy chọn người dùng
       const prefsStr = localStorage.getItem('fhub_user_preferences');
       let prefs: Record<string, unknown> = {};
       try {
@@ -79,7 +84,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       prefs.language = newLang;
       localStorage.setItem('fhub_user_preferences', JSON.stringify(prefs));
 
-      // Asynchronously update profile backend if logged in
+      // Cập nhật bất đồng bộ lên backend hồ sơ nếu đã đăng nhập
       const token = localStorage.getItem('fhub_token') || sessionStorage.getItem('fhub_token');
       if (token) {
         profileApi.updateFeedPreferences(prefs).catch(() => {});
@@ -89,7 +94,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, []);
 
-  // Listen to cross-tab storage changes
+  // Lắng nghe thay đổi ngôn ngữ từ các tab trình duyệt khác
   useEffect(() => {
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === 'fhub_language') {
@@ -130,6 +135,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   );
 };
 
+// Hook truy cập ngôn ngữ hiện tại và hàm dịch t() từ LanguageContext
 export const useLanguage = (): LanguageContextType => {
   const context = useContext(LanguageContext);
   if (!context) {

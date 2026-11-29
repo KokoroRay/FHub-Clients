@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 
+// Hệ thống khoảng cách (padding/margin) chuẩn hóa toàn ứng dụng
 export const Spacing = {
   xs: 4,
   sm: 8,
@@ -10,6 +11,7 @@ export const Spacing = {
   xxxl: 32,
 };
 
+// Kích thước chữ chuẩn hóa theo phân cấp nội dung
 export const FontSize = {
   micro: 10,
   caption: 11,
@@ -23,6 +25,7 @@ export const FontSize = {
   hero: 28,
 };
 
+// Độ bo góc chuẩn hóa cho card, nút bấm và badge
 export const BorderRadius = {
   xs: 6,
   sm: 10,
@@ -34,6 +37,7 @@ export const BorderRadius = {
   round: 9999,
 };
 
+// Các style đổ bóng dùng chung cho card, nút nổi và header
 export const CommonStyles = StyleSheet.create({
   cardShadow: {
     shadowColor: '#0F172A',

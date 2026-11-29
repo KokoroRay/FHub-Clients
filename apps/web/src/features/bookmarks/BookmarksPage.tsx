@@ -16,6 +16,7 @@ import {
   Check
 } from 'lucide-react';
 
+// Cấu trúc dữ liệu cho một mục dấu trang đã lưu
 interface BookmarkItem {
   id: string;
   type: 'question' | 'article' | 'material' | 'workflow';
@@ -40,6 +41,7 @@ import { bookmarkApi } from '../../services/api/studentApi';
 import { questionApi, articleApi, studyMaterialApi, workflowApi } from '../../services/api/contentApi';
 import { useLanguage } from '../../context/LanguageContext';
 
+// Trang quản lý danh sách dấu trang (câu hỏi, bài viết, tài liệu, quy trình) đã lưu
 export const BookmarksPage: React.FC = () => {
   const { formatDate, formatTime, locale, t } = useLanguage();
   const [allBookmarks, setAllBookmarks] = useState<BookmarkItem[]>([]);
@@ -48,6 +50,7 @@ export const BookmarksPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'recent' | 'votes'>('recent');
 
+  // Tải danh sách dấu trang từ API và lấy chi tiết từng nội dung theo loại
   useEffect(() => {
     let isMounted = true;
     const fetchBookmarks = async () => {
@@ -85,7 +88,7 @@ export const BookmarksPage: React.FC = () => {
               let answers = 0;
               let isSolved = false;
 
-              // Dynamically fetch actual details from the corresponding microservice
+              // Gọi API tương ứng để lấy thông tin chi tiết mới nhất của từng mục
               try {
                 if (typeLower === 'question') {
                   const q: any = await questionApi.getQuestionById(b.targetId);
@@ -127,7 +130,7 @@ export const BookmarksPage: React.FC = () => {
                   }
                 }
               } catch (err) {
-                // Ignore single item error and fallback gracefully
+                // Bỏ qua lỗi của từng mục riêng lẻ để không làm gián đoạn danh sách
               }
 
               if (!title) {
@@ -173,6 +176,7 @@ export const BookmarksPage: React.FC = () => {
     return () => { isMounted = false; };
   }, []);
 
+  // Đếm số lượng dấu trang theo từng danh mục
   const counts = useMemo(() => ({
     all: allBookmarks.length,
     question: allBookmarks.filter(b => b.type === 'question').length,
@@ -181,12 +185,14 @@ export const BookmarksPage: React.FC = () => {
     workflow: allBookmarks.filter(b => b.type === 'workflow').length,
   }), [allBookmarks]);
 
+  // Xóa dấu trang theo kiểu lạc quan (optimistic update) và gọi API đồng bộ
   const handleRemoveBookmark = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     setAllBookmarks(prev => prev.filter(b => b.id !== id));
     bookmarkApi.removeBookmark(id).catch(err => console.warn('Remove bookmark notice:', err));
   };
 
+  // Lọc và sắp xếp danh sách dấu trang theo tab, từ khóa tìm kiếm và tiêu chí sắp xếp
   const filteredBookmarks = useMemo(() => {
     return allBookmarks.filter(b => {
       if (activeTab !== 'all' && b.type !== activeTab) return false;
@@ -210,7 +216,7 @@ export const BookmarksPage: React.FC = () => {
 
   return (
     <div className="space-y-6 w-full pb-16">
-      {/* Page Header (Figma #93:3918) */}
+      {/* Tiêu đề trang */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <div className="flex items-center gap-3 mb-1">
@@ -226,11 +232,11 @@ export const BookmarksPage: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
-        {/* Left 3 Cols: Filter Tabs, Search Bar & Bookmarks Feed */}
+        {/* Cột trái (3 cột): Thanh lọc, tìm kiếm và danh sách dấu trang */}
         <div className="lg:col-span-3 space-y-4">
-          {/* Filter Bar with Horizontal Tabs & Search */}
+          {/* Thanh Filter với các tab danh mục và ô tìm kiếm */}
           <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-100 dark:border-slate-800 shadow-xs space-y-3">
-            {/* Filter Tabs */}
+            {/* Các tab lọc theo loại nội dung */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
               {[
                 { id: 'all', label: t("All Items"), count: counts.all },
@@ -259,7 +265,7 @@ export const BookmarksPage: React.FC = () => {
               ))}
             </div>
 
-            {/* Search Input & Sort Dropdown */}
+            {/* Ô tìm kiếm và dropdown sắp xếp */}
             <div className="flex flex-col sm:flex-row items-center gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
               <div className="relative flex-1 w-full">
                 <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -283,7 +289,7 @@ export const BookmarksPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Bookmarks List Container */}
+          {/* Danh sách dấu trang */}
           {loading ? (
             <div className="bg-white dark:bg-slate-900 rounded-2xl p-12 text-center text-slate-400 border border-slate-100 dark:border-slate-800 shadow-xs">
               <p className="text-xs">{t('bookmarks.loading', 'Đang tải danh sách dấu trang...')}</p>
@@ -301,7 +307,7 @@ export const BookmarksPage: React.FC = () => {
                   key={item.id}
                   className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-100 dark:border-slate-800 shadow-xs hover:border-slate-200 dark:hover:border-slate-700 transition-all space-y-3 group"
                 >
-                  {/* Top Meta Row */}
+                  {/* Hàng thông tin loại nội dung và nút bỏ lưu */}
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
                       <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold border ${item.typeColor}`}>
@@ -327,7 +333,7 @@ export const BookmarksPage: React.FC = () => {
                     </button>
                   </div>
 
-                  {/* Title & Summary */}
+                  {/* Tiêu đề và mô tả tóm tắt */}
                   <div>
                     <Link
                       to={item.url}
@@ -340,7 +346,7 @@ export const BookmarksPage: React.FC = () => {
                     </p>
                   </div>
 
-                  {/* Bottom Badges & Metrics Row */}
+                  {/* Hàng thẻ tag và các chỉ số tương tác */}
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-50 dark:border-slate-800/80 text-xs">
                     <div className="flex flex-wrap items-center gap-1.5">
                       {item.tags.map(tag => (
@@ -385,7 +391,7 @@ export const BookmarksPage: React.FC = () => {
           )}
         </div>
 
-        {/* Right 1 Col: Bookmark Tips & Sync Status (Figma #93:4118) */}
+        {/* Cột phải (1 cột): Mẹo dùng dấu trang và trạng thái đồng bộ */}
         <div className="space-y-6">
           <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-100 dark:border-slate-800 shadow-xs space-y-4">
             <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 border-b border-slate-100 dark:border-slate-800 pb-3 flex items-center gap-2">
@@ -416,7 +422,7 @@ export const BookmarksPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Offline Sync Card */}
+            {/* Thẻ trạng thái đồng bộ */}
             <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="font-mono text-[10px] font-bold text-slate-400 uppercase tracking-wider">
@@ -432,7 +438,7 @@ export const BookmarksPage: React.FC = () => {
               </p>
             </div>
 
-            {/* Dynamic Sync Info Box */}
+            {/* Khung giải thích cơ chế đồng bộ */}
             <div className="p-3 bg-blue-50/60 dark:bg-blue-950/40 rounded-xl border border-blue-100 dark:border-blue-900/40 text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
               {t('bookmarks.syncDesc', 'Dữ liệu dấu trang được liên kết trực tiếp với tài khoản của bạn, tự động cập nhật trên mọi thiết bị đăng nhập.')}
             </div>

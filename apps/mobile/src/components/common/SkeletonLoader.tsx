@@ -3,6 +3,7 @@ import { Animated, StyleSheet, View, ViewStyle } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { BorderRadius, Spacing } from '../../constants/theme';
 
+// Props cho khối khung chờ tải (SkeletonBox)
 interface SkeletonBoxProps {
   width?: number | `${number}%`;
   height?: number;
@@ -10,6 +11,7 @@ interface SkeletonBoxProps {
   style?: ViewStyle;
 }
 
+// Component khối placeholder có hiệu ứng nhấp nháy mờ khi đang tải dữ liệu
 export const SkeletonBox: React.FC<SkeletonBoxProps> = ({
   width = '100%',
   height = 16,
@@ -19,6 +21,7 @@ export const SkeletonBox: React.FC<SkeletonBoxProps> = ({
   const { colors } = useTheme();
   const opacity = useRef(new Animated.Value(0.45)).current;
 
+  // Vòng lặp animation đổi độ mờ liên tục cho hiệu ứng shimmer
   useEffect(() => {
     const loop = Animated.loop(
       Animated.sequence([
@@ -46,6 +49,7 @@ export const SkeletonBox: React.FC<SkeletonBoxProps> = ({
   );
 };
 
+// Component danh sách thẻ skeleton mẫu dùng cho màn hình danh sách đang tải
 export const CardSkeletonList: React.FC<{ count?: number }> = ({ count = 4 }) => {
   const { colors } = useTheme();
   return (

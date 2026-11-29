@@ -4,13 +4,14 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, BookOpen } from 'lucide-react';
 import { ArticleListPage } from '../articles/ArticleListPage';
 
+// Trang công khai hiển thị danh sách bài viết công nghệ từ trang Landing
 export const TechBlogPage: React.FC = () => {
   const { t } = useLanguage();
   const navigate = useNavigate();
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
-      {/* Top Banner with Back to Landing */}
+      {/* Thanh điều hướng trên cùng quay về trang Landing */}
       <div className="bg-white border-b border-slate-200/80 px-4 sm:px-8 py-3.5 flex items-center justify-between sticky top-0 z-30 shadow-xs">
         <div className="flex items-center gap-3">
           <button

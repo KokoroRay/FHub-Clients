@@ -14,6 +14,7 @@ import {
   WorkflowItem,
 } from '../../types';
 
+// Chuẩn hóa phản hồi phân trang từ nhiều định dạng API về PagedList thống nhất
 function unwrapPaged<T>(resData: any, pageNumber = 1, pageSize = 20): PagedList<T> {
   const raw = resData?.data ?? resData;
   if (raw && Array.isArray(raw.items)) {
@@ -34,8 +35,9 @@ function unwrapPaged<T>(resData: any, pageNumber = 1, pageSize = 20): PagedList<
   };
 }
 
-// ─── 1. Questions & Answers API ───────────────────────────────────────────────
+// ─── 1. API Hỏi đáp (Questions & Answers) ─────────────────────────────────────
 export const questionApi = {
+  // Lấy danh sách câu hỏi có lọc và phân trang
   getQuestions: async (params?: {
     courseId?: number;
     status?: string;
@@ -63,6 +65,7 @@ export const questionApi = {
     };
   },
 
+  // Lấy chi tiết một câu hỏi theo ID
   getQuestionById: async (id: number | string): Promise<QuestionItem> => {
     const res = await apiClient.get<ApiResponse<QuestionItem>>(`/api/content/questions/${id}`);
     const q: any = res.data?.data ?? res.data;
@@ -78,6 +81,7 @@ export const questionApi = {
     };
   },
 
+  // Tạo câu hỏi mới
   createQuestion: async (payload: {
     title: string;
     body: string;
@@ -89,10 +93,12 @@ export const questionApi = {
     return res.data?.data ?? (res.data as unknown as QuestionItem);
   },
 
+  // Xóa câu hỏi theo ID
   deleteQuestion: async (id: number | string): Promise<void> => {
     await apiClient.delete(`/api/content/questions/${id}`);
   },
 
+  // Lấy danh sách câu trả lời của một câu hỏi
   getAnswers: async (questionId: number | string): Promise<AnswerDto[]> => {
     const res = await apiClient.get<any>(`/api/content/questions/${questionId}/answers`);
     const raw = res.data?.data ?? res.data;
@@ -106,6 +112,7 @@ export const questionApi = {
     }));
   },
 
+  // Gửi câu trả lời mới cho câu hỏi
   createAnswer: async (
     questionId: number | string,
     payload: { body: string; isAnonymous?: boolean }
@@ -117,6 +124,7 @@ export const questionApi = {
     return res.data?.data ?? (res.data as unknown as AnswerDto);
   },
 
+  // Đánh dấu câu trả lời tốt nhất (Best Answer)
   markBestAnswer: async (questionId: number | string, answerId: number | string): Promise<QuestionItem> => {
     const res = await apiClient.put<ApiResponse<QuestionItem>>(
       `/api/content/questions/${questionId}/best-answer/${answerId}`
@@ -124,12 +132,14 @@ export const questionApi = {
     return res.data?.data ?? (res.data as unknown as QuestionItem);
   },
 
+  // Lấy danh sách bình luận của câu hỏi
   getQuestionComments: async (questionId: number | string): Promise<CommentDto[]> => {
     const res = await apiClient.get<any>(`/api/content/questions/${questionId}/comments`);
     const raw = res.data?.data ?? res.data;
     return Array.isArray(raw) ? raw : [];
   },
 
+  // Thêm bình luận cho câu hỏi
   createQuestionComment: async (
     questionId: number | string,
     payload: { body: string; isAnonymous?: boolean }
@@ -141,6 +151,7 @@ export const questionApi = {
     return res.data?.data ?? (res.data as unknown as CommentDto);
   },
 
+  // Thêm bình luận cho một câu trả lời
   createAnswerComment: async (
     answerId: number | string,
     payload: { body: string; isAnonymous?: boolean }
@@ -153,8 +164,9 @@ export const questionApi = {
   },
 };
 
-// ─── 2. Articles & Series API ─────────────────────────────────────────────────
+// ─── 2. API Bài viết & Chuỗi bài viết (Articles & Series) ─────────────────────
 export const articleApi = {
+  // Lấy danh sách bài viết có phân trang
   getArticles: async (params?: {
     search?: string;
     authorUserId?: number;
@@ -177,6 +189,7 @@ export const articleApi = {
     };
   },
 
+  // Lấy chi tiết bài viết theo ID
   getArticleById: async (id: number | string): Promise<ArticleItem> => {
     const res = await apiClient.get<ApiResponse<ArticleItem>>(`/api/content/articles/${id}`);
     const a: any = res.data?.data ?? res.data;
@@ -188,6 +201,7 @@ export const articleApi = {
     };
   },
 
+  // Tạo bài viết mới
   createArticle: async (payload: {
     title: string;
     content: string;
@@ -203,6 +217,7 @@ export const articleApi = {
     return res.data?.data ?? (res.data as unknown as ArticleItem);
   },
 
+  // Xóa bài viết (hỗ trợ kiểm tra phiên bản If-Match)
   deleteArticle: async (id: number | string, version?: number): Promise<void> => {
     const headers: Record<string, string> = {};
     if (version !== undefined) headers['If-Match'] = `"${version}"`;
@@ -210,7 +225,9 @@ export const articleApi = {
   },
 };
 
+// API quản lý chuỗi bài viết (Series)
 export const seriesApi = {
+  // Lấy danh sách series có phân trang
   getSeriesList: async (params?: {
     mine?: boolean;
     search?: string;
@@ -230,6 +247,7 @@ export const seriesApi = {
     };
   },
 
+  // Lấy chi tiết một series theo ID
   getSeriesById: async (id: number | string): Promise<SeriesItem> => {
     const res = await apiClient.get<ApiResponse<SeriesItem>>(`/api/content/series/${id}`);
     const s: any = res.data?.data ?? res.data;
@@ -242,8 +260,9 @@ export const seriesApi = {
   },
 };
 
-// ─── 3. Workflows API ─────────────────────────────────────────────────────────
+// ─── 3. API Quy trình hướng dẫn (Workflows) ───────────────────────────────────
 export const workflowApi = {
+  // Lấy danh sách workflow có lọc và phân trang
   getWorkflows: async (params?: {
     courseId?: number;
     tagId?: number;
@@ -265,6 +284,7 @@ export const workflowApi = {
     };
   },
 
+  // Lấy chi tiết workflow cùng danh sách các bước thực hiện
   getWorkflowById: async (id: number | string): Promise<WorkflowItem> => {
     const res = await apiClient.get<ApiResponse<WorkflowItem>>(`/api/content/workflows/${id}`);
     const w: any = res.data?.data ?? res.data;
@@ -281,6 +301,7 @@ export const workflowApi = {
     };
   },
 
+  // Tạo mới một workflow hướng dẫn
   createWorkflow: async (payload: {
     title: string;
     summary?: string;
@@ -297,8 +318,9 @@ export const workflowApi = {
   },
 };
 
-// ─── 4. Study Materials API ───────────────────────────────────────────────────
+// ─── 4. API Tài liệu học tập (Study Materials) ────────────────────────────────
 export const studyMaterialApi = {
+  // Lấy danh sách tài liệu học tập theo môn học hoặc từ khóa
   getMaterials: async (params?: {
     courseId?: number;
     search?: string;
@@ -319,6 +341,7 @@ export const studyMaterialApi = {
     };
   },
 
+  // Lấy chi tiết tài liệu theo ID
   getMaterialById: async (id: number | string): Promise<StudyMaterialItem> => {
     const res = await apiClient.get<ApiResponse<StudyMaterialItem>>(`/api/content/study-materials/${id}`);
     const m: any = res.data?.data ?? res.data;
@@ -330,6 +353,7 @@ export const studyMaterialApi = {
     };
   },
 
+  // Tạo URL tải xuống cho tài liệu hoặc tệp đính kèm cụ thể
   getDownloadUrl: (id: number | string, fileId?: number | string): string => {
     if (fileId && Number(fileId) > 0) {
       return resolveApiUrl(`/api/content/study-materials/${id}/files/${fileId}/download`);
@@ -337,6 +361,7 @@ export const studyMaterialApi = {
     return resolveApiUrl(`/api/content/study-materials/${id}/download`);
   },
 
+  // Chia sẻ tài liệu dạng liên kết ngoài
   addExternalLink: async (payload: {
     courseId?: number | null;
     title: string;
@@ -351,6 +376,7 @@ export const studyMaterialApi = {
     return res.data?.data ?? (res.data as unknown as StudyMaterialItem);
   },
 
+  // Tải tệp tài liệu học tập lên máy chủ
   uploadFile: async (formData: FormData): Promise<StudyMaterialItem> => {
     const res = await apiClient.post<ApiResponse<StudyMaterialItem>>(
       '/api/content/study-materials/upload',
@@ -364,8 +390,9 @@ export const studyMaterialApi = {
   },
 };
 
-// ─── 6. Content Media Upload API ──────────────────────────────────────────────
+// ─── 6. API Tải lên tệp đa phương tiện (Content Media) ────────────────────────
 export const contentMediaApi = {
+  // Tải ảnh hoặc tệp đính kèm lên Content Service và trả về publicUrl
   uploadMedia: async (
     file: { uri: string; name: string; type: string },
     resourceType: string = 'chat',
@@ -388,6 +415,7 @@ export const contentMediaApi = {
     if (!d?.storageKey) {
       throw new Error(res.data?.message || 'Máy chủ không trả về tệp đã tải lên.');
     }
+    // Mã hóa từng đoạn đường dẫn của storageKey để tạo URL truy cập hợp lệ
     const encodedKey = String(d.storageKey)
       .replace(/^\/+/, '')
       .split('/')
@@ -402,8 +430,9 @@ export const contentMediaApi = {
   },
 };
 
-// ─── 5. Course Evaluations (Reviews) API ──────────────────────────────────────
+// ─── 5. API Đánh giá môn học (Course Reviews) ─────────────────────────────────
 export const courseReviewApi = {
+  // Lấy danh sách đánh giá môn học theo bộ lọc
   getReviews: async (params?: {
     courseId?: number;
     semesterCode?: string;
@@ -432,6 +461,7 @@ export const courseReviewApi = {
     };
   },
 
+  // Gửi bài đánh giá mới cho một môn học
   createReview: async (payload: {
     courseId: number;
     semesterCode: string;

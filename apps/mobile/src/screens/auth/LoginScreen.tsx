@@ -28,9 +28,9 @@ const GOOGLE_WEB_CLIENT_ID =
 
 type GoogleSignInModule = typeof import('@react-native-google-signin/google-signin');
 
+// Tải động module Google Sign-In native để không gây crash khi chạy trên Expo Go
 function getGoogleSignInModule(): GoogleSignInModule | null {
   try {
-    // Dynamically required so opening in Expo Go never crashes on boot
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     return require('@react-native-google-signin/google-signin') as GoogleSignInModule;
   } catch {
@@ -40,11 +40,13 @@ function getGoogleSignInModule(): GoogleSignInModule | null {
 
 type NavProp = NativeStackNavigationProp<RootStackParamList, 'Login'>;
 
+// Màn hình đăng nhập tài khoản FHub (Email/Mật khẩu và Google Native Sign-In)
 export const LoginScreen: React.FC = () => {
   const navigation = useNavigation<NavProp>();
   const { login, googleLogin } = useAuth();
   const { colors } = useTheme();
 
+  // State quản lý thông tin đăng nhập và trạng thái xử lý
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -52,6 +54,7 @@ export const LoginScreen: React.FC = () => {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
+  // Khởi tạo cấu hình Google Sign-In khi màn hình được gắn vào cây giao diện
   useEffect(() => {
     const mod = getGoogleSignInModule();
     if (mod?.GoogleSignin) {
@@ -61,11 +64,12 @@ export const LoginScreen: React.FC = () => {
           offlineAccess: false,
         });
       } catch {
-        // Ignore if running inside Expo Go without native module
+        // Bỏ qua nếu đang chạy trong Expo Go không có native module
       }
     }
   }, []);
 
+  // Kiểm tra dữ liệu và gửi yêu cầu đăng nhập bằng email/mật khẩu
   const handleLogin = async () => {
     setErrorMsg('');
     if (!email.trim() || !password) {
@@ -83,6 +87,7 @@ export const LoginScreen: React.FC = () => {
     }
   };
 
+  // Xử lý đăng nhập bằng tài khoản Google native và xác thực ID Token với máy chủ
   const handleGooglePress = async () => {
     setErrorMsg('');
     const mod = getGoogleSignInModule();
@@ -96,16 +101,16 @@ export const LoginScreen: React.FC = () => {
     setGoogleLoading(true);
     try {
       await mod.GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
-      // Clear cached Google session so Android always opens the native Account Picker
+      // Xóa phiên Google cũ để Android luôn hiển thị hộp thoại chọn tài khoản
       try {
         await mod.GoogleSignin.signOut();
       } catch {
-        // Not signed in previously
+        // Chưa từng đăng nhập Google trước đó
       }
 
       const response = await mod.GoogleSignin.signIn();
       if (!mod.isSuccessResponse(response)) {
-        // User cancelled the native account chooser
+        // Người dùng đã hủy chọn tài khoản Google
         return;
       }
 
@@ -148,7 +153,7 @@ export const LoginScreen: React.FC = () => {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Brand Header */}
+          {/* Phần đầu trang thương hiệu */}
           <View style={styles.brandHeader}>
             <View style={[styles.logoBox, { backgroundColor: colors.primaryLight }]}>
               <Image
@@ -163,7 +168,7 @@ export const LoginScreen: React.FC = () => {
             </Text>
           </View>
 
-          {/* Login Form Card */}
+          {/* Thẻ biểu mẫu đăng nhập */}
           <View
             style={[
               styles.card,
@@ -233,14 +238,14 @@ export const LoginScreen: React.FC = () => {
               style={{ marginTop: 4 }}
             />
 
-            {/* Divider */}
+            {/* Đường phân cách */}
             <View style={styles.dividerRow}>
               <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
               <Text style={[styles.dividerText, { color: colors.textMuted }]}>hoặc</Text>
               <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
             </View>
 
-            {/* Native Google Sign-In Button */}
+            {/* Nút đăng nhập Google Native */}
             <TouchableOpacity
               activeOpacity={0.82}
               disabled={googleLoading || loading}
@@ -267,7 +272,7 @@ export const LoginScreen: React.FC = () => {
             </TouchableOpacity>
           </View>
 
-          {/* Footer Link */}
+          {/* Liên kết chuyển sang đăng ký */}
           <View style={styles.footerRow}>
             <Text style={[styles.footerText, { color: colors.textSecondary }]}>
               Chưa có tài khoản FHub?

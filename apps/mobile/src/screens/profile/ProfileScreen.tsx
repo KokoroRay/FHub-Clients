@@ -26,6 +26,7 @@ import { getInitials } from '../../utils/formatters';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 
+// Màn hình hồ sơ cá nhân tổng quan: thống kê Karma/theo dõi, huy hiệu và menu tiện ích
 export const ProfileScreen: React.FC = () => {
   const navigation = useNavigation<NavProp>();
   const { colors, isDark, toggleTheme } = useTheme();
@@ -62,6 +63,7 @@ export const ProfileScreen: React.FC = () => {
   const badges = badgesQuery.data || [];
   const followStats = followStatsQuery.data;
 
+  // Làm mới toàn bộ dữ liệu hồ sơ, huy hiệu và thống kê theo dõi
   const onRefresh = () => {
     refreshProfile();
     profileQuery.refetch();
@@ -69,6 +71,7 @@ export const ProfileScreen: React.FC = () => {
     followStatsQuery.refetch();
   };
 
+  // Hiển thị hộp thoại xác nhận trước khi đăng xuất
   const handleLogout = () => {
     Alert.alert('Đăng xuất', 'Bạn có chắc chắn muốn đăng xuất khỏi FHub?', [
       { text: 'Hủy', style: 'cancel' },
@@ -148,7 +151,7 @@ export const ProfileScreen: React.FC = () => {
           />
         }
       >
-        {/* Facebook-style Profile Shortcut Card -> Opens UserWall */}
+        {/* Thẻ hồ sơ tóm tắt dẫn sang trang tường cá nhân (UserWall) */}
         <Card
           style={styles.heroCard}
           onPress={() => navigation.navigate('UserWall', { userId: currentUser?.userId })}
@@ -208,7 +211,7 @@ export const ProfileScreen: React.FC = () => {
           />
         </Card>
 
-        {/* Badges from Live BE */}
+        {/* Danh sách huy hiệu đạt được từ hệ thống */}
         {badges.length > 0 && (
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>
@@ -230,7 +233,7 @@ export const ProfileScreen: React.FC = () => {
           </View>
         )}
 
-        {/* Menu List */}
+        {/* Danh sách lối tắt tính năng */}
         <Card noPadding style={styles.menuCard}>
           {menuItems.map((item, idx) => (
             <TouchableOpacity

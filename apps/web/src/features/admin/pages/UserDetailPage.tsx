@@ -47,6 +47,7 @@ import {
   authApi,
 } from '../../../services/api';
 
+// Trang chi tiết tài khoản người dùng: quản lý trạng thái, phân quyền, xác minh và phiên đăng nhập
 export const UserDetailPage: React.FC = () => {
   const { confirm, confirmationDialog } = useConfirmDialog();
   const { locale, t } = useLanguage();
@@ -59,7 +60,7 @@ export const UserDetailPage: React.FC = () => {
   const [showRoleModal, setShowRoleModal] = useState(false);
   const [reviewNote, setReviewNote] = useState('');
 
-  // Real backend queries & mutations
+  // Hook truy vấn chi tiết tài khoản, xác minh và các thao tác quản trị API
   const { data: beAccountData, refetch } = useGovernanceAccountDetail(numericId);
   const { data: verificationData, refetch: refetchVerification } = useUserVerification(numericId);
   const updateStatusMutation = useUpdateUserAccountStatus();
@@ -70,6 +71,7 @@ export const UserDetailPage: React.FC = () => {
 
   const [overrides, setOverrides] = useState<Partial<AdminUser>>({});
 
+  // Chuẩn hóa thông tin tài khoản từ dữ liệu API Governance
   const baseUser: AdminUser = React.useMemo(() => {
     if (beAccountData) {
       const primaryRole = beAccountData.role || beAccountData.roles?.[0] || 'Student';
@@ -109,7 +111,7 @@ export const UserDetailPage: React.FC = () => {
 
   const user: AdminUser = { ...baseUser, ...overrides };
 
-  // 1. Update User Account Status
+  // 1. Cập nhật trạng thái tài khoản (ACTIVE / SUSPENDED / LOCKED)
   const handleStatusToggle = async (newStatus: 'ACTIVE' | 'SUSPENDED' | 'LOCKED') => {
     try {
       await updateStatusMutation.mutateAsync({
@@ -129,7 +131,7 @@ export const UserDetailPage: React.FC = () => {
     setTimeout(() => setActionSuccess(null), 3000);
   };
 
-  // 2. Delete User Account (Soft Delete)
+  // 2. Xóa mềm tài khoản người dùng (Soft Delete)
   const handleDeleteAccount = async () => {
     if (!await confirm(t("Are you sure you want to soft delete account #{p0}?", undefined, { p0: numericId }))) return;
     try {
@@ -146,7 +148,7 @@ export const UserDetailPage: React.FC = () => {
     }
   };
 
-  // 3. Assign Role
+  // 3. Gán vai trò (Role) mới cho người dùng
   const handleAssignRole = async (roleCode: string) => {
     try {
       await assignRoleMutation.mutateAsync({
@@ -167,7 +169,7 @@ export const UserDetailPage: React.FC = () => {
     setTimeout(() => setActionSuccess(null), 3000);
   };
 
-  // 4. Revoke Role
+  // 4. Thu hồi vai trò (Role) khỏi người dùng
   const handleRevokeRole = async (roleCode: string) => {
     if (!await confirm(t("Revoke role '{p0}' from this user?", undefined, { p0: roleCode }))) return;
     try {
@@ -186,7 +188,7 @@ export const UserDetailPage: React.FC = () => {
     setTimeout(() => setActionSuccess(null), 3000);
   };
 
-  // 5. Review Role Manual Verification (Approve / Reject)
+  // 5. Duyệt hoặc từ chối yêu cầu xác minh vai trò thủ công
   const handleProcessVerification = async (decision: 'APPROVED' | 'REJECTED') => {
     try {
       const verificationTargetId = verificationData?.manualVerificationRequestId || numericId;
@@ -208,6 +210,7 @@ export const UserDetailPage: React.FC = () => {
     setTimeout(() => setActionSuccess(null), 3500);
   };
 
+  // Thu hồi phiên đăng nhập trên thiết bị từ xa
   const handleRevokeSession = async (sessionId: string) => {
     try {
       await authApi.logout(Number(sessionId.replace(/\D/g, '')) || undefined);
@@ -227,7 +230,7 @@ export const UserDetailPage: React.FC = () => {
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       {confirmationDialog}
-      {/* Breadcrumbs & Header (Figma 55:3199) */}
+      {/* Thanh điều hướng và tiêu đề trang */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
@@ -288,7 +291,7 @@ export const UserDetailPage: React.FC = () => {
         </div>
       )}
 
-      {/* User Hero Banner Card (Figma 55:3199) */}
+      {/* Thẻ thông tin tổng quan người dùng */}
       <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-4">
@@ -329,11 +332,11 @@ export const UserDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 2-Column Grid of Detail Cards (Figma 55:3199) */}
+      {/* Bố cục 2 cột hiển thị chi tiết hồ sơ và bảo mật */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left 8 Cols */}
+        {/* Cột trái (8 cột): Hồ sơ, phân quyền, đóng góp và lịch sử */}
         <div className="lg:col-span-8 space-y-6">
-          {/* Personal & Academic Information Card */}
+          {/* Thẻ thông tin cá nhân và học vụ */}
           <div className="p-5 bg-white rounded-xl border border-slate-200/90 shadow-2xs space-y-4">
             <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wider">{t("Personal & Academic Information")}</h3>
 
@@ -378,7 +381,7 @@ export const UserDetailPage: React.FC = () => {
             )}
           </div>
 
-          {/* Roles & Permissions Card */}
+          {/* Thẻ quản lý vai trò và quyền hạn */}
           <div className="p-5 bg-white rounded-xl border border-slate-200/90 shadow-2xs space-y-3.5">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wider">{t("Roles & Permissions (Identity IAM)")}</h3>
@@ -428,7 +431,7 @@ export const UserDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Community Contributions (5 boxes) */}
+          {/* Thống kê đóng góp cộng đồng */}
           <div className="p-5 bg-white rounded-xl border border-slate-200/90 shadow-2xs space-y-3.5">
             <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wider">{t("Community Contributions")}</h3>
 
@@ -456,7 +459,7 @@ export const UserDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Recent Activity Timeline & Account Status History */}
+          {/* Lịch sử thay đổi trạng thái tài khoản */}
           <div className="p-5 bg-white rounded-xl border border-slate-200/90 shadow-2xs space-y-3">
             <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wider">{t("Account Status & Audit History")}</h3>
 
@@ -488,9 +491,9 @@ export const UserDetailPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Right 4 Cols */}
+        {/* Cột phải (4 cột): Trạng thái, xác minh và phiên đăng nhập */}
         <div className="lg:col-span-4 space-y-6">
-          {/* Account Status Card (Figma 55:3199) */}
+          {/* Thẻ trạng thái tài khoản */}
           <div className="p-5 bg-white rounded-xl border border-slate-200/90 shadow-2xs space-y-3.5">
             <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wider">{t("Account Status")}</h3>
 
@@ -514,7 +517,7 @@ export const UserDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Account Verification Card (Review Role Manual Verification - Governance Service) */}
+          {/* Thẻ duyệt yêu cầu xác minh vai trò thủ công */}
           <div className="p-5 bg-white rounded-xl border border-slate-200/90 shadow-2xs space-y-3 text-xs">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wider">{t("Role Manual Verification")}</h3>
@@ -596,7 +599,7 @@ export const UserDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Active Sessions Card */}
+          {/* Thẻ quản lý phiên đăng nhập đang hoạt động */}
           <div className="p-5 bg-white rounded-xl border border-slate-200/90 shadow-2xs space-y-3">
             <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wider">{t("Active Login Sessions")}</h3>
 

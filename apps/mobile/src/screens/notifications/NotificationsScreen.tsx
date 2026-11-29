@@ -27,6 +27,7 @@ import { extractApiError, formatRelativeTime } from '../../utils/formatters';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 
+// Màn hình danh sách thông báo (lọc theo trạng thái đọc, đánh dấu đã đọc, xóa và điều hướng chi tiết)
 export const NotificationsScreen: React.FC = () => {
   const navigation = useNavigation<NavProp>();
   const queryClient = useQueryClient();
@@ -65,10 +66,12 @@ export const NotificationsScreen: React.FC = () => {
     return true;
   });
 
+  // Xử lý nhấn thông báo: đánh dấu đã đọc và điều hướng tới màn hình đích theo targetType hoặc actionUrl
   const handlePressNotif = (n: NotificationItem) => {
     if (!n.isRead) {
       markReadMutation.mutate(n.id);
     }
+    // Ưu tiên điều hướng theo targetType và targetId trực tiếp từ dữ liệu thông báo
     if (n.targetType && n.targetId) {
       if (n.targetType === 'QUESTION') {
         navigation.navigate('QuestionDetail', { questionId: n.targetId });
@@ -84,6 +87,7 @@ export const NotificationsScreen: React.FC = () => {
         return;
       }
     }
+    // Fallback: phân tích đường dẫn actionUrl để suy ra màn hình và ID tương ứng
     const url = n.actionUrl || '';
     const match = url.match(/\/(discussions|questions|articles|workflows|materials|tickets)\/(\d+)/i);
     if (match) {

@@ -13,6 +13,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { normalizeMediaUrl } from '../../utils/mediaUtils';
 import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
 
+// Kiểu dữ liệu đại diện cho từng khối nội dung sau khi phân tích HTML/Markdown
 type ContentBlock =
   | { kind: 'h1' | 'h2' | 'h3'; text: string }
   | { kind: 'p'; text: string }
@@ -21,6 +22,7 @@ type ContentBlock =
   | { kind: 'code'; text: string }
   | { kind: 'img'; url: string };
 
+// Giải mã các HTML entity cơ bản về ký tự thông thường
 function decodeEntities(s: string): string {
   return s
     .replace(/&amp;/g, '&')
@@ -31,6 +33,7 @@ function decodeEntities(s: string): string {
     .replace(/&nbsp;/g, ' ');
 }
 
+// Làm sạch thẻ HTML và cú pháp định dạng Markdown nội tuyến
 function cleanInline(s: string): string {
   return decodeEntities(
     s
@@ -43,11 +46,12 @@ function cleanInline(s: string): string {
   ).trim();
 }
 
+// Phân tích chuỗi HTML/Markdown thành danh sách khối nội dung để hiển thị native
 function parseRichContent(raw?: string | null): ContentBlock[] {
   if (!raw || !raw.trim()) return [];
   const blocks: ContentBlock[] = [];
 
-  // Normalize HTML block boundaries to newlines while preserving <img> and <pre>
+  // Chuẩn hóa ranh giới các thẻ block HTML sang ký tự xuống dòng, giữ lại ảnh và khối code
   let text = raw
     .replace(/\r\n/g, '\n')
     .replace(/<br\s*\/?>/gi, '\n')
@@ -89,7 +93,7 @@ function parseRichContent(raw?: string | null): ContentBlock[] {
 
     if (!trimmed) continue;
 
-    // Image marker
+    // Nhận diện thẻ đánh dấu hình ảnh
     const imgMatch = trimmed.match(/^@@IMG@@(.+?)@@ENDIMG@@$/);
     if (imgMatch && imgMatch[1]) {
       const normalized = normalizeMediaUrl(imgMatch[1]);
@@ -97,7 +101,7 @@ function parseRichContent(raw?: string | null): ContentBlock[] {
       continue;
     }
 
-    // Headings
+    // Nhận diện các cấp tiêu đề (H1 - H3)
     if (trimmed.startsWith('### ')) {
       const t = cleanInline(trimmed.slice(4));
       if (t) blocks.push({ kind: 'h3', text: t });
@@ -114,21 +118,21 @@ function parseRichContent(raw?: string | null): ContentBlock[] {
       continue;
     }
 
-    // Blockquote
+    // Nhận diện khối trích dẫn (blockquote)
     if (trimmed.startsWith('> ')) {
       const t = cleanInline(trimmed.slice(2));
       if (t) blocks.push({ kind: 'quote', text: t });
       continue;
     }
 
-    // Bullet list
+    // Nhận diện danh sách dấu đầu dòng
     if (/^[-*•]\s+/.test(trimmed)) {
       const t = cleanInline(trimmed.replace(/^[-*•]\s+/, ''));
       if (t) blocks.push({ kind: 'li', bullet: '•', text: t });
       continue;
     }
 
-    // Numbered list
+    // Nhận diện danh sách đánh số
     const numMatch = trimmed.match(/^(\d+\.)\s+(.+)$/);
     if (numMatch) {
       const t = cleanInline(numMatch[2]);
@@ -148,10 +152,12 @@ function parseRichContent(raw?: string | null): ContentBlock[] {
   return blocks;
 }
 
+// Props cho component RichContentView
 interface RichContentViewProps {
   content?: string | null;
 }
 
+// Component hiển thị nội dung HTML/Markdown dạng native kèm lightbox phóng to ảnh
 export const RichContentView: React.FC<RichContentViewProps> = ({ content }) => {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();

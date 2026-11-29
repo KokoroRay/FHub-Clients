@@ -1,6 +1,7 @@
 import { apiClient } from './client';
 import { Campus, CourseNode, Major, PagedList, SemanticTag } from '../../types';
 
+// Chuẩn hóa dữ liệu môn học trả về từ API sang kiểu CourseNode
 function mapCourse(c: any): CourseNode {
   const id = Number(c.courseId ?? c.courseNodeId ?? c.id ?? 0);
   return {
@@ -23,7 +24,9 @@ function mapCourse(c: any): CourseNode {
   };
 }
 
+// API danh mục học thuật (môn học, cơ sở đào tạo, chuyên ngành, thẻ ngữ nghĩa)
 export const taxonomyApi = {
+  // Lấy danh sách môn học có phân trang và tìm kiếm
   getCourses: async (params?: {
     search?: string;
     isActive?: boolean;
@@ -49,22 +52,26 @@ export const taxonomyApi = {
     };
   },
 
+  // Lấy thông tin chi tiết môn học theo ID hoặc mã môn
   getCourseByIdOrCode: async (idOrCode: number | string): Promise<CourseNode> => {
     const res = await apiClient.get<any>(`/api/courses/${encodeURIComponent(String(idOrCode))}`);
     const data = res.data?.data ?? res.data;
     return mapCourse(data);
   },
 
+  // Theo dõi một môn học
   followCourse: async (courseId: number | string): Promise<any> => {
     const res = await apiClient.post<any>(`/api/courses/${courseId}/follow`);
     return res.data?.data ?? res.data;
   },
 
+  // Hủy theo dõi một môn học
   unfollowCourse: async (courseId: number | string): Promise<any> => {
     const res = await apiClient.delete<any>(`/api/courses/${courseId}/follow`);
     return res.data?.data ?? res.data;
   },
 
+  // Lấy danh sách cơ sở đào tạo (campus)
   getCampuses: async (): Promise<Campus[]> => {
     const res = await apiClient.get<any>('/api/campuses', { params: { pageSize: 50 } });
     const raw = res.data?.data?.items ?? res.data?.items ?? res.data?.data ?? res.data ?? [];
@@ -78,6 +85,7 @@ export const taxonomyApi = {
     }));
   },
 
+  // Lấy danh sách chuyên ngành đào tạo
   getMajors: async (): Promise<Major[]> => {
     const res = await apiClient.get<any>('/api/majors', { params: { pageSize: 100 } });
     const raw = res.data?.data?.items ?? res.data?.items ?? res.data?.data ?? res.data ?? [];
@@ -91,6 +99,7 @@ export const taxonomyApi = {
     }));
   },
 
+  // Lấy danh sách thẻ ngữ nghĩa (semantic tags)
   getSemanticTags: async (search?: string): Promise<SemanticTag[]> => {
     const res = await apiClient.get<any>('/api/semantic-tags', {
       params: { search: search || undefined, pageSize: 100 },

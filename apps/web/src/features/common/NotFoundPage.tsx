@@ -3,6 +3,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Compass, BookOpen, HelpCircle, ArrowLeft, Search } from 'lucide-react';
 
+// Trang báo lỗi 404 khi đường dẫn không tồn tại trong hệ thống
 export const NotFoundPage: React.FC = () => {
   const { t } = useLanguage();
   return (

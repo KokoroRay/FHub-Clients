@@ -1,5 +1,6 @@
 import type { User, Campus, Major, CourseNode, SystemAuditLog } from './index';
 
+// Thông tin chi tiết người dùng phục vụ trang quản trị (phiên đăng nhập, học vụ, thống kê hoạt động)
 export interface AdminUser extends User {
   phone?: string;
   department?: string;
@@ -41,6 +42,7 @@ export interface AdminUser extends User {
   };
 }
 
+// Thông tin cơ sở mở rộng kèm trạng thái phân vùng máy chủ
 export interface DetailedCampus extends Campus {
   regionalDirector: string;
   contactEmail: string;
@@ -59,6 +61,7 @@ export interface DetailedCampus extends Campus {
   };
 }
 
+// Thông tin chuyên ngành chi tiết kèm lộ trình khung chương trình
 export interface DetailedMajor extends Major {
   vietnameseName: string;
   department: string;
@@ -79,6 +82,7 @@ export interface DetailedMajor extends Major {
   }[];
 }
 
+// Thông tin học phần chi tiết kèm danh sách lớp theo cơ sở, chủ đề và phân tích AI
 export interface DetailedCourseNode extends CourseNode {
   vietnameseTitle: string;
   department: string;
@@ -106,6 +110,7 @@ export interface DetailedCourseNode extends CourseNode {
   };
 }
 
+// Quy tắc cộng/trừ điểm uy tín (Karma) trong hệ thống
 export interface ReputationRule {
   id: string;
   actionCode: string;
@@ -120,6 +125,7 @@ export interface ReputationRule {
   updatedBy: string;
 }
 
+// Thông tin cấu hình chi tiết của huy hiệu trong trang quản trị
 export interface DetailedBadge {
   id: string;
   code: string;
@@ -135,6 +141,7 @@ export interface DetailedBadge {
   createdAt: string;
 }
 
+// Nhật ký kiểm toán mở rộng kèm chuỗi băm bất biến và dữ liệu trước/sau thay đổi
 export interface DetailedAuditLog extends SystemAuditLog {
   eventId: string;
   immutableHash: string;
@@ -148,8 +155,9 @@ export interface DetailedAuditLog extends SystemAuditLog {
   signatureVerified: boolean;
 }
 
+// Cấu hình ngưỡng độ nhạy kiểm duyệt nội dung bằng AI
 export interface AISensitivityConfig {
-  toxicityThreshold: number; // 0.0 - 1.0
+  toxicityThreshold: number; // Ngưỡng từ 0.0 đến 1.0
   hateSpeechThreshold: number;
   spamThreshold: number;
   sexualContentThreshold: number;

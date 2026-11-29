@@ -1,9 +1,8 @@
 import { normalizeMediaUrl } from './mediaUtils';
 
-/**
- * Shared formatting utilities for FHub Mobile
- */
+// Các hàm tiện ích định dạng văn bản, thời gian, kích thước tệp và xử lý lỗi API
 
+// Trích xuất toàn bộ URL hình ảnh (từ thẻ HTML <img> và cú pháp Markdown) trong nội dung bài viết
 export function extractImagesFromContent(raw?: string | null): string[] {
   if (!raw) return [];
   const urls: string[] = [];
@@ -12,20 +11,20 @@ export function extractImagesFromContent(raw?: string | null): string[] {
     if (clean && !urls.includes(clean)) urls.push(clean);
   };
 
-  // HTML <img src="...">
+  // Quét thẻ HTML <img src="...">
   const imgTagRe = /<img[^>]+src=["']([^"']+)["'][^>]*>/gi;
   let m: RegExpExecArray | null;
   while ((m = imgTagRe.exec(raw)) !== null) {
     if (m[1]) add(m[1]);
   }
 
-  // Markdown ![alt](url)
+  // Quét cú pháp ảnh Markdown ![alt](url)
   const mdImgRe = /!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
   while ((m = mdImgRe.exec(raw)) !== null) {
     if (m[1]) add(m[1]);
   }
 
-  // Markdown [file.png](url)
+  // Quét liên kết tệp ảnh dạng Markdown [file.png](url)
   const mdFileImgRe = /\[[^\]]+\.(?:png|jpe?g|webp|gif)\]\(([^)\s]+)\)/gi;
   while ((m = mdFileImgRe.exec(raw)) !== null) {
     if (m[1]) add(m[1]);
@@ -34,6 +33,7 @@ export function extractImagesFromContent(raw?: string | null): string[] {
   return urls;
 }
 
+// Định dạng thời gian tương đối (ví dụ: "Vừa xong", "5 phút trước", "2 ngày trước")
 export function formatRelativeTime(dateInput?: string | Date | null): string {
   if (!dateInput) return '';
   const date = typeof dateInput === 'string' ? new Date(dateInput) : dateInput;
@@ -52,6 +52,7 @@ export function formatRelativeTime(dateInput?: string | Date | null): string {
   return formatShortDate(date);
 }
 
+// Định dạng ngày ngắn gọn theo chuẩn dd/mm/yyyy
 export function formatShortDate(dateInput?: string | Date | null): string {
   if (!dateInput) return '';
   const date = typeof dateInput === 'string' ? new Date(dateInput) : dateInput;
@@ -62,6 +63,7 @@ export function formatShortDate(dateInput?: string | Date | null): string {
   return `${d}/${m}/${y}`;
 }
 
+// Loại bỏ toàn bộ thẻ HTML và ký tự Markdown để lấy văn bản thuần hiển thị tóm tắt
 export function stripHtmlAndMarkdown(raw?: string | null): string {
   if (!raw) return '';
   return raw
@@ -79,6 +81,7 @@ export function stripHtmlAndMarkdown(raw?: string | null): string {
     .trim();
 }
 
+// Chuyển đổi dung lượng byte sang chuỗi dễ đọc (B, KB, MB)
 export function formatFileSize(bytes?: number | null): string {
   if (!bytes || bytes <= 0) return '—';
   if (bytes < 1024) return `${bytes} B`;
@@ -88,6 +91,7 @@ export function formatFileSize(bytes?: number | null): string {
   return `${mb.toFixed(1)} MB`;
 }
 
+// Trích xuất thông báo lỗi thân thiện từ đối tượng lỗi Axios/API
 export function extractApiError(err: any, fallback = 'Đã xảy ra lỗi. Vui lòng thử lại.'): string {
   if (!err) return fallback;
   const data = err?.response?.data;
@@ -113,6 +117,7 @@ export function extractApiError(err: any, fallback = 'Đã xảy ra lỗi. Vui l
   return err?.message || fallback;
 }
 
+// Lấy 2 chữ cái viết tắt từ tên người dùng để hiển thị avatar mặc định
 export function getInitials(name?: string | null): string {
   if (!name?.trim()) return 'FH';
   const parts = name.trim().split(/\s+/);

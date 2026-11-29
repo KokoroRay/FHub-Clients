@@ -1,9 +1,12 @@
+// Các mã ngôn ngữ được ứng dụng hỗ trợ
 export type SupportedLanguage = 'vi' | 'en' | 'ja';
 
+// Từ điển ánh xạ khóa dịch sang chuỗi hiển thị
 export interface Translations {
   [key: string]: string;
 }
 
+// Bảng từ điển dịch theo khóa (key) cho tiếng Việt, tiếng Anh và tiếng Nhật
 export const translations: Record<SupportedLanguage, Translations> = {
   "vi": {
     "feed.forYou": "Dành cho bạn",
@@ -2875,6 +2878,7 @@ export const translations: Record<SupportedLanguage, Translations> = {
   }
 };
 
+// Bảng từ điển dịch theo cụm từ (phrase) cho 3 ngôn ngữ
 export const phraseTranslations: Record<SupportedLanguage, Record<string, string>> = {
   "vi": {
     "common.study": "Học tập",

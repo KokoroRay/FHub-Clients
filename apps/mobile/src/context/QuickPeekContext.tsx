@@ -11,6 +11,7 @@ import { Feather, Ionicons } from '@expo/vector-icons';
 import { Colors } from '../constants/colors';
 import { BorderRadius, FontSize, Spacing } from '../constants/theme';
 
+// Dữ liệu bình luận nổi bật hiển thị trong thẻ xem nhanh
 export interface QuickPeekComment {
   id: string;
   authorName: string;
@@ -22,6 +23,7 @@ export interface QuickPeekComment {
   createdAt?: string;
 }
 
+// Dữ liệu câu hỏi/bài viết dùng cho lớp phủ xem nhanh (Quick Peek)
 export interface QuickPeekItem {
   id: string;
   title: string;
@@ -40,14 +42,17 @@ export interface QuickPeekItem {
   featuredComments?: QuickPeekComment[];
 }
 
+// Hướng cử chỉ vuốt khi đang xem nhanh
 export type GestureAction = 'UP' | 'DOWN' | 'RIGHT' | 'LEFT' | null;
 
+// Tùy chọn truyền vào khi kích hoạt Quick Peek
 interface ShowPeekOptions {
   item: QuickPeekItem;
   onVote?: (id: string, dir: 'UP' | 'DOWN') => void;
   onOpenDetail?: (item: QuickPeekItem) => void;
 }
 
+// Giá trị State và điều khiển của QuickPeekContext
 interface QuickPeekContextValue {
   isPeeking: boolean;
   activeItem: QuickPeekItem | null;
@@ -68,19 +73,19 @@ const QuickPeekContext = createContext<QuickPeekContextValue>({
   cancelPeek: () => {},
 });
 
+// Hook truy cập trạng thái và thao tác của lớp phủ Quick Peek
 export const useQuickPeek = () => useContext(QuickPeekContext);
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const GESTURE_THRESHOLD_Y = 32;
 const GESTURE_THRESHOLD_X = 35;
 
-/**
- * Elastic rubber-band dampening function: gives smooth physical resistance to finger drag
- */
+// Hàm giảm chấn đàn hồi tạo lực cản tự nhiên khi kéo thẻ bằng ngón tay
 const elasticDampen = (val: number, limit = 160) => {
   return (val / (1 + Math.abs(val) / limit)) * 0.75;
 };
 
+// Provider quản lý lớp phủ xem nhanh (Quick Peek) và điều hướng cử chỉ 4 hướng
 export const QuickPeekProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [isPeeking, setIsPeeking] = useState(false);
   const [activeItem, setActiveItem] = useState<QuickPeekItem | null>(null);
@@ -91,19 +96,19 @@ export const QuickPeekProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const activeGestureRef = useRef<GestureAction>(null);
   const activeItemRef = useRef<QuickPeekItem | null>(null);
 
-  // Core Card Animations
+  // Các giá trị Animated chính cho thẻ xem nhanh
   const animScale = useRef(new Animated.Value(0.86)).current;
   const animOpacity = useRef(new Animated.Value(0)).current;
   const animPanX = useRef(new Animated.Value(0)).current;
   const animPanY = useRef(new Animated.Value(0)).current;
 
-  // Dedicated spring scale for each of the 4 directional action badges
+  // Giá trị scale spring riêng cho 4 nhãn hướng hành động
   const badgeUpScale = useRef(new Animated.Value(1)).current;
   const badgeDownScale = useRef(new Animated.Value(1)).current;
   const badgeRightScale = useRef(new Animated.Value(1)).current;
   const badgeLeftScale = useRef(new Animated.Value(1)).current;
 
-  // Sync gesture ref & trigger organic spring animations on directional badges
+  // Đồng bộ hướng cử chỉ hiện tại và chạy hiệu ứng spring cho 4 nhãn chỉ dẫn
   const setGesture = useCallback((g: GestureAction) => {
     activeGestureRef.current = g;
     setActiveGesture(g);
@@ -136,6 +141,7 @@ export const QuickPeekProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     ]).start();
   }, [badgeUpScale, badgeDownScale, badgeRightScale, badgeLeftScale]);
 
+  // Mở lớp phủ xem nhanh với hiệu ứng phóng to và hiện dần
   const startPeek = useCallback((options: ShowPeekOptions) => {
     onVoteRef.current = options.onVote;
     onOpenDetailRef.current = options.onOpenDetail;
@@ -162,8 +168,9 @@ export const QuickPeekProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     ]).start();
   }, [animScale, animOpacity, animPanX, animPanY, setGesture]);
 
+  // Cập nhật vị trí kéo đàn hồi và xác định hướng cử chỉ (UP, DOWN, RIGHT, LEFT)
   const updateMove = useCallback((dx: number, dy: number) => {
-    // Smooth elastic rubber-band tracking
+    // Áp dụng giảm chấn đàn hồi theo khoảng cách kéo
     const dampedX = elasticDampen(dx, 150);
     const dampedY = elasticDampen(dy, 150);
     animPanX.setValue(dampedX);
@@ -172,7 +179,7 @@ export const QuickPeekProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const absX = Math.abs(dx);
     const absY = Math.abs(dy);
 
-    // Direction calculation for 4 cardinal axes (UP, DOWN, RIGHT, LEFT)
+    // Tính toán hướng kéo theo 4 trục chính
     if (dy < -GESTURE_THRESHOLD_Y && absY > absX * 0.72) {
       if (activeGestureRef.current !== 'UP') setGesture('UP');
     } else if (dy > GESTURE_THRESHOLD_Y && absY > absX * 0.72) {
@@ -186,6 +193,7 @@ export const QuickPeekProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   }, [animPanX, animPanY, setGesture]);
 
+  // Đóng lớp phủ xem nhanh kèm hiệu ứng thu nhỏ và đặt lại trạng thái
   const dismissWithAnimation = useCallback((callback?: () => void) => {
     Animated.parallel([
       Animated.timing(animScale, {
@@ -209,11 +217,12 @@ export const QuickPeekProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     });
   }, [animScale, animOpacity, animPanX, animPanY, setGesture]);
 
+  // Thực thi hành động tương ứng hướng vuốt khi người dùng thả tay rồi đóng lớp phủ
   const releasePeek = useCallback(() => {
     const finalGesture = activeGestureRef.current;
     const currentItem = activeItemRef.current;
 
-    // Execute intended action upon release
+    // Gọi callback hành động tương ứng hướng đã chọn
     if (currentItem) {
       if (finalGesture === 'UP' && onVoteRef.current) {
         onVoteRef.current(currentItem.id, 'UP');
@@ -222,18 +231,19 @@ export const QuickPeekProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       } else if (finalGesture === 'RIGHT' && onOpenDetailRef.current) {
         onOpenDetailRef.current(currentItem);
       }
-      // If 'LEFT' or null: cleanly auto-dismiss without action
+      // Nếu là 'LEFT' hoặc null: chỉ đóng lớp phủ mà không thực thi hành động
     }
 
-    // Auto-dismiss immediately ("buông tay ra tự tắt")
+    // Tự động đóng ngay khi buông tay
     dismissWithAnimation();
   }, [dismissWithAnimation]);
 
+  // Hủy xem nhanh mà không kích hoạt hành động nào
   const cancelPeek = useCallback(() => {
     dismissWithAnimation();
   }, [dismissWithAnimation]);
 
-  // Dynamic 3D Card Rotation based on horizontal swipe
+  // Nội suy góc nghiêng nhẹ của thẻ theo độ lệch vuốt ngang
   const cardRotate = animPanX.interpolate({
     inputRange: [-130, 0, 130],
     outputRange: ['-5deg', '0deg', '5deg'],
@@ -242,7 +252,7 @@ export const QuickPeekProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const featuredComment = activeItem?.featuredComments?.[0];
 
-  // Dynamic Card Accent & Glow Styling depending on active gesture direction
+  // Trả về màu viền và đổ bóng nhấn mạnh theo hướng cử chỉ đang kích hoạt
   const getCardAccentStyle = () => {
     switch (activeGesture) {
       case 'UP':
@@ -297,13 +307,13 @@ export const QuickPeekProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     >
       {children}
 
-      {/* In-tree Seamless Quick Peek Overlay */}
+      {/* Lớp phủ Quick Peek hiển thị trực tiếp trong cây component */}
       {isPeeking && activeItem && (
         <View
           style={[StyleSheet.absoluteFill, { zIndex: 99999 }]}
           pointerEvents="box-none"
         >
-          {/* Dimmed Backdrop */}
+          {/* Nền mờ phía sau */}
           <Animated.View
             style={[
               styles.backdrop,
@@ -318,7 +328,7 @@ export const QuickPeekProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               style={StyleSheet.absoluteFill}
             />
 
-            {/* 1. TOP ACTION INDICATOR (⬆️ Upvote) */}
+            {/* 1. Chỉ dẫn hướng trên (Upvote) */}
             <Animated.View
               style={[
                 styles.actionIndicator,
@@ -350,7 +360,7 @@ export const QuickPeekProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               </Text>
             </Animated.View>
 
-            {/* 2. LEFT ACTION INDICATOR (⬅️ Dismiss / Close) */}
+            {/* 2. Chỉ dẫn hướng trái (Đóng) */}
             <Animated.View
               style={[
                 styles.actionIndicator,
@@ -382,7 +392,7 @@ export const QuickPeekProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               </Text>
             </Animated.View>
 
-            {/* 3. RIGHT ACTION INDICATOR (➡️ Open Detail) */}
+            {/* 3. Chỉ dẫn hướng phải (Mở chi tiết) */}
             <Animated.View
               style={[
                 styles.actionIndicator,
@@ -414,7 +424,7 @@ export const QuickPeekProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               </View>
             </Animated.View>
 
-            {/* MAIN FLOATING PREVIEW CARD WITH 3D TILT & RUBBER-BAND PHYSICS */}
+            {/* Thẻ xem nhanh nổi chính có hiệu ứng nghiêng và kéo đàn hồi */}
             <Animated.View
               style={[
                 styles.previewCard,
@@ -430,9 +440,9 @@ export const QuickPeekProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 },
               ]}
             >
-              {/* TOP SECTION: POST SUMMARY */}
+              {/* Phần trên: tóm tắt bài viết */}
               <View style={styles.topSection}>
-                {/* Author row */}
+                {/* Thông tin tác giả */}
                 <View style={styles.authorRow}>
                   <View style={styles.authorAvatar}>
                     <Text style={styles.authorAvatarText}>
@@ -460,7 +470,7 @@ export const QuickPeekProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                   )}
                 </View>
 
-                {/* Dynamic Status / Banner Badge */}
+                {/* Nhãn trạng thái theo hướng vuốt hiện tại */}
                 <View
                   style={[
                     styles.peekBanner,
@@ -516,17 +526,17 @@ export const QuickPeekProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                   </Text>
                 </View>
 
-                {/* Question / Article Title */}
+                {/* Tiêu đề câu hỏi / bài viết */}
                 <Text style={styles.cardTitle} numberOfLines={2}>
                   {activeItem.title}
                 </Text>
 
-                {/* Excerpt Content */}
+                {/* Đoạn trích nội dung */}
                 <Text style={styles.cardContent} numberOfLines={4}>
                   {activeItem.content}
                 </Text>
 
-                {/* Hashtags & Score */}
+                {/* Thẻ tag và điểm bình chọn */}
                 {activeItem.tags && activeItem.tags.length > 0 && (
                   <View style={styles.tagsRow}>
                     {activeItem.tags.slice(0, 3).map((tag) => (
@@ -544,10 +554,10 @@ export const QuickPeekProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 )}
               </View>
 
-              {/* CARD DIVIDER */}
+              {/* Đường phân cách */}
               <View style={styles.cardDivider} />
 
-              {/* BOTTOM SECTION: FEATURED COMMENTS */}
+              {/* Phần dưới: bình luận nổi bật */}
               <View style={styles.bottomSection}>
                 <View style={styles.featuredCommentHeader}>
                   <View style={styles.commentBadge}>
@@ -595,7 +605,7 @@ export const QuickPeekProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               </View>
             </Animated.View>
 
-            {/* 4. BOTTOM ACTION INDICATOR (⬇️ Downvote) */}
+            {/* 4. Chỉ dẫn hướng dưới (Downvote) */}
             <Animated.View
               style={[
                 styles.actionIndicator,
@@ -627,7 +637,7 @@ export const QuickPeekProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               </Text>
             </Animated.View>
 
-            {/* BOTTOM COMPASS & HINT */}
+            {/* Thanh gợi ý thao tác vuốt ở đáy màn hình */}
             <View style={styles.bottomHintWrap}>
               <Text style={styles.bottomHintText}>
                 💡 Vuốt Lên (+1) • Xuống (-1) • Phải (Mở) • Trái (Đóng) • Buông để chọn
@@ -894,7 +904,7 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
     fontStyle: 'italic',
   },
-  // Floating Directional Guidance Indicators
+  // Style cho các nhãn chỉ dẫn hướng nổi
   actionIndicator: {
     position: 'absolute',
     flexDirection: 'row',

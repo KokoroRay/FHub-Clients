@@ -16,6 +16,7 @@ import { DetailedCampus } from '../../../types';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useCampuses, useMajors } from '../../../services/api';
 
+// Trang chi tiết phân hiệu (hiển thị thông tin liên hệ, mô tả và danh sách chuyên ngành đào tạo)
 export const CampusDetailPage: React.FC = () => {
   const { locale, t } = useLanguage();
   const { code } = useParams<{ code: string }>();
@@ -24,6 +25,7 @@ export const CampusDetailPage: React.FC = () => {
 
   const [campuses, setCampuses] = useState<DetailedCampus[]>([]);
 
+  // Chuẩn hóa danh sách phân hiệu từ API vào state cục bộ
   useEffect(() => {
     if (campusesData?.items) {
       const mapped: DetailedCampus[] = campusesData.items.map((c: any) => ({
@@ -88,7 +90,7 @@ export const CampusDetailPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Back Button */}
+      {/* Nút quay lại danh sách phân hiệu */}
       <div className="flex items-center justify-between">
         <Link
           to="/campuses"
@@ -101,7 +103,7 @@ export const CampusDetailPage: React.FC = () => {
         </span>
       </div>
 
-      {/* Campus Header Card */}
+      {/* Thẻ thông tin tổng quan phân hiệu */}
       <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs space-y-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-4">
@@ -146,7 +148,7 @@ export const CampusDetailPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Real Info Grid */}
+        {/* Lưới thông tin khu vực, giám đốc và số lượng chuyên ngành */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-slate-100 text-xs">
           <div>
             <span className="text-[10px] font-bold text-slate-400 uppercase">{t('City / Region')}</span>
@@ -169,7 +171,7 @@ export const CampusDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Description & Overview */}
+      {/* Mô tả và giới thiệu phân hiệu */}
       {(rawItem as any)?.description && (
         <div className="p-5 bg-white rounded-xl border border-slate-200/90 shadow-2xs space-y-2">
           <div className="flex items-center gap-2">
@@ -182,7 +184,7 @@ export const CampusDetailPage: React.FC = () => {
         </div>
       )}
 
-      {/* Majors Active at this Campus */}
+      {/* Danh sách chuyên ngành đào tạo tại phân hiệu */}
       <div className="p-5 bg-white rounded-xl border border-slate-200/90 shadow-2xs space-y-3.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">

@@ -1,3 +1,4 @@
+// Export tập trung các trang quản trị thuộc phân hệ Admin
 export * from './AdminDashboardPage';
 export * from './UserManagementPage';
 export * from './UserDetailPage';

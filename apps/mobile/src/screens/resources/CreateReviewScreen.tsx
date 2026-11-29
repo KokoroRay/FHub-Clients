@@ -23,16 +23,20 @@ import { taxonomyApi } from '../../services/api/taxonomyApi';
 import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
 import { extractApiError } from '../../utils/formatters';
 
+// Kiểu tham số route cho màn hình tạo đánh giá môn học
 type RouteP = RouteProp<RootStackParamList, 'CreateReview'>;
 
+// Danh sách các học kỳ trong năm học
 const SEMESTERS = ['SPRING', 'SUMMER', 'FALL'];
 
+// Màn hình viết đánh giá môn học (điểm sao, độ khó, khối lượng, mẹo học và chế độ ẩn danh)
 export const CreateReviewScreen: React.FC = () => {
   const navigation = useNavigation();
   const route = useRoute<RouteP>();
   const queryClient = useQueryClient();
   const { colors } = useTheme();
 
+  // State lưu thông tin môn học, học kỳ, điểm đánh giá và nội dung nhận xét
   const [courseSearch, setCourseSearch] = useState(route.params?.courseCode || '');
   const [selectedCourseId, setSelectedCourseId] = useState<number | undefined>(
     route.params?.courseId
@@ -47,12 +51,14 @@ export const CreateReviewScreen: React.FC = () => {
   const [survivalTips, setSurvivalTips] = useState('');
   const [isAnonymous, setIsAnonymous] = useState(false);
 
+  // Truy vấn danh sách môn học phục vụ bộ chọn nhanh
   const coursesQuery = useQuery({
     queryKey: ['courses-review-picker', courseSearch],
     queryFn: () =>
       taxonomyApi.getCourses({ search: courseSearch.trim() || undefined, pageSize: 12 }),
   });
 
+  // Gửi đánh giá môn học lên API và làm mới cache liên quan
   const createMutation = useMutation({
     mutationFn: () => {
       if (!selectedCourseId) throw new Error('Vui lòng chọn môn học cần đánh giá.');
@@ -81,6 +87,7 @@ export const CreateReviewScreen: React.FC = () => {
     onError: (err) => Alert.alert('Không thể gửi đánh giá', extractApiError(err)),
   });
 
+  // Render một hàng chọn số sao từ 1 đến 5 cho từng tiêu chí đánh giá
   const renderRatingRow = (label: string, val: number, onChange: (n: number) => void) => (
     <View style={styles.ratingRow}>
       <Text style={[styles.ratingLabel, { color: colors.text }]}>{label}</Text>
@@ -106,6 +113,7 @@ export const CreateReviewScreen: React.FC = () => {
       <HeaderBar title="Đánh giá môn học" showBack showSearch={false} showNotifications={false} />
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {/* Tìm kiếm và chọn môn học */}
         <Input
           label="Chọn môn học *"
           placeholder="Tìm mã môn (PRN231, SWP391...)"

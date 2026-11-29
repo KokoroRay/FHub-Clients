@@ -1,8 +1,6 @@
-/**
- * Rich Animated Sticker & GIF Library (Google Noto Animated Stickers + Giphy)
- * Synced between FHub Web FE and FHub Mobile
- */
+// Thư viện Sticker động và GIF (Google Noto Animated Stickers + Giphy), đồng bộ giữa Web và Mobile
 
+// Các danh mục sticker/GIF hỗ trợ
 export type StickerCategory =
   | 'trending'
   | 'emotions'
@@ -11,6 +9,7 @@ export type StickerCategory =
   | 'study'
   | 'greetings';
 
+// Thông tin mô tả một sticker hoặc GIF
 export interface StickerItem {
   id: string;
   title: string;
@@ -20,6 +19,7 @@ export interface StickerItem {
   tags: string[];
 }
 
+// Danh sách tab danh mục sticker hiển thị trên bộ chọn
 export const STICKER_CATEGORIES: Array<{ id: StickerCategory; label: string }> = [
   { id: 'trending', label: 'Thịnh hành' },
   { id: 'emotions', label: 'Cảm xúc' },
@@ -29,9 +29,11 @@ export const STICKER_CATEGORIES: Array<{ id: StickerCategory; label: string }> =
   { id: 'greetings', label: 'Chào & OK' },
 ];
 
+// Tạo URL ảnh động Google Noto Emoji từ mã unicode
 const noto = (code: string) =>
   `https://fonts.gstatic.com/s/e/notoemoji/latest/${code}/512.gif`;
 
+// Danh sách toàn bộ sticker và GIF có sẵn trong hệ thống
 export const ALL_STICKERS: StickerItem[] = [
   { id: 'st-joy', title: 'Cười chảy nước mắt', url: noto('1f602'), kind: 'STICKER', category: 'trending', tags: ['haha', 'hihi', 'cười', 'lol', 'vui', 'buồn cười', 'kkk', 'hahaha'] },
   { id: 'st-rofl', title: 'Cười lăn lộn', url: noto('1f923'), kind: 'STICKER', category: 'emotions', tags: ['haha', 'cười', 'rofl', 'lmao', 'hahaha', 'chết cười'] },
@@ -79,6 +81,7 @@ export const ALL_STICKERS: StickerItem[] = [
   { id: 'gif-confused', title: 'Hỏi chấm', url: 'https://media.giphy.com/media/g01ZnwAUvutuK8GIQn/giphy.gif', kind: 'GIF', category: 'emotions', tags: ['khó hiểu', 'ủa', 'lag', 'hỏi chấm', 'gì vậy'] },
 ];
 
+// Gợi ý sticker/GIF phù hợp dựa trên văn bản người dùng đang gõ bằng cơ chế chấm điểm từ khóa
 export function suggestStickersForText(input: string, maxItems = 8): StickerItem[] {
   const q = input.trim().toLowerCase();
   if (q.length < 2) return [];

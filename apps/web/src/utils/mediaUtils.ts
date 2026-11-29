@@ -1,27 +1,27 @@
 const configuredApiUrl = (import.meta.env.VITE_API_URL || 'https://api.fhub.com.vn').trim();
 
-/** Resolve persisted media paths against the API, including older local storage URLs and storage keys. */
+// Chuẩn hóa đường dẫn media (URL local cũ, storage key, URL fhub) thành URL đầy đủ theo API
 export function resolveMediaUrl(url: string | undefined, apiUrl: string): string {
   if (!url?.trim()) return '';
   let path = url.trim();
   if (/^(blob:|data:)/i.test(path)) return path;
 
-  // Normalize local dev paths
+  // Chuẩn hóa đường dẫn môi trường phát triển cục bộ
   path = path.replace(/^https?:\/\/(?:localhost|127\.0\.0\.1):(?:5004|5121)\/(?:api\/content\/media\/|storage\/)?/i, '/api/content/media/');
   path = path.replace(/^\/storage\//, '/api/content/media/');
 
-  // Normalize fhub.com.vn URLs
+  // Chuẩn hóa URL thuộc tên miền fhub.com.vn
   path = path.replace(/^https?:\/\/(?:www\.|ops\.|admin\.|api\.)?fhub\.com\.vn(\/api\/content\/media\/)/i, '$1');
 
-  // External absolute URLs (e.g. Google avatars or external CDNs) pass through
+  // Giữ nguyên URL tuyệt đối bên ngoài (vd: avatar Google hoặc CDN ngoài)
   if (/^https?:\/\//i.test(path)) return path;
 
-  // If path is a relative storage key like "articles/..." or "questions/...", prepend leading slash
+  // Thêm dấu '/' đầu nếu đường dẫn là storage key tương đối (vd: "articles/...")
   if (!path.startsWith('/')) {
     path = '/' + path;
   }
 
-  // Ensure /api/content/media prefix exists for any resource key
+  // Đảm bảo có tiền tố /api/content/media cho mọi khóa tài nguyên
   if (!path.startsWith('/api/content/media/')) {
     path = '/api/content/media' + path;
   }
@@ -30,12 +30,15 @@ export function resolveMediaUrl(url: string | undefined, apiUrl: string): string
   return base + path;
 }
 
+// Chuẩn hóa URL media sử dụng VITE_API_URL mặc định của ứng dụng
 export function normalizeMediaUrl(url?: string): string {
   return resolveMediaUrl(url, configuredApiUrl);
 }
 
+// Danh sách định dạng ảnh cho phép chọn trong input file
 export const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp,image/gif';
 
+// Kiểm tra định dạng và dung lượng tệp ảnh trước khi tải lên
 export function validateImage(file: File, maxMB = 10): void {
   if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
     throw new Error('Vui lòng chọn ảnh PNG, JPG, WebP hoặc GIF.');

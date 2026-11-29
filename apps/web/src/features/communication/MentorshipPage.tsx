@@ -8,6 +8,7 @@ import { Card, CardBody, CardHeader } from '../../components/common/Card';
 import { Modal } from '../../components/common/Modal';
 import { Input, Textarea, Select } from '../../components/common/Input';
 
+// Thông tin một cặp ghép đôi cố vấn học tập (Mentor - Mentee)
 interface MentorshipPairing {
   id: string;
   mentorName: string;
@@ -19,6 +20,7 @@ interface MentorshipPairing {
   startDate: string;
 }
 
+// Trang quản lý chương trình ghép đôi Mentorship giữa sinh viên và cố vấn
 export const MentorshipPage: React.FC = () => {
   const { formatDate, t } = useLanguage();
   const { currentUser } = useAuth();
@@ -29,6 +31,7 @@ export const MentorshipPage: React.FC = () => {
   const [topic, setTopic] = useState('');
   const [mentorName, setMentorName] = useState('Alumni Mentor');
 
+  // Xử lý tạo yêu cầu ghép đôi Mentor mới và thêm vào danh sách
   const handleCreateRequest = (e: React.FormEvent) => {
     e.preventDefault();
     if (!topic.trim()) return;
@@ -49,6 +52,7 @@ export const MentorshipPage: React.FC = () => {
     setTopic('');
   };
 
+  // Xác nhận và cập nhật trạng thái kết thúc ghép đôi Mentorship
   const handleTerminate = (id: string) => {
     if (confirm(t("Bạn có chắc muốn kết thúc ghép đôi Mentorship này?"))) {
       setRequests(requests.map((r) => (r.id === id ? { ...r, status: 'TERMINATED' } : r)));

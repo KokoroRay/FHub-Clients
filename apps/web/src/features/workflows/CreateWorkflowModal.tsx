@@ -10,12 +10,14 @@ import { Button } from '../../components/common/Button';
 import { Input, Textarea } from '../../components/common/Input';
 import { CourseSelect } from '../../components/common/CourseSelect';
 
+// Props của modal tạo quy trình học tập / quy trình ngành mới
 export interface CreateWorkflowModalProps {
   isOpen: boolean;
   onClose: () => void;
   onCreated: (wf: SharedWorkflow) => void;
 }
 
+// Dữ liệu nháp cho từng bước trong biểu mẫu tạo workflow
 interface StepDraft {
   stepNumber: number;
   title: string;
@@ -24,6 +26,7 @@ interface StepDraft {
   language: string;
 }
 
+// Danh sách ngôn ngữ mã nguồn hỗ trợ trong khối code của từng bước workflow
 export const WORKFLOW_CODE_LANGUAGES: Array<{ value: string; label: string }> = [
   { value: 'bash', label: 'Bash / Shell' },
   { value: 'powershell', label: 'PowerShell' },
@@ -64,6 +67,7 @@ export const WORKFLOW_CODE_LANGUAGES: Array<{ value: string; label: string }> = 
   { value: 'text', label: 'Plain Text' },
 ];
 
+// Khởi tạo bước mặc định đầu tiên cho form tạo workflow
 const createInitialStep = (): StepDraft => ({
   stepNumber: 1,
   title: '',
@@ -72,6 +76,7 @@ const createInitialStep = (): StepDraft => ({
   language: 'bash',
 });
 
+// Modal tạo và xuất bản quy trình học tập (Workflow) hoặc Industry Workflow (dành cho Alumni)
 export const CreateWorkflowModal: React.FC<CreateWorkflowModalProps> = ({
   isOpen,
   onClose,
@@ -89,6 +94,7 @@ export const CreateWorkflowModal: React.FC<CreateWorkflowModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  // Thêm một bước mới vào cuối danh sách
   const addStep = () => {
     setSteps([
       ...steps,
@@ -102,18 +108,21 @@ export const CreateWorkflowModal: React.FC<CreateWorkflowModalProps> = ({
     ]);
   };
 
+  // Xóa một bước và đánh lại số thứ tự các bước còn lại
   const removeStep = (index: number) => {
     if (steps.length <= 1) return;
     const newSteps = steps.filter((_, i) => i !== index).map((s, i) => ({ ...s, stepNumber: i + 1 }));
     setSteps(newSteps);
   };
 
+  // Cập nhật một trường dữ liệu của bước tại vị trí chỉ định
   const updateStep = (index: number, field: keyof StepDraft, value: string) => {
     const newSteps = [...steps];
     newSteps[index] = { ...newSteps[index], [field]: value };
     setSteps(newSteps);
   };
 
+  // Đặt lại toàn bộ dữ liệu form về trạng thái ban đầu
   const resetForm = () => {
     setTitle('');
     setDescription('');
@@ -125,6 +134,7 @@ export const CreateWorkflowModal: React.FC<CreateWorkflowModalProps> = ({
     setErrorMessage(null);
   };
 
+  // Validate tiêu đề và từng bước, gộp mã nguồn vào markdown rồi gọi API tạo workflow
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
@@ -140,7 +150,7 @@ export const CreateWorkflowModal: React.FC<CreateWorkflowModalProps> = ({
       return;
     }
 
-    // Validate each step has title (>=2 chars) and content (>=2 chars) to satisfy backend rules
+    // Kiểm tra từng bước có tiêu đề (>= 2 ký tự) và nội dung (>= 2 ký tự) theo quy tắc backend
     const normalizedSteps = [];
     for (let i = 0; i < steps.length; i++) {
       const s = steps[i];

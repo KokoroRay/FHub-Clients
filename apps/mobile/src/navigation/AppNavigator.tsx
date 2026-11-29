@@ -33,12 +33,15 @@ import { NotificationsScreen } from '../screens/notifications/NotificationsScree
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../context/ThemeContext';
 
+// Khởi tạo Native Stack Navigator gốc của ứng dụng
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+// Bộ điều hướng gốc: hiển thị màn hình splash khi kiểm tra phiên, sau đó rẽ nhánh Auth hoặc Main
 export const AppNavigator: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
   const { colors } = useTheme();
 
+  // Màn hình chờ khi đang khôi phục trạng thái đăng nhập từ AsyncStorage
   if (isLoading) {
     return (
       <View style={[styles.splash, { backgroundColor: colors.background }]}>
@@ -57,6 +60,7 @@ export const AppNavigator: React.FC = () => {
     <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
       {isAuthenticated ? (
         <>
+          {/* Nhóm màn hình chính sau khi đã đăng nhập */}
           <Stack.Screen name="Main" component={MainTabNavigator} />
           <Stack.Screen name="Search" component={SearchScreen} />
           <Stack.Screen name="CourseDetail" component={CourseDetailScreen} />
@@ -112,6 +116,7 @@ export const AppNavigator: React.FC = () => {
         </>
       ) : (
         <>
+          {/* Nhóm màn hình xác thực khi chưa đăng nhập */}
           <Stack.Screen name="Login" component={LoginScreen} />
           <Stack.Screen name="Register" component={RegisterScreen} />
           <Stack.Screen name="VerifyOtp" component={VerifyOtpScreen} />

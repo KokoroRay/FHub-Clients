@@ -5,12 +5,14 @@ import { useTheme } from '../../context/ThemeContext';
 import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
 import { Button } from './Button';
 
+// Props cho component ErrorState
 interface ErrorStateProps {
   title?: string;
   message?: string;
   onRetry?: () => void;
 }
 
+// Component hiển thị trạng thái lỗi kết nối/tải dữ liệu kèm nút thử lại
 export const ErrorState: React.FC<ErrorStateProps> = ({
   title = 'Không thể tải dữ liệu',
   message = 'Đã có lỗi khi kết nối đến máy chủ FHub. Vui lòng thử lại.',

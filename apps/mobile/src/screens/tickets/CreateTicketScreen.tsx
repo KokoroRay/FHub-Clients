@@ -19,6 +19,7 @@ import { studentSupportTicketApi } from '../../services/api/studentApi';
 import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
 import { extractApiError } from '../../utils/formatters';
 
+// Danh mục phân loại phiếu hỗ trợ
 const CATEGORIES = [
   { code: 'GENERAL', label: 'Hỗ trợ chung' },
   { code: 'ACCOUNT', label: 'Tài khoản' },
@@ -26,12 +27,14 @@ const CATEGORIES = [
   { code: 'TECHNICAL', label: 'Kỹ thuật' },
 ];
 
+// Danh sách mức độ ưu tiên của phiếu hỗ trợ
 const PRIORITIES = [
   { code: 'LOW', label: 'Thấp' },
   { code: 'MEDIUM', label: 'Trung bình' },
   { code: 'HIGH', label: 'Cao' },
 ];
 
+// Màn hình tạo phiếu yêu cầu hỗ trợ mới
 export const CreateTicketScreen: React.FC = () => {
   const navigation = useNavigation();
   const queryClient = useQueryClient();
@@ -59,6 +62,7 @@ export const CreateTicketScreen: React.FC = () => {
     onError: (err) => Alert.alert('Không thể tạo phiếu', extractApiError(err)),
   });
 
+  // Kiểm tra dữ liệu đầu vào trước khi gửi yêu cầu tạo phiếu
   const handleSubmit = () => {
     if (title.trim().length < 5) {
       Alert.alert('Thiếu thông tin', 'Tiêu đề cần tối thiểu 5 ký tự.');

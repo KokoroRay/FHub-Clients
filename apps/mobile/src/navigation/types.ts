@@ -1,5 +1,6 @@
 import { NavigatorScreenParams } from '@react-navigation/native';
 
+// Định nghĩa tham số route cho các tab trong Bottom Tab Navigator
 export type MainTabParamList = {
   FeedTab: undefined;
   CoursesTab: { initialSearch?: string } | undefined;
@@ -8,6 +9,7 @@ export type MainTabParamList = {
   ProfileTab: undefined;
 };
 
+// Định nghĩa tham số route cho toàn bộ màn hình trong Root Stack Navigator
 export type RootStackParamList = {
   Login: undefined;
   Register: undefined;

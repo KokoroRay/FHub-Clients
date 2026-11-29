@@ -2,6 +2,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from './AuthContext';
 
+// Cấu trúc sự kiện thời gian thực nhận qua WebSocket
 export interface RealtimeEvent<T = any> {
   eventId: string;
   type: string;
@@ -11,10 +12,13 @@ export interface RealtimeEvent<T = any> {
   payload: T;
 }
 
+// Trạng thái kết nối WebSocket
 export type RealtimeStatus = 'connecting' | 'connected' | 'disconnected' | 'error';
 
+// Kiểu âm thanh thông báo tổng hợp bằng Web Audio API
 export type NotificationSoundType = 'messenger' | 'discord' | 'classic';
 
+// Kiểu dữ liệu cung cấp bởi RealtimeContext
 interface RealtimeContextType {
   status: RealtimeStatus;
   onlineCount: number;
@@ -29,11 +33,11 @@ interface RealtimeContextType {
 
 const RealtimeContext = createContext<RealtimeContextType | undefined>(undefined);
 
-// Web Audio API Sound Synthesizers - zero external asset dependencies, 100% reliable
+// Các hàm tổng hợp âm thanh thông báo bằng Web Audio API (không phụ thuộc file âm thanh ngoài)
 const playMessengerChime = (ctx: AudioContext) => {
   const now = ctx.currentTime;
 
-  // Initial bright marimba tone
+  // Nốt đầu (âm marimba sáng)
   const osc1 = ctx.createOscillator();
   const gain1 = ctx.createGain();
   osc1.type = 'sine';
@@ -48,7 +52,7 @@ const playMessengerChime = (ctx: AudioContext) => {
   osc1.start(now);
   osc1.stop(now + 0.12);
 
-  // Follow-up ping
+  // Nốt thứ hai tiếp nối
   const osc2 = ctx.createOscillator();
   const gain2 = ctx.createGain();
   osc2.type = 'sine';
@@ -120,22 +124,23 @@ const playClassicChime = (ctx: AudioContext) => {
   osc2.stop(now + 0.35);
 };
 
+// Xây dựng URL kết nối WebSocket tới Communication Service theo môi trường hiện tại
 const getWebSocketUrl = (token: string, userId: string | number, role: string): string => {
   const rawApiUrl = (import.meta.env.VITE_API_URL || '').trim();
   let wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   let wsHost = window.location.host;
 
-  // In production or when VITE_API_URL is configured
+  // Dùng host từ VITE_API_URL nếu được cấu hình
   if (rawApiUrl.startsWith('http://') || rawApiUrl.startsWith('https://')) {
     try {
       const u = new URL(rawApiUrl);
       wsProtocol = u.protocol === 'https:' ? 'wss:' : 'ws:';
       wsHost = u.host;
     } catch {
-      // fallback
+      // Dự phòng giữ nguyên host hiện tại
     }
   } else if (typeof window !== 'undefined' && window.location.hostname.endsWith('fhub.com.vn')) {
-    // In production on Cloudflare Pages / fhub.com.vn domain, API is hosted on api.fhub.com.vn
+    // Môi trường production trên tên miền fhub.com.vn trỏ về api.fhub.com.vn
     wsProtocol = 'wss:';
     wsHost = 'api.fhub.com.vn';
   }
@@ -143,13 +148,14 @@ const getWebSocketUrl = (token: string, userId: string | number, role: string): 
   return `${wsProtocol}//${wsHost}/api/communication/ws?token=${encodeURIComponent(token)}&userId=${userId}&role=${encodeURIComponent(role)}`;
 };
 
+// Provider quản lý kết nối WebSocket, phát sự kiện nội bộ, làm mới cache React Query và phát âm thanh thông báo
 export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { currentUser, isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<RealtimeStatus>('disconnected');
   const [onlineCount, setOnlineCount] = useState<number>(1);
 
-  // Sound settings
+  // Cài đặt bật/tắt và loại âm thanh thông báo
   const [isSoundEnabled, setIsSoundEnabledState] = useState<boolean>(() => {
     try {
       const v = localStorage.getItem('fhub_sound_enabled');
@@ -208,7 +214,7 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         playMessengerChime(ctx);
       }
     } catch {
-      // Ignore audio restrictions
+      // Bỏ qua nếu trình duyệt chặn tự động phát âm thanh
     }
   }, [isSoundEnabled, soundType]);
 
@@ -218,7 +224,7 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const listenersRef = useRef<Map<string, Set<(event: RealtimeEvent) => void>>>(new Map());
   const pingIntervalRef = useRef<number | null>(null);
 
-  // Subscribe to specific event types
+  // Đăng ký lắng nghe một loại sự kiện WebSocket cụ thể (trả về hàm hủy đăng ký)
   const on = useCallback((eventType: string, handler: (event: RealtimeEvent) => void) => {
     if (!listenersRef.current.has(eventType)) {
       listenersRef.current.set(eventType, new Set());
@@ -236,7 +242,7 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     };
   }, []);
 
-  // Send message through WebSocket
+  // Gửi thông điệp qua kết nối WebSocket đang mở
   const send = useCallback((type: string, payload?: any, extra?: { conversationId?: number | string; recipientId?: number | string }) => {
     if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
       const msg = {
@@ -249,9 +255,9 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, []);
 
-  // Core WebSocket dispatch listener & TanStack Query cache synchronization
+  // Điều phối sự kiện WebSocket đến các listener nội bộ và tự động làm mới cache TanStack Query tương ứng
   const handleEventDispatched = useCallback((event: RealtimeEvent) => {
-    // 1. Notify local subscribers
+    // 1. Gọi các subscriber đã đăng ký theo đúng event.type
     const handlers = listenersRef.current.get(event.type);
     if (handlers) {
       handlers.forEach((h) => {
@@ -263,7 +269,7 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       });
     }
 
-    // Also notify wildcard '*' listeners
+    // Gọi thêm các listener đăng ký wildcard '*'
     const wildcardHandlers = listenersRef.current.get('*');
     if (wildcardHandlers) {
       wildcardHandlers.forEach((h) => {
@@ -275,7 +281,7 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       });
     }
 
-    // 2. Intelligent TanStack Query Cache Invalidation based on Event Type
+    // 2. Làm mới cache TanStack Query theo từng nhóm sự kiện
     switch (event.type) {
       case 'NOTIFICATION_NEW':
       case 'NOTIFICATION_READ':
@@ -362,7 +368,7 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, [queryClient]);
 
-  // Connect to WebSocket Server
+  // Thiết lập kết nối WebSocket kèm heartbeat định kỳ và cơ chế tự động kết nối lại theo hàm mũ
   const connect = useCallback(() => {
     if (!isAuthenticated || !currentUser) {
       if (socketRef.current) {
@@ -395,7 +401,7 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setStatus('connected');
         reconnectAttemptsRef.current = 0;
 
-        // Periodic ping heartbeat to prevent network timeout
+        // Gửi gói ping heartbeat mỗi 25 giây để giữ kết nối không bị ngắt do timeout
         if (pingIntervalRef.current) clearInterval(pingIntervalRef.current);
         pingIntervalRef.current = window.setInterval(() => {
           if (ws.readyState === WebSocket.OPEN) {
@@ -413,7 +419,7 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             handleEventDispatched(parsed);
           }
         } catch (err) {
-          // ignore malformed frame
+          // Bỏ qua gói tin không đúng định dạng JSON
         }
       };
 
@@ -421,7 +427,7 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setStatus('disconnected');
         if (pingIntervalRef.current) clearInterval(pingIntervalRef.current);
 
-        // Exponential backoff reconnect (capped at 5 attempts to prevent console flooding)
+        // Thử kết nối lại theo chiến lược exponential backoff (tối đa 5 lần)
         if (reconnectAttemptsRef.current < 5) {
           const attempts = reconnectAttemptsRef.current;
           const delay = Math.min(2000 * Math.pow(1.6, attempts), 25000);
@@ -432,7 +438,7 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             connect();
           }, delay);
         } else {
-          // Fallback polling mode
+          // Dừng thử lại sau khi vượt quá số lần cho phép
           setStatus('disconnected');
         }
       };
@@ -448,7 +454,7 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   useEffect(() => {
     connect();
 
-    // Auto-reconnect when user refocuses tab or device comes online
+    // Tự động kết nối lại khi người dùng quay lại tab hoặc mạng trực tuyến trở lại
     const handleReactivate = () => {
       if (socketRef.current?.readyState !== WebSocket.OPEN) {
         reconnectAttemptsRef.current = 0;
@@ -497,6 +503,7 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   );
 };
 
+// Hook truy cập kết nối WebSocket và cài đặt âm thanh từ RealtimeContext
 export const useRealtime = () => {
   const context = useContext(RealtimeContext);
   if (!context) {

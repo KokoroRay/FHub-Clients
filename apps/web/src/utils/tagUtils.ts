@@ -1,5 +1,6 @@
 import { semanticTagsApi } from '../services/api/adminApi';
 
+// Thông tin một thẻ ngữ nghĩa (Semantic Tag)
 export interface SemanticTagItem {
   id: number;
   name: string;
@@ -7,7 +8,7 @@ export interface SemanticTagItem {
   description?: string;
 }
 
-// Fallback list of all 28 canonical tags seeded in PostgreSQL Taxonomy DB
+// Danh sách dự phòng gồm 28 thẻ ngữ nghĩa chuẩn đã seed trong cơ sở dữ liệu Taxonomy
 export const FALLBACK_ALL_TAGS: SemanticTagItem[] = [
   { id: 1, name: 'Practical Exam (PE)', description: 'Đề thi, kinh nghiệm và bài giải thi thực hành (PE) tại Đại học FPT.' },
   { id: 2, name: 'Final Exam (FE)', description: 'Tài liệu ôn tập và câu hỏi trắc nghiệm/tự luận kỳ thi cuối kỳ (FE).' },
@@ -43,10 +44,7 @@ let cachedTagMap: Record<number, string> | null = null;
 let cachedTagList: SemanticTagItem[] | null = null;
 let fetchPromise: Promise<SemanticTagItem[]> | null = null;
 
-/**
- * Fetch all semantic tags from Taxonomy service with caching.
- * Falls back to canonical 28 tags if offline or unauthenticated.
- */
+// Tải toàn bộ thẻ ngữ nghĩa từ Taxonomy API (có bộ nhớ đệm, dùng danh sách dự phòng nếu lỗi)
 export async function loadAllSemanticTags(): Promise<SemanticTagItem[]> {
   if (cachedTagList && cachedTagList.length > 0) {
     return cachedTagList;
@@ -80,9 +78,7 @@ export async function loadAllSemanticTags(): Promise<SemanticTagItem[]> {
   return fetchPromise;
 }
 
-/**
- * Get tag map (id -> name) synchronously or initialized with fallback.
- */
+// Lấy bảng ánh xạ id -> tên thẻ (đồng bộ, tự khởi tạo từ dữ liệu dự phòng nếu chưa tải API)
 export function getSemanticTagMap(tagsList?: SemanticTagItem[]): Record<number, string> {
   if (cachedTagMap && Object.keys(cachedTagMap).length > 0) {
     return cachedTagMap;
@@ -97,18 +93,14 @@ export function getSemanticTagMap(tagsList?: SemanticTagItem[]): Record<number, 
   return map;
 }
 
-/**
- * Resolve an array of tag IDs to an array of tag names.
- */
+// Chuyển danh sách ID thẻ sang danh sách tên thẻ tương ứng
 export function resolveTagNames(tagIds?: number[], tagMap?: Record<number, string>): string[] {
   if (!tagIds || tagIds.length === 0) return [];
   const map = tagMap || getSemanticTagMap();
   return tagIds.map((id) => map[id] || `Thẻ #${id}`);
 }
 
-/**
- * Resolve primary category from semantic tags or fallback.
- */
+// Xác định danh mục chính từ thẻ ngữ nghĩa đầu tiên hoặc dùng giá trị mặc định
 export function resolveCategoryFromTags(tagIds?: number[], tagMap?: Record<number, string>, fallback = 'Học thuật & Đời sống'): string {
   if (!tagIds || tagIds.length === 0) return fallback;
   const map = tagMap || getSemanticTagMap();

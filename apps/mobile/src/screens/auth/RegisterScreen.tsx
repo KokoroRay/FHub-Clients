@@ -24,10 +24,12 @@ import { extractApiError } from '../../utils/formatters';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList, 'Register'>;
 
+// Màn hình đăng ký tài khoản sinh viên mới (Bước 1/2: nhập thông tin và gửi OTP)
 export const RegisterScreen: React.FC = () => {
   const navigation = useNavigation<NavProp>();
   const { colors } = useTheme();
 
+  // State quản lý dữ liệu biểu mẫu đăng ký
   const [fullName, setFullName] = useState('');
   const [studentCode, setStudentCode] = useState('');
   const [email, setEmail] = useState('');
@@ -37,6 +39,7 @@ export const RegisterScreen: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
+  // Tải danh sách cơ sở đào tạo (campus) từ API
   const { data: campuses = [] } = useQuery({
     queryKey: ['campuses'],
     queryFn: taxonomyApi.getCampuses,
@@ -44,6 +47,7 @@ export const RegisterScreen: React.FC = () => {
     retry: 0,
   });
 
+  // Dùng danh sách campus mặc định nếu API chưa trả về dữ liệu
   const campusOptions =
     campuses.length > 0
       ? campuses
@@ -55,6 +59,7 @@ export const RegisterScreen: React.FC = () => {
           { id: 5, code: 'QN', name: 'FPTU Quy Nhơn', isActive: true },
         ];
 
+  // Kiểm tra hợp lệ biểu mẫu, gửi mã OTP và chuyển sang màn hình xác thực OTP
   const handleContinueToOtp = async () => {
     setErrorMsg('');
     const cleanName = fullName.trim();
@@ -164,7 +169,7 @@ export const RegisterScreen: React.FC = () => {
               leftIcon={<Feather name="mail" size={17} color={colors.textMuted} />}
             />
 
-            {/* Campus Selector */}
+            {/* Bộ chọn cơ sở đào tạo (Campus) */}
             <View style={styles.campusSection}>
               <Text style={[styles.label, { color: colors.text }]}>Cơ sở đào tạo</Text>
               <ScrollView

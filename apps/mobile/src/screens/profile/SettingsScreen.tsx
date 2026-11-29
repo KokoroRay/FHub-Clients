@@ -17,6 +17,7 @@ import { profileApi } from '../../services/api/studentApi';
 import { FontSize, Spacing } from '../../constants/theme';
 import { extractApiError } from '../../utils/formatters';
 
+// Màn hình cài đặt giao diện (Dark Mode), tùy chỉnh bảng tin và quyền riêng tư đồng bộ với backend
 export const SettingsScreen: React.FC = () => {
   const { colors, isDark, toggleTheme } = useTheme();
 
@@ -30,6 +31,7 @@ export const SettingsScreen: React.FC = () => {
     queryFn: profileApi.getMyPreferences,
   });
 
+  // Đồng bộ State cài đặt từ dữ liệu máy chủ khi tải xong
   useEffect(() => {
     const data = prefsQuery.data;
     if (!data) return;
@@ -48,11 +50,12 @@ export const SettingsScreen: React.FC = () => {
         if (parsed?.preferMyMajor !== undefined) setPreferMyMajor(Boolean(parsed.preferMyMajor));
         if (parsed?.preferMyCampus !== undefined) setPreferMyCampus(Boolean(parsed.preferMyCampus));
       } catch {
-        // ignore invalid JSON
+        // Bỏ qua nếu chuỗi JSON tùy chọn bảng tin không hợp lệ
       }
     }
   }, [prefsQuery.data]);
 
+  // Gửi đồng thời cấu hình bảng tin và quyền riêng tư lên API
   const saveMutation = useMutation({
     mutationFn: async () => {
       await Promise.all([
@@ -70,6 +73,7 @@ export const SettingsScreen: React.FC = () => {
     onError: (err) => Alert.alert('Không thể lưu cài đặt', extractApiError(err)),
   });
 
+  // Render một dòng tùy chọn dạng công tắc bật/tắt
   const renderToggle = (
     title: string,
     subtitle: string,

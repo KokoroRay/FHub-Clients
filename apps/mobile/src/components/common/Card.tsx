@@ -3,6 +3,7 @@ import { View, StyleSheet, ViewStyle, TouchableOpacity, StyleProp } from 'react-
 import { useTheme } from '../../context/ThemeContext';
 import { BorderRadius, Spacing } from '../../constants/theme';
 
+// Props cho component Card
 interface CardProps {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -10,6 +11,7 @@ interface CardProps {
   noPadding?: boolean;
 }
 
+// Component khung thẻ (Card) có thể nhấn được nếu truyền onPress
 export const Card: React.FC<CardProps> = ({
   children,
   style,
@@ -18,6 +20,7 @@ export const Card: React.FC<CardProps> = ({
 }) => {
   const { colors, isDark } = useTheme();
 
+  // Tổng hợp style thẻ theo theme sáng/tối và tuỳ chọn padding
   const cardStyle: StyleProp<ViewStyle> = [
     styles.card,
     {

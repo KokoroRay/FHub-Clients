@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { QuestionPost } from '../../types';
 
+// Props cho Modal thống kê chi tiết lượt bình chọn câu hỏi
 export interface VotingStatsModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -20,6 +21,7 @@ export interface VotingStatsModalProps {
   downvotesCount?: number;
 }
 
+// Modal hiển thị tỷ lệ phân bổ upvote/downvote và lịch sử bình chọn của câu hỏi
 export const VotingStatsModal: React.FC<VotingStatsModalProps> = ({
   isOpen,
   onClose,
@@ -30,6 +32,7 @@ export const VotingStatsModal: React.FC<VotingStatsModalProps> = ({
   if (!isOpen) return null;
   const { locale, t } = useLanguage();
 
+  // Tính toán tổng lượt vote và tỷ lệ phần trăm upvote/downvote
   const effectiveUpvotes = Math.max(0, upvotesCount);
   const effectiveDownvotes = Math.max(0, downvotesCount);
   const totalVotes = effectiveUpvotes + effectiveDownvotes;
@@ -51,7 +54,7 @@ export const VotingStatsModal: React.FC<VotingStatsModalProps> = ({
       <div className="fixed inset-0" onClick={onClose} aria-hidden="true" />
 
       <div className="relative bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col z-10 overflow-hidden">
-        {/* Header (Figma #91:2922) */}
+        {/* Tiêu đề Modal */}
         <div className="flex items-center justify-between p-5 border-b border-slate-100 bg-[#F8F9FF]">
           <div className="flex items-center gap-2">
             <button
@@ -73,9 +76,9 @@ export const VotingStatsModal: React.FC<VotingStatsModalProps> = ({
           </button>
         </div>
 
-        {/* Modal Body */}
+        {/* Nội dung chính của Modal */}
         <div className="p-6 overflow-y-auto space-y-5">
-          {/* Question Summary (Figma #91:2943) */}
+          {/* Tóm tắt thông tin câu hỏi */}
           <div className="bg-slate-50 rounded-xl p-4 border border-slate-200/80 space-y-2">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2">
@@ -114,9 +117,9 @@ export const VotingStatsModal: React.FC<VotingStatsModalProps> = ({
             </div>
           </div>
 
-          {/* 3 Stat Cards in a row (Figma #91:2962) */}
+          {/* 3 thẻ thống kê lượt bình chọn */}
           <div className="grid grid-cols-3 gap-3">
-            {/* UPVOTES */}
+            {/* Lượt Upvote */}
             <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold text-emerald-800 tracking-wider">{t('votingStatsModal.upvotesLabel', 'UPVOTES')}</span>
@@ -129,7 +132,7 @@ export const VotingStatsModal: React.FC<VotingStatsModalProps> = ({
               </div>
             </div>
 
-            {/* DOWNVOTES */}
+            {/* Lượt Downvote */}
             <div className="bg-rose-50/70 border border-rose-200 rounded-xl p-4 flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold text-rose-800 tracking-wider">{t('votingStatsModal.downvotesLabel', 'DOWNVOTES')}</span>
@@ -142,7 +145,7 @@ export const VotingStatsModal: React.FC<VotingStatsModalProps> = ({
               </div>
             </div>
 
-            {/* TOTAL VOTES */}
+            {/* Tổng lượt bình chọn */}
             <div className="bg-blue-50/70 border border-blue-200 rounded-xl p-4 flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold text-blue-800 tracking-wider">{t('votingStatsModal.totalLabel', 'TOTAL')}</span>
@@ -156,7 +159,7 @@ export const VotingStatsModal: React.FC<VotingStatsModalProps> = ({
             </div>
           </div>
 
-          {/* Vote Distribution Progress Bar (Figma #91:2990) */}
+          {/* Thanh tỷ lệ phân bổ lượt vote */}
           <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
             <div className="flex items-center justify-between">
               <h5 className="font-bold text-xs text-[#181C22]">{t('votingStatsModal.distributionTitle', 'Vote Distribution')}</h5>
@@ -165,7 +168,7 @@ export const VotingStatsModal: React.FC<VotingStatsModalProps> = ({
               </span>
             </div>
 
-            {/* Dual color progress bar */}
+            {/* Thanh tiến trình hai màu */}
             <div className="h-3.5 w-full bg-slate-100 rounded-full overflow-hidden flex">
               <div
                 style={{ width: `${upvotePercent}%` }}
@@ -189,7 +192,7 @@ export const VotingStatsModal: React.FC<VotingStatsModalProps> = ({
             </div>
           </div>
 
-          {/* Vote History List (View Vote History List requirement) */}
+          {/* Danh sách lịch sử bình chọn gần đây */}
           <div className="space-y-2.5">
             <h5 className="font-bold text-xs text-[#181C22] uppercase tracking-wider text-slate-500">
               {t('votingStatsModal.recentAuditLog', 'Recent Vote Audit Log')}
@@ -237,7 +240,7 @@ export const VotingStatsModal: React.FC<VotingStatsModalProps> = ({
           </div>
         </div>
 
-        {/* Footer */}
+        {/* Chân Modal */}
         <div className="p-4 border-t border-slate-100 bg-slate-50/50 flex justify-end">
           <button
             onClick={onClose}

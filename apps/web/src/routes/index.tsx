@@ -9,18 +9,19 @@ import { AdminProtectedRoute } from './AdminProtectedRoute';
 import { isOpsSubdomain } from '../utils/subdomain';
 import { LoadingFallback } from '../components/common/LoadingFallback';
 
-// Typesafe helper for lazy named exports
+// Tiện ích tải lười (lazy load) cho các component export theo tên (named export)
 const lazyNamed = <T extends Record<string, any>, K extends keyof T>(
   factory: () => Promise<T>,
   name: K
 ) => lazy(() => factory().then(m => ({ default: m[name] })));
 
+// Chuyển hướng đường dẫn cũ /questions/:id sang /discussions/:id
 const QuestionRedirect: React.FC = () => {
   const { id } = useParams();
   return <Navigate to={id ? `/discussions/${id}` : '/discussions'} replace />;
 };
 
-// Feed & Academic Pages
+// Các trang Bảng tin & Học thuật
 const FeedPage = lazyNamed(() => import('../features/feed/FeedPage'), 'FeedPage');
 const SearchResultsPage = lazyNamed(() => import('../features/search/SearchResultsPage'), 'SearchResultsPage');
 const CourseListPage = lazyNamed(() => import('../features/courses/CourseListPage'), 'CourseListPage');
@@ -38,7 +39,7 @@ const StudyMaterialDetailPage = lazyNamed(() => import('../features/materials/St
 const CourseEvaluationListPage = lazyNamed(() => import('../features/evaluations/CourseEvaluationListPage'), 'CourseEvaluationListPage');
 const CourseEvaluationDetailPage = lazyNamed(() => import('../features/evaluations/CourseEvaluationDetailPage'), 'CourseEvaluationDetailPage');
 
-// Profile & Communication & Support
+// Các trang Hồ sơ, Giao tiếp & Hỗ trợ
 const ProfilePage = lazyNamed(() => import('../features/profile/ProfilePage'), 'ProfilePage');
 const ProfileSettingsPage = lazyNamed(() => import('../features/profile/ProfileSettingsPage'), 'ProfileSettingsPage');
 const StudentReputationRulesPage = lazyNamed(() => import('../features/profile/StudentReputationRulesPage'), 'StudentReputationRulesPage');
@@ -48,13 +49,13 @@ const MentorshipPage = lazyNamed(() => import('../features/communication/Mentors
 const SupportTicketsPage = lazyNamed(() => import('../features/governance/SupportTicketsPage'), 'SupportTicketsPage');
 const BookmarksPage = lazyNamed(() => import('../features/bookmarks/BookmarksPage'), 'BookmarksPage');
 
-// Special Roles Desk
+// Các trang dành cho vai trò đặc biệt (Moderator, Đại diện trường, Cựu sinh viên)
 const ModeratorToolsPage = lazyNamed(() => import('../features/moderator/ModeratorToolsPage'), 'ModeratorToolsPage');
 const OfficialBroadcastsPage = lazyNamed(() => import('../features/moderator/OfficialBroadcastsPage'), 'OfficialBroadcastsPage');
 const AlumniKarmaPage = lazyNamed(() => import('../features/moderator/AlumniKarmaPage'), 'AlumniKarmaPage');
 const NewsManagementPage = lazyNamed(() => import('../features/news/NewsManagementPage'), 'NewsManagementPage');
 
-// Admin Subdomain Core Pages (Figma Mapped)
+// Các trang cốt lõi của phân hệ Quản trị (Admin Subdomain)
 const AdminDashboardPage = lazyNamed(() => import('../features/admin/pages/AdminDashboardPage'), 'AdminDashboardPage');
 const UserManagementPage = lazyNamed(() => import('../features/admin/pages/UserManagementPage'), 'UserManagementPage');
 const UserDetailPage = lazyNamed(() => import('../features/admin/pages/UserDetailPage'), 'UserDetailPage');
@@ -76,26 +77,24 @@ const SpecializationDetailPage = lazyNamed(() => import('../features/admin/pages
 const SemanticTagsPage = lazyNamed(() => import('../features/admin/pages/SemanticTagsPage'), 'SemanticTagsPage');
 const StaffAccountsAdminPage = lazyNamed(() => import('../features/admin/pages/StaffAccountsAdminPage'), 'StaffAccountsAdminPage');
 
-// Admin & Staff Governance Pages
+// Trang duyệt xác minh tài khoản của Admin & Staff
 const VerificationQueuePage = lazyNamed(() => import('../features/staff/VerificationQueuePage'), 'VerificationQueuePage');
 
-// Auth Pages
+// Các trang xác thực & lỗi 404
 const ForgotPasswordPage = lazyNamed(() => import('../features/auth/ForgotPasswordPage'), 'ForgotPasswordPage');
 const NotFoundPage = lazyNamed(() => import('../features/common/NotFoundPage'), 'NotFoundPage');
 
-// Landing & Public Pages (UC02)
+// Trang Landing công khai
 const LandingPage = lazyNamed(() => import('../features/landing/LandingPage'), 'LandingPage');
 
-// Standardized Screenflow Auth Pages (UC01)
+// Các trang luồng xác thực chuẩn (chọn cơ sở, FPT SSO, OTP, đặt lại mật khẩu)
 const CampusSelectionPage = lazyNamed(() => import('../features/auth/CampusSelectionPage'), 'CampusSelectionPage');
 const AuthOptionsPage = lazyNamed(() => import('../features/auth/AuthOptionsPage'), 'AuthOptionsPage');
 const FPTSSOPage = lazyNamed(() => import('../features/auth/FPTSSOPage'), 'FPTSSOPage');
 const OTPVerifyPage = lazyNamed(() => import('../features/auth/OTPVerifyPage'), 'OTPVerifyPage');
 const ResetPasswordPage = lazyNamed(() => import('../features/auth/ResetPasswordPage'), 'ResetPasswordPage');
 
-/**
- * Subdomain Routes Definition (ops.fhub.com.vn / ops.localhost)
- */
+// Định nghĩa danh sách route cho subdomain vận hành (ops.fhub.com.vn / ops.localhost)
 const getSubdomainRoutes = () => [
   {
     path: '/login',
@@ -146,11 +145,9 @@ const getSubdomainRoutes = () => [
   },
 ];
 
-/**
- * Main Portal Routes Definition (fhub.edu.vn / localhost)
- */
+// Định nghĩa danh sách route cho cổng chính (fhub.com.vn / localhost)
 const getMainPortalRoutes = () => [
-  // Main Academic Hub & Student Portal (Enforce Auth Gate)
+  // Cổng học thuật & sinh viên chính (bắt buộc đăng nhập)
   {
     path: '/',
     element: (
@@ -203,7 +200,7 @@ const getMainPortalRoutes = () => [
     ],
   },
 
-  // Admin Subdomain Direct Preview from Main Domain (e.g. /admin-console/*)
+  // Truy cập trực tiếp bảng điều khiển quản trị từ tên miền chính (/admin-console/*)
   {
     path: '/admin-console',
     element: (
@@ -239,7 +236,7 @@ const getMainPortalRoutes = () => [
     ],
   },
 
-  // Admin & Staff Governance Legacy Redirects
+  // Chuyển hướng các đường dẫn quản trị cũ (legacy) sang đường dẫn mới
   {
     path: '/',
     element: <AdminLayout />,
@@ -258,7 +255,7 @@ const getMainPortalRoutes = () => [
     ],
   },
 
-  // Public Entry & Resources (UC02)
+  // Các trang công khai đầu vào (Landing, Đăng ký, Đăng nhập)
   {
     path: '/landing',
     element: (
@@ -284,7 +281,7 @@ const getMainPortalRoutes = () => [
     ),
   },
 
-  // Auth Routes
+  // Các route thuộc luồng xác thực (AuthLayout)
   {
     path: '/',
     element: <AuthLayout />,
@@ -302,7 +299,7 @@ const getMainPortalRoutes = () => [
     ],
   },
 
-  // Fallback 404 page
+  // Trang dự phòng 404 khi không khớp route nào
   {
     path: '*',
     element: (
@@ -313,6 +310,7 @@ const getMainPortalRoutes = () => [
   },
 ];
 
+// Khởi tạo Router chính theo chế độ subdomain hiện tại (ops hay cổng chính)
 export const router = createBrowserRouter(
   isOpsSubdomain() ? getSubdomainRoutes() : getMainPortalRoutes()
 );

@@ -22,6 +22,7 @@ import {
 } from '../../utils/tagUtils';
 import { ArticleEditor, finalizeContentImages } from '../../components/common/ArticleEditor';
 
+// Tập danh sách chuyên mục hợp lệ cho bài viết
 const CATEGORY_VALUES = new Set([
   'Học thuật & Trải nghiệm sinh viên',
   'Lập trình & Kỹ thuật phần mềm',
@@ -37,6 +38,7 @@ const CATEGORY_VALUES = new Set([
   'Khởi nghiệp & Đổi mới sáng tạo',
 ]);
 
+// Trang tạo mới và chỉnh sửa bài viết học thuật (hỗ trợ ảnh bìa, editor và cộng điểm Karma)
 export const CreateArticlePage: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id?: string }>();
@@ -76,6 +78,7 @@ export const CreateArticlePage: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const errorBannerRef = useRef<HTMLDivElement>(null);
 
+  // Cuộn lên thông báo lỗi mỗi khi có lỗi mới
   useEffect(() => {
     if (errorMessage) {
       errorBannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -85,6 +88,7 @@ export const CreateArticlePage: React.FC = () => {
 
   const [allTags, setAllTags] = useState<SemanticTagItem[]>(FALLBACK_ALL_TAGS);
 
+  // Tải danh sách semantic tag và nạp dữ liệu bài viết cũ nếu đang ở chế độ chỉnh sửa
   useEffect(() => {
     let isMounted = true;
     const init = async () => {
@@ -137,6 +141,7 @@ export const CreateArticlePage: React.FC = () => {
     };
   }, [id, isEditMode, t]);
 
+  // Kiểm tra ảnh bìa hợp lệ và tạo bản xem trước cục bộ (chỉ upload khi gửi form)
   const uploadCover = (file?: File) => {
 
     if (!file || coverBusyRef.current || isSubmitting) return;
@@ -167,6 +172,7 @@ export const CreateArticlePage: React.FC = () => {
 
   };
 
+  // Gỡ ảnh bìa hiện tại và giải phóng URL xem trước hoặc xóa media tạm
   const removeCover = () => {
 
     if (coverUrl) {
@@ -189,6 +195,7 @@ export const CreateArticlePage: React.FC = () => {
 
   };
 
+  // Xác thực dữ liệu, tải ảnh bìa/ảnh nội dung và gọi API tạo hoặc cập nhật bài viết
   const handleSubmit = async (e: React.FormEvent) => {
 
     e.preventDefault();
@@ -227,7 +234,7 @@ export const CreateArticlePage: React.FC = () => {
     let uploadedNewCoverUrl = '';
     try {
 
-      // Resolve semanticTagIds from selected category and input tags
+      // Ánh xạ chuyên mục và thẻ nhập vào thành danh sách semanticTagIds
 
       const tagTokens = [category, ...tags.split(',').map((t) => t.trim().toLowerCase())].filter(Boolean);
 
@@ -245,11 +252,11 @@ export const CreateArticlePage: React.FC = () => {
 
       });
 
-      // Fallback tag if empty (12: EduNext & Học tập hoặc 7: Survival Tips)
+      // Dùng tag mặc định nếu không khớp tag nào (7: Survival Tips)
 
       if (matchedTagIds.length === 0) matchedTagIds.push(7);
 
-      // Upload cover image to R2 only when user actually submits
+      // Chỉ tải ảnh bìa lên R2 khi người dùng thực sự gửi form
 
       if (pendingCoverFile.current) {
 
@@ -299,7 +306,7 @@ export const CreateArticlePage: React.FC = () => {
 
       }
 
-      // Finalize all deferred images inside the article content
+      // Hoàn tất tải các ảnh chèn trong nội dung bài viết
 
       const finalContent = await finalizeContentImages(content.trim(), 'article');
 
@@ -378,7 +385,7 @@ export const CreateArticlePage: React.FC = () => {
 
       }
 
-      // Award +10 Karma points for publishing an academic article
+      // Cộng +10 điểm Karma sau khi đăng bài viết học thuật
 
       try {
 
@@ -426,7 +433,7 @@ export const CreateArticlePage: React.FC = () => {
         setCoverUrl('');
       }
 
-      // If backend throws an error or requires specific role, show feedback
+      // Hiển thị thông báo lỗi trả về từ backend
 
       let msg = err.response?.data?.message || err.message || t(isEditMode ? "Lỗi khi cập nhật bài viết." : "Lỗi khi tạo bài viết.");
       if (msg === "An unexpected error occurred.") {

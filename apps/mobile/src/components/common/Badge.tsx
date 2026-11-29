@@ -3,8 +3,10 @@ import { View, Text, StyleSheet, ViewStyle } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { BorderRadius, FontSize } from '../../constants/theme';
 
+// Kiểu biến thể màu sắc của huy hiệu (Badge)
 type BadgeVariant = 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'purple' | 'neutral';
 
+// Props cho component Badge
 interface BadgeProps {
   label: string;
   variant?: BadgeVariant;
@@ -12,6 +14,7 @@ interface BadgeProps {
   style?: ViewStyle;
 }
 
+// Component hiển thị nhãn/huy hiệu trạng thái nhỏ gọn
 export const Badge: React.FC<BadgeProps> = ({
   label,
   variant = 'primary',
@@ -20,6 +23,7 @@ export const Badge: React.FC<BadgeProps> = ({
 }) => {
   const { colors } = useTheme();
 
+  // Bảng ánh xạ màu nền và màu chữ theo từng variant
   const palette: Record<BadgeVariant, { bg: string; text: string }> = {
     primary: { bg: colors.primaryLight, text: colors.primary },
     success: { bg: colors.successLight, text: colors.success },

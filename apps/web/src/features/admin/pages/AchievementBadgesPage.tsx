@@ -24,6 +24,7 @@ import {
 import { DetailedBadge } from '../../../types';
 import { useBadges, useCreateBadge, useDeleteBadge } from '../../../services/api';
 
+// Trang quản lý danh mục huy hiệu thành tựu (tìm kiếm, lọc, tạo, sửa, xóa)
 export const AchievementBadgesPage: React.FC = () => {
   const { confirm, confirmationDialog } = useConfirmDialog();
   const { t } = useLanguage();
@@ -39,7 +40,7 @@ export const AchievementBadgesPage: React.FC = () => {
   const [badgeMode, setBadgeMode] = useState<'detail' | 'edit'>('detail');
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
 
-  // Form State
+  // State của form tạo mới huy hiệu
   const [newCode, setNewCode] = useState('');
   const [newName, setNewName] = useState('');
   const [newTier, setNewTier] = useState<'BRONZE' | 'SILVER' | 'GOLD' | 'PLATINUM' | 'LEGENDARY'>('GOLD');
@@ -48,12 +49,14 @@ export const AchievementBadgesPage: React.FC = () => {
   const [newPoints, setNewPoints] = useState(100);
   const [newDesc, setNewDesc] = useState('');
 
+  // Đồng bộ danh sách huy hiệu từ API vào state cục bộ
   useEffect(() => {
     if (Array.isArray(badgesData)) {
       setBadges(badgesData);
     }
   }, [badgesData]);
 
+  // Lọc danh sách huy hiệu theo từ khóa tìm kiếm và hạng (tier)
   const filteredBadges = badges.filter((b) => {
     const badgeName = (b?.name || (b as any)?.badge_name || '').toLowerCase();
     const badgeCode = (b?.code || (b as any)?.badge_code || '').toLowerCase();
@@ -63,6 +66,7 @@ export const AchievementBadgesPage: React.FC = () => {
     return matchesSearch && matchesTier;
   });
 
+  // Xử lý tạo mới huy hiệu (gọi API và cập nhật fallback state cục bộ)
   const handleCreateBadge = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCode.trim() || !newName.trim()) return;
@@ -103,6 +107,7 @@ export const AchievementBadgesPage: React.FC = () => {
     setTimeout(() => setSuccessNotice(null), 3500);
   };
 
+  // Xử lý xóa huy hiệu sau khi xác nhận
   const handleDeleteBadge = async (badgeId: string, badgeName: string) => {
     if (await confirm(t("Delete badge {p0}?", undefined, { p0: badgeName }))) {
       try {
@@ -129,7 +134,7 @@ export const AchievementBadgesPage: React.FC = () => {
         {key:'description', label:'Description', value:activeBadge.description, multiline:true},
       ]} onSave={badgeMode === 'edit' ? async v => { await badgesApi.updateBadge(activeBadge.id, {name:v.name, tier:v.tier, pointValue:Number(v.points), triggerCriteria:v.criteria, description:v.description}); await refetch(); } : undefined} />}
       {confirmationDialog}
-      {/* Header */}
+      {/* Tiêu đề trang và nút thêm mới */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
@@ -159,7 +164,7 @@ export const AchievementBadgesPage: React.FC = () => {
         </div>
       )}
 
-      {/* Filter Bar */}
+      {/* Thanh tìm kiếm và lọc theo hạng */}
       <div className="p-4 bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col md:flex-row items-center gap-3">
         <div className="relative flex-1 w-full">
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -186,7 +191,7 @@ export const AchievementBadgesPage: React.FC = () => {
         </select>
       </div>
 
-      {/* Badges Grid (Figma 57:6275) */}
+      {/* Lưới danh sách huy hiệu thành tựu */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredBadges.length === 0 ? (
           <div className="col-span-full p-8 text-center bg-white rounded-xl border border-slate-200 text-slate-400 text-xs">
@@ -269,7 +274,7 @@ export const AchievementBadgesPage: React.FC = () => {
         )))}
       </div>
 
-      {/* Modal: Create Badge */}
+      {/* Modal tạo mới huy hiệu */}
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4">

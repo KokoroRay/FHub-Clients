@@ -21,11 +21,13 @@ import { taxonomyApi } from '../../services/api/taxonomyApi';
 import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
 import { extractApiError, formatFileSize } from '../../utils/formatters';
 
+// Màn hình đăng tải tài liệu học tập mới (hỗ trợ tải tệp lên hoặc gắn liên kết ngoài)
 export const AddMaterialScreen: React.FC = () => {
   const navigation = useNavigation();
   const queryClient = useQueryClient();
   const { colors } = useTheme();
 
+  // State quản lý chế độ đăng, thông tin tài liệu, môn học và tệp đã chọn
   const [mode, setMode] = useState<'FILE' | 'LINK'>('FILE');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -39,12 +41,14 @@ export const AddMaterialScreen: React.FC = () => {
     size?: number;
   } | null>(null);
 
+  // Truy vấn danh sách môn học theo từ khóa tìm kiếm
   const coursesQuery = useQuery({
     queryKey: ['mat-course-picker', courseSearch],
     queryFn: () =>
       taxonomyApi.getCourses({ search: courseSearch.trim() || undefined, pageSize: 12 }),
   });
 
+  // Mở trình chọn tài liệu từ thiết bị và tự động điền tiêu đề từ tên tệp nếu đang trống
   const handlePickDoc = async () => {
     const res = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true });
     if (res.canceled || !res.assets?.[0]) return;
@@ -60,6 +64,7 @@ export const AddMaterialScreen: React.FC = () => {
     }
   };
 
+  // Gửi dữ liệu tài liệu lên API tùy theo chế độ liên kết ngoài hoặc tải tệp FormData
   const submitMutation = useMutation({
     mutationFn: async () => {
       if (mode === 'LINK') {
@@ -92,6 +97,7 @@ export const AddMaterialScreen: React.FC = () => {
     onError: (err) => Alert.alert('Không thể đăng tài liệu', extractApiError(err)),
   });
 
+  // Kiểm tra dữ liệu hợp lệ trước khi kích hoạt gửi tài liệu
   const handleSubmit = () => {
     if (title.trim().length < 3) {
       Alert.alert('Thiếu thông tin', 'Tiêu đề tài liệu cần tối thiểu 3 ký tự.');
@@ -107,7 +113,7 @@ export const AddMaterialScreen: React.FC = () => {
     >
       <HeaderBar title="Đăng tài liệu học tập" showBack showSearch={false} showNotifications={false} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {/* Dual Mode Switcher matching Web FE */}
+        {/* Bộ chuyển đổi chế độ tải tệp và gắn liên kết ngoài */}
         <View style={styles.modeRow}>
           <TouchableOpacity
             onPress={() => setMode('FILE')}

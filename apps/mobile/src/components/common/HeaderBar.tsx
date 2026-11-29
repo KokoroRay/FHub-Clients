@@ -21,6 +21,7 @@ import { directMessageApi, notificationApi } from '../../services/api/studentApi
 import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
 import { RootStackParamList } from '../../navigation/types';
 
+// Props cấu hình thanh tiêu đề dùng chung trên các màn hình
 interface HeaderBarProps {
   title?: string;
   showLogo?: boolean;
@@ -34,6 +35,7 @@ interface HeaderBarProps {
   rightAction?: React.ReactNode;
 }
 
+// Component thanh tiêu đề tích hợp chọn cơ sở, tìm kiếm, tạo nhanh, tin nhắn và thông báo
 export const HeaderBar: React.FC<HeaderBarProps> = ({
   title,
   showLogo = false,
@@ -53,6 +55,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   const [campusModalVisible, setCampusModalVisible] = useState(false);
   const [createModalVisible, setCreateModalVisible] = useState(false);
 
+  // Tải danh sách cơ sở FPTU khi cần hiển thị bộ chọn cơ sở
   const { data: campuses = [] } = useQuery({
     queryKey: ['campuses'],
     queryFn: taxonomyApi.getCampuses,
@@ -60,6 +63,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
     staleTime: 10 * 60 * 1000,
   });
 
+  // Tải danh sách thông báo để đếm số lượng chưa đọc
   const { data: notifications = [] } = useQuery({
     queryKey: ['notifications'],
     queryFn: () => notificationApi.getNotifications({ pageSize: 30 }),
@@ -67,6 +71,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
     staleTime: 30_000,
   });
 
+  // Tải danh sách hội thoại để đếm tổng số tin nhắn chưa đọc
   const { data: conversations = [] } = useQuery({
     queryKey: ['conversations'],
     queryFn: directMessageApi.getConversations,
@@ -77,6 +82,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   const unreadNotifCount = notifications.filter((n) => !n.isRead).length;
   const unreadMsgCount = conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
 
+  // Nhãn hiển thị cơ sở hiện tại và danh sách tùy chọn kèm mục toàn hệ thống
   const selectedCampusLabel =
     currentCampus === 'ALL'
       ? 'Toàn hệ thống'
@@ -87,6 +93,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
     ...campuses,
   ];
 
+  // Xử lý nhấn nút tìm kiếm: ưu tiên callback tùy chỉnh, mặc định điều hướng sang màn hình Search
   const handleSearch = () => {
     if (onSearchPress) {
       onSearchPress();
@@ -107,7 +114,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
       ]}
     >
       <View style={styles.row}>
-        {/* Left: Back or Logo or Title */}
+        {/* Khu vực bên trái: nút quay lại, logo/tiêu đề và bộ chọn cơ sở */}
         <View style={styles.leftSection}>
           {showBack ? (
             <TouchableOpacity
@@ -153,7 +160,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           )}
         </View>
 
-        {/* Right Actions */}
+        {/* Khu vực các nút hành động bên phải */}
         <View style={styles.rightSection}>
           {rightAction}
 
@@ -209,7 +216,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
         </View>
       </View>
 
-      {/* Campus Selector Modal */}
+      {/* Modal chọn cơ sở FPTU */}
       <Modal
         visible={campusModalVisible}
         transparent
@@ -268,7 +275,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
         </TouchableOpacity>
       </Modal>
 
-      {/* Quick Create Modal (matches Web FE "+ Create" header button) */}
+      {/* Modal tạo nhanh nội dung (tương ứng nút "+ Create" trên Web FE) */}
       <Modal
         visible={createModalVisible}
         transparent

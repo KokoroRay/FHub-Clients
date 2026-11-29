@@ -17,6 +17,7 @@ import { Button } from './Button';
 import { studentSupportTicketApi } from '../../services/api/studentApi';
 import { extractApiError } from '../../utils/formatters';
 
+// Props cho Modal báo cáo nội dung vi phạm
 interface ReportContentModalProps {
   visible: boolean;
   onClose: () => void;
@@ -25,6 +26,7 @@ interface ReportContentModalProps {
   targetTitle?: string;
 }
 
+// Danh sách lý do báo cáo nội dung mặc định
 const REASONS = [
   { code: 'SPAM', label: 'Spam / Quảng cáo không phù hợp' },
   { code: 'INAPPROPRIATE', label: 'Nội dung không phù hợp / Ngôn từ xúc phạm' },
@@ -33,6 +35,7 @@ const REASONS = [
   { code: 'OTHER', label: 'Lý do khác' },
 ];
 
+// Component Modal cho phép người dùng chọn lý do và gửi báo cáo nội dung vi phạm
 export const ReportContentModal: React.FC<ReportContentModalProps> = ({
   visible,
   onClose,
@@ -45,6 +48,7 @@ export const ReportContentModal: React.FC<ReportContentModalProps> = ({
   const [details, setDetails] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  // Gửi yêu cầu báo cáo nội dung lên API và đặt lại form khi thành công
   const handleSubmit = async () => {
     setSubmitting(true);
     try {

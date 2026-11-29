@@ -1,18 +1,17 @@
 import { Platform } from 'react-native';
 
-/**
- * FHub Mobile API Configuration
- * Defaults to the deployed production API gateway (https://api.fhub.com.vn)
- * matching FHub Web FE (.env.production).
- */
+// Cấu hình API cho FHub Mobile (mặc định trỏ tới API Gateway production https://api.fhub.com.vn)
 
+// Địa chỉ host mặc định khi chạy môi trường dev (Android Emulator dùng 10.0.2.2)
 export const DEFAULT_DEV_HOST = Platform.OS === 'android' ? '10.0.2.2' : 'localhost';
 
+// Chuẩn hóa URL API từ biến môi trường, loại bỏ dấu '/' thừa và hậu tố '/api'
 const ENV_API_URL = (process.env.EXPO_PUBLIC_API_URL || 'https://api.fhub.com.vn')
   .trim()
   .replace(/\/+$/, '')
   .replace(/\/api$/, '');
 
+// Đối tượng cấu hình chế độ kết nối (gateway / direct), cổng các microservice và timeout
 export const Config = {
   mode: 'gateway' as 'gateway' | 'direct',
   gatewayUrl: ENV_API_URL,
@@ -33,6 +32,7 @@ export const Config = {
   timeout: 15000,
 };
 
+// Tạo URL API đầy đủ từ đường dẫn tương đối (hỗ trợ cả chế độ Gateway và gọi trực tiếp từng microservice)
 export function resolveApiUrl(path: string): string {
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
 
@@ -40,6 +40,7 @@ export function resolveApiUrl(path: string): string {
     return `${Config.gatewayUrl}${cleanPath}`;
   }
 
+  // Định tuyến theo prefix endpoint tới cổng microservice tương ứng ở chế độ direct
   const host = Config.services.host;
 
   if (cleanPath.startsWith('/api/auth') || cleanPath.startsWith('/api/identity') || cleanPath.startsWith('/api/users') || cleanPath.startsWith('/api/staff')) {
@@ -96,6 +97,7 @@ export function resolveApiUrl(path: string): string {
   return `${Config.gatewayUrl}${cleanPath}`;
 }
 
+// Tạo URL WebSocket (ws/wss) cho kết nối realtime
 export function resolveWsUrl(path: string): string {
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
   if (Config.mode === 'gateway') {

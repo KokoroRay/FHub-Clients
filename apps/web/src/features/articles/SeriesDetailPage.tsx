@@ -8,6 +8,7 @@ import { seriesApi } from '../../services/api/contentApi';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 
+// Trang chi tiết bộ sưu tập Series, hiển thị mục lục bài học và cho phép chủ sở hữu sửa/xóa
 export const SeriesDetailPage: React.FC = () => {
   const { currentUser } = useAuth();
   const { confirm, confirmationDialog } = useConfirmDialog();
@@ -32,6 +33,7 @@ export const SeriesDetailPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
+  // Tải dữ liệu chi tiết Series và ánh xạ danh sách mục con theo id
   useEffect(() => {
     if (!id) {
       setIsLoading(false);
@@ -105,6 +107,7 @@ export const SeriesDetailPage: React.FC = () => {
     return () => { isMounted = false; };
   }, [id, t]);
 
+  // Xác nhận và xóa toàn bộ Series sau đó quay về danh sách bài viết
   const handleDeleteSeries = async () => {
     if (!await confirm(t('series.confirmDelete', 'Bạn có chắc chắn muốn xóa toàn bộ Series này không?'))) return;
     try {
@@ -129,7 +132,7 @@ export const SeriesDetailPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {confirmationDialog}
-      {/* Back Link */}
+      {/* Liên kết quay lại */}
       <div className="flex items-center justify-between">
         <Link
           to="/articles"
@@ -139,7 +142,7 @@ export const SeriesDetailPage: React.FC = () => {
         </Link>
       </div>
 
-      {/* Series Hero Card */}
+      {/* Thẻ thông tin tổng quan Series */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-6 space-y-5">
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-5 border-b border-slate-100">
           <div className="space-y-2">
@@ -183,7 +186,7 @@ export const SeriesDetailPage: React.FC = () => {
           )}
         </div>
 
-        {/* Author info */}
+        {/* Thông tin tác giả */}
         <div className="flex items-center gap-3 text-xs text-slate-500">
           {series.author.avatarUrl ? (
             <img
@@ -203,7 +206,7 @@ export const SeriesDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Series Content Roadmap / Chapters */}
+      {/* Danh sách mục lục bài học trong Series */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-6 space-y-4">
         <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100 uppercase tracking-wider text-xs">
           {t('series.tableOfContents', 'MỤC LỤC SERIES')} ({series.items.length} {t('series.lessonsCount', 'BÀI HỌC')})
@@ -252,7 +255,7 @@ export const SeriesDetailPage: React.FC = () => {
         )}
       </div>
 
-      {/* Edit Modal */}
+      {/* Modal chỉnh sửa Series */}
       <SeriesModal
         isOpen={isEditModalOpen}
         initialSeries={series}

@@ -26,6 +26,7 @@ import { useAuth } from '../../context/AuthContext';
 import { AskQuestionModal } from '../discussions/AskQuestionModal';
 import { formatDisplayDate } from '../../utils/fptEmailValidator';
 
+// Danh sách tab lọc theo loại thực thể tìm kiếm ngữ nghĩa
 const ENTITY_TABS: Array<{ key: 'ALL' | SemanticEntityType; label: string; icon: React.FC<{ className?: string }> }> = [
   { key: 'ALL', label: 'Tất cả kết quả', icon: Sparkles },
   { key: 'COURSE', label: 'Môn học', icon: BookOpen },
@@ -35,12 +36,14 @@ const ENTITY_TABS: Array<{ key: 'ALL' | SemanticEntityType; label: string; icon:
   { key: 'STUDY_MATERIAL', label: 'Tài liệu học tập', icon: FileDown },
 ];
 
+// Các mức ngưỡng độ tương đồng vector (precision threshold) cho tìm kiếm AI
 const PRECISION_LEVELS = [
   { label: 'Mở rộng (Nhiều kết quả)', threshold: 0.15 },
   { label: 'Cân bằng (Khuyên dùng)', threshold: 0.22 },
   { label: 'Chính xác cao', threshold: 0.35 },
 ];
 
+// Trang hiển thị kết quả tìm kiếm ngữ nghĩa AI trên toàn hệ thống FHub
 export const SearchResultsPage: React.FC = () => {
   const { t, locale } = useLanguage();
   const { currentUser } = useAuth();
@@ -58,17 +61,17 @@ export const SearchResultsPage: React.FC = () => {
   const [isAskModalOpen, setIsAskModalOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  // Keep local query in sync with URL
+  // Đồng bộ ô nhập từ khóa với tham số q trên URL
   useEffect(() => {
     setInputQuery(queryParam);
   }, [queryParam]);
 
-  // Keep active tab in sync with URL
+  // Đồng bộ tab phân loại hiện tại với tham số type trên URL
   useEffect(() => {
     setActiveTab(typeParam);
   }, [typeParam]);
 
-  // Execute search when URL query, tab or precision changes
+  // Gọi API tìm kiếm ngữ nghĩa khi từ khóa, tab phân loại hoặc độ nhạy AI thay đổi
   useEffect(() => {
     const trimmed = queryParam.trim();
     if (!trimmed) {
@@ -108,6 +111,7 @@ export const SearchResultsPage: React.FC = () => {
     };
   }, [queryParam, activeTab, selectedPrecision]);
 
+  // Cập nhật query params khi người dùng submit thanh tìm kiếm
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = inputQuery.trim();
@@ -116,6 +120,7 @@ export const SearchResultsPage: React.FC = () => {
     }
   };
 
+  // Chuyển tab phân loại và đồng bộ lại URL search params
   const handleTabChange = (tab: 'ALL' | SemanticEntityType) => {
     setActiveTab(tab);
     setSearchParams({
@@ -124,6 +129,7 @@ export const SearchResultsPage: React.FC = () => {
     });
   };
 
+  // Tạo đường dẫn điều hướng tương ứng với từng loại thực thể kết quả
   const getItemLink = (item: SemanticSearchResultItem) => {
     switch (item.entity_type?.toUpperCase()) {
       case 'COURSE':
@@ -141,6 +147,7 @@ export const SearchResultsPage: React.FC = () => {
     }
   };
 
+  // Trả về nhãn và màu sắc badge theo loại thực thể
   const getEntityBadge = (type: string) => {
     switch (type) {
       case 'COURSE':
@@ -160,7 +167,7 @@ export const SearchResultsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto pb-16">
-      {/* Clean Production Search Bar */}
+      {/* Thanh tìm kiếm chính */}
       <div className="bg-white dark:bg-[#272727] rounded-2xl p-4 sm:p-5 border border-slate-200/90 dark:border-slate-800 shadow-2xs">
         <form onSubmit={handleSearchSubmit}>
           <div className="relative flex items-center bg-slate-50 dark:bg-slate-800 rounded-xl p-1.5 border border-slate-200/80 dark:border-slate-700">
@@ -182,9 +189,9 @@ export const SearchResultsPage: React.FC = () => {
         </form>
       </div>
 
-      {/* Main Content Layout */}
+      {/* Bố cục chính: Sidebar bộ lọc và Danh sách kết quả */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
-        {/* Left Filter Sidebar */}
+        {/* Sidebar bộ lọc bên trái */}
         <div className="lg:col-span-1 space-y-4 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 shadow-2xs">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
             <h3 className="font-bold text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
@@ -193,7 +200,7 @@ export const SearchResultsPage: React.FC = () => {
             </h3>
           </div>
 
-          {/* Entity Type Navigation List */}
+          {/* Danh sách lọc theo loại nội dung */}
           <div className="space-y-1">
             <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
               {t('search.categoryLabel', 'Phân loại nội dung')}
@@ -221,7 +228,7 @@ export const SearchResultsPage: React.FC = () => {
             })}
           </div>
 
-          {/* AI Precision Threshold Slider / Level */}
+          {/* Chọn mức độ nhạy ngữ nghĩa AI */}
           <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
             <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
               {t('search.precisionLevel', 'Độ nhạy ngữ nghĩa AI')}
@@ -249,7 +256,7 @@ export const SearchResultsPage: React.FC = () => {
             </div>
           </div>
 
-          {/* AI Search Info Box */}
+          {/* Hộp hướng dẫn mẹo tìm kiếm AI */}
           <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-800 space-y-1.5 text-[11px] text-slate-500 dark:text-slate-400">
             <p className="font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">
               <Sparkles className="w-3 h-3 text-amber-500" />
@@ -261,9 +268,9 @@ export const SearchResultsPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Right Search Results Area */}
+        {/* Khu vực hiển thị kết quả tìm kiếm bên phải */}
         <div className="lg:col-span-3 space-y-4">
-          {/* Status Bar */}
+          {/* Thanh trạng thái số lượng kết quả */}
           <div className="flex items-center justify-between px-1">
             <div className="text-xs text-slate-500 dark:text-slate-400">
               {queryParam.trim() ? (
@@ -276,7 +283,7 @@ export const SearchResultsPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Result Cards List */}
+          {/* Danh sách thẻ kết quả */}
           {isLoading ? (
             <div className="space-y-3">
               {[1, 2, 3, 4].map((n) => (
@@ -317,7 +324,7 @@ export const SearchResultsPage: React.FC = () => {
                 </p>
               </div>
 
-              {/* Action Button: Post Question directly */}
+              {/* Nút mở modal đặt câu hỏi mới khi không có kết quả */}
               <div className="pt-2">
                 <button
                   onClick={() => setIsAskModalOpen(true)}
@@ -340,7 +347,7 @@ export const SearchResultsPage: React.FC = () => {
                     key={item.point_id || `${item.entity_type}-${item.entity_id}-${idx}`}
                     className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-xs transition-all space-y-3"
                   >
-                    {/* Header: Entity Type + Similarity Score */}
+                    {/* Phần đầu thẻ: loại thực thể và mã môn/MSSV */}
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <div className="flex items-center gap-2">
                         <span className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold border ${badge.color}`}>
@@ -367,7 +374,7 @@ export const SearchResultsPage: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Title & Link */}
+                    {/* Tiêu đề và liên kết chi tiết */}
                     <div>
                       <Link
                         to={link}
@@ -376,7 +383,7 @@ export const SearchResultsPage: React.FC = () => {
                         {item.title || item.full_name || item.course_name}
                       </Link>
 
-                      {/* Content snippet */}
+                      {/* Đoạn trích nội dung */}
                       {item.content_snippet && (
                         <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 line-clamp-2 mt-1 leading-relaxed">
                           {item.content_snippet}
@@ -384,7 +391,7 @@ export const SearchResultsPage: React.FC = () => {
                       )}
                     </div>
 
-                    {/* Footer Row: Details & Direct Button */}
+                    {/* Chân thẻ: thông tin phụ và nút xem chi tiết */}
                     <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/80 text-xs">
                       <div className="text-slate-400 flex items-center gap-2">
                         {item.entity_type === 'USER' && (
@@ -416,7 +423,7 @@ export const SearchResultsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Ask Question Modal with Query Pre-fill */}
+      {/* Modal đặt câu hỏi mới với tiêu đề điền sẵn từ từ khóa tìm kiếm */}
       {isAskModalOpen && (
         <AskQuestionModal
           isOpen={isAskModalOpen}

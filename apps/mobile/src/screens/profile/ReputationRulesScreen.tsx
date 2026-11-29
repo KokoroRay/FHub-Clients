@@ -12,6 +12,7 @@ import { studentReputationApi } from '../../services/api/studentApi';
 import { FontSize, Spacing } from '../../constants/theme';
 import { extractApiError } from '../../utils/formatters';
 
+// Màn hình hiển thị các quy tắc cộng/trừ điểm Karma đang hoạt động
 export const ReputationRulesScreen: React.FC = () => {
   const { colors } = useTheme();
 

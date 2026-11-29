@@ -38,15 +38,18 @@ import {
   stripHtmlAndMarkdown,
 } from '../../utils/formatters';
 
+// Kiểu Navigation, Route và định danh các tab tài nguyên
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 type RouteP = RouteProp<MainTabParamList, 'ResourcesTab'>;
 type ResourceTab = 'questions' | 'articles' | 'workflows' | 'materials' | 'reviews';
 
+// Màn hình trung tâm Tài nguyên tổng hợp Q&A, Bài viết/Series, Workflows, Tài liệu và Đánh giá
 export const ResourcesHubScreen: React.FC = () => {
   const navigation = useNavigation<NavProp>();
   const route = useRoute<RouteP>();
   const { colors } = useTheme();
 
+  // State quản lý tab đang chọn, chế độ phụ của bài viết và từ khóa tìm kiếm
   const [activeTab, setActiveTab] = useState<ResourceTab>(
     route.params?.initialTab || 'questions'
   );
@@ -54,12 +57,14 @@ export const ResourcesHubScreen: React.FC = () => {
   const [searchInput, setSearchInput] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
 
+  // Đồng bộ tab đang chọn khi điều hướng kèm tham số initialTab
   useEffect(() => {
     if (route.params?.initialTab) {
       setActiveTab(route.params.initialTab);
     }
   }, [route.params?.initialTab]);
 
+  // Các truy vấn dữ liệu cho từng mục, chỉ kích hoạt khi tab tương ứng đang được mở
   const questionsQuery = useQuery({
     queryKey: ['resources-questions', appliedSearch],
     queryFn: () =>
@@ -100,6 +105,7 @@ export const ResourcesHubScreen: React.FC = () => {
     enabled: activeTab === 'reviews',
   });
 
+  // Chọn query đang hoạt động để dùng chung cho trạng thái tải, lỗi và kéo làm mới
   const activeQuery =
     activeTab === 'questions'
       ? questionsQuery
@@ -146,7 +152,7 @@ export const ResourcesHubScreen: React.FC = () => {
         }
       />
 
-      {/* 5 Segment Tabs (Q&A integrated into Tài nguyên!) */}
+      {/* Thanh 5 tab tài nguyên (tích hợp Hỏi đáp Q&A) và ô tìm kiếm */}
       <View
         style={[
           styles.segmentWrap,
@@ -296,7 +302,7 @@ export const ResourcesHubScreen: React.FC = () => {
           />
         ) : (
           <>
-            {/* QUESTIONS */}
+            {/* Danh sách câu hỏi Q&A */}
             {activeTab === 'questions' && (
               (questionsQuery.data?.items || []).length === 0 ? (
                 <EmptyState
@@ -348,7 +354,7 @@ export const ResourcesHubScreen: React.FC = () => {
               )
             )}
 
-            {/* ARTICLES */}
+            {/* Danh sách bài viết */}
             {activeTab === 'articles' && articleSubMode === 'articles' && (
               (articlesQuery.data?.items || []).length === 0 ? (
                 <EmptyState
@@ -400,7 +406,7 @@ export const ResourcesHubScreen: React.FC = () => {
               )
             )}
 
-            {/* SERIES */}
+            {/* Danh sách chuỗi bài viết (Series) */}
             {activeTab === 'articles' && articleSubMode === 'series' && (
               (seriesQuery.data?.items || []).length === 0 ? (
                 <EmptyState
@@ -437,7 +443,7 @@ export const ResourcesHubScreen: React.FC = () => {
               )
             )}
 
-            {/* WORKFLOWS */}
+            {/* Danh sách quy trình Workflows */}
             {activeTab === 'workflows' && (
               (workflowsQuery.data?.items || []).length === 0 ? (
                 <EmptyState
@@ -474,7 +480,7 @@ export const ResourcesHubScreen: React.FC = () => {
               )
             )}
 
-            {/* STUDY MATERIALS */}
+            {/* Danh sách tài liệu học tập */}
             {activeTab === 'materials' && (
               (materialsQuery.data?.items || []).length === 0 ? (
                 <EmptyState
@@ -521,7 +527,7 @@ export const ResourcesHubScreen: React.FC = () => {
               )
             )}
 
-            {/* COURSE EVALUATIONS */}
+            {/* Danh sách đánh giá môn học */}
             {activeTab === 'reviews' && (
               (reviewsQuery.data?.items || []).length === 0 ? (
                 <EmptyState

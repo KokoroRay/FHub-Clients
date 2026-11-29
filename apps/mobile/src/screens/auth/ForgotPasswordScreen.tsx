@@ -19,10 +19,12 @@ import { Button } from '../../components/common/Button';
 import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
 import { extractApiError } from '../../utils/formatters';
 
+// Màn hình khôi phục mật khẩu theo quy trình 2 bước (gửi yêu cầu OTP -> đặt lại mật khẩu)
 export const ForgotPasswordScreen: React.FC = () => {
   const navigation = useNavigation();
   const { colors } = useTheme();
 
+  // State quản lý bước hiện tại và dữ liệu biểu mẫu khôi phục
   const [step, setStep] = useState<'request' | 'reset'>('request');
   const [email, setEmail] = useState('');
   const [resetToken, setResetToken] = useState('');
@@ -30,6 +32,7 @@ export const ForgotPasswordScreen: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
+  // Bước 1: Kiểm tra email và gửi yêu cầu mã khôi phục mật khẩu
   const handleRequest = async () => {
     setErrorMsg('');
     if (!email.trim()) {
@@ -48,6 +51,7 @@ export const ForgotPasswordScreen: React.FC = () => {
     }
   };
 
+  // Bước 2: Xác thực mã khôi phục và cập nhật mật khẩu mới
   const handleReset = async () => {
     setErrorMsg('');
     if (!resetToken.trim() || newPassword.length < 6) {

@@ -16,6 +16,7 @@ import {
 import { courseNodesApi, majorsApi, CourseNodeListItem, MajorListItem } from '../../services/api/adminApi';
 import { useLanguage } from '../../context/LanguageContext';
 
+// Trang danh mục môn học (Course Hub) hỗ trợ tìm kiếm, lọc theo ngành/học kỳ và Pagination
 export const CourseListPage: React.FC = () => {
   const { locale, t } = useLanguage();
   const [selectedMajor, setSelectedMajor] = useState<string>('ALL');
@@ -34,15 +35,16 @@ export const CourseListPage: React.FC = () => {
   });
   const [isLoading, setIsLoading] = useState(true);
 
-  // Pagination states
+  // State phân trang (Pagination)
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const [pageSize, setPageSize] = useState<number>(24); // 24 items fits 1, 2, 3, 4 columns nicely
+  const [pageSize, setPageSize] = useState<number>(24); // 24 môn/trang chia đều cho lưới 1, 2, 3, 4 cột
 
+  // Tải toàn bộ danh mục môn học và danh sách ngành để lọc phía client nhanh chóng
   useEffect(() => {
     let isMounted = true;
     setIsLoading(true);
 
-    // Fetch complete catalog (~1,000+ courses) so client-side filter and navigation is blazing fast
+    // Lấy danh sách môn học đầy đủ (~1,000+ môn) để Filter và phân trang tức thì
     courseNodesApi.getCourseNodes({ pageSize: 2000 })
       .then((res) => {
         if (isMounted) {
@@ -68,6 +70,7 @@ export const CourseListPage: React.FC = () => {
     return () => { isMounted = false; };
   }, []);
 
+  // Bật/tắt dấu trang môn học và lưu vào localStorage
   const toggleBookmark = (code: string, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -82,7 +85,7 @@ export const CourseListPage: React.FC = () => {
     });
   };
 
-  // Reset to first page when any search/filter changes
+  // Đặt lại về trang 1 mỗi khi người dùng thay đổi từ khóa hoặc bộ lọc
   const handleSearchChange = (val: string) => {
     setSearchQuery(val);
     setCurrentPage(1);
@@ -103,6 +106,7 @@ export const CourseListPage: React.FC = () => {
     setCurrentPage(1);
   };
 
+  // Tổng hợp danh sách ngành học từ API, dữ liệu môn học và danh mục chuẩn FPT
   const availableMajors = useMemo(() => {
     const map = new Map<string, string>();
     if (majors && majors.length > 0) {
@@ -144,7 +148,7 @@ export const CourseListPage: React.FC = () => {
     return Array.from(map.entries()).map(([code, name]) => ({ code, name }));
   }, [majors, courses]);
 
-  // Full filter bar allows student to see all courses across all departments
+  // Lọc và sắp xếp danh sách môn học theo ngành, học kỳ, từ khóa và tiêu chí chọn
   const filteredCourses = useMemo(() => {
     return courses
       .filter((c) => {
@@ -172,7 +176,7 @@ export const CourseListPage: React.FC = () => {
       });
   }, [courses, selectedMajor, selectedSemester, sortBy, searchQuery]);
 
-  // Pagination calculations
+  // Tính toán thông số Pagination cho danh sách đã lọc
   const totalCount = filteredCourses.length;
   const totalPages = Math.ceil(totalCount / pageSize) || 1;
   const paginatedCourses = useMemo(() => {
@@ -180,7 +184,7 @@ export const CourseListPage: React.FC = () => {
     return filteredCourses.slice(startIndex, startIndex + pageSize);
   }, [filteredCourses, currentPage, pageSize]);
 
-  // Generate page numbers window
+  // Tạo mảng số trang hiển thị kèm dấu ba chấm rút gọn
   const pageNumbers = useMemo(() => {
     const pages: (number | string)[] = [];
     if (totalPages <= 7) {
@@ -199,7 +203,7 @@ export const CourseListPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Breadcrumb & Header */}
+      {/* Tiêu đề trang và bộ chọn số lượng môn mỗi trang */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
@@ -216,7 +220,7 @@ export const CourseListPage: React.FC = () => {
           </p>
         </div>
 
-        {/* Page size quick selector */}
+        {/* Bộ chọn nhanh số môn hiển thị trên mỗi trang */}
         <div className="flex items-center gap-2 text-xs text-slate-500">
           <span>{t('courses.perPage', 'Mỗi trang')}:</span>
           <select
@@ -235,9 +239,9 @@ export const CourseListPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Search & Filter Toolbar */}
+      {/* Thanh tìm kiếm và Filter môn học */}
       <div className="bg-white rounded-xl p-3.5 border border-slate-200/90 shadow-2xs grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-        {/* Search input (5 cols) */}
+        {/* Ô tìm kiếm (5 cột) */}
         <div className="relative md:col-span-5">
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
@@ -249,7 +253,7 @@ export const CourseListPage: React.FC = () => {
           />
         </div>
 
-        {/* Major / Department filter (3 cols) */}
+        {/* Bộ lọc ngành học (3 cột) */}
         <div className="md:col-span-3">
           <select
             value={selectedMajor}
@@ -265,7 +269,7 @@ export const CourseListPage: React.FC = () => {
           </select>
         </div>
 
-        {/* Semester filter (2 cols) */}
+        {/* Bộ lọc học kỳ (2 cột) */}
         <div className="md:col-span-2">
           <select
             value={selectedSemester}
@@ -281,7 +285,7 @@ export const CourseListPage: React.FC = () => {
           </select>
         </div>
 
-        {/* Sort by dropdown (2 cols) */}
+        {/* Dropdown sắp xếp (2 cột) */}
         <div className="md:col-span-2">
           <select
             value={sortBy}
@@ -295,7 +299,7 @@ export const CourseListPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Loading state */}
+      {/* Trạng thái đang tải và danh sách thẻ môn học */}
       {isLoading ? (
         <div className="p-16 text-center text-slate-400 text-xs bg-white rounded-2xl border border-slate-200 space-y-2">
           <div className="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
@@ -309,7 +313,7 @@ export const CourseListPage: React.FC = () => {
         </div>
       ) : (
         <>
-          {/* Course Cards Grid: 3-column desktop layout */}
+          {/* Lưới thẻ môn học 3 cột trên desktop */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {paginatedCourses.map((c) => {
               const courseCode = c.code || c.courseCode || '';
@@ -323,7 +327,7 @@ export const CourseListPage: React.FC = () => {
                   className="rainbow-glow-card bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 flex flex-col justify-between group"
                 >
                   <div className="space-y-3">
-                    {/* Top row: Code Pill & Bookmark button */}
+                    {/* Hàng đầu: Mã môn và nút lưu dấu trang */}
                     <div className="flex items-center justify-between">
                       <span className="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-[#D3E3FF] text-[#0076D1]">
                         {courseCode}
@@ -343,7 +347,7 @@ export const CourseListPage: React.FC = () => {
                       </button>
                     </div>
 
-                    {/* Course Title */}
+                    {/* Tên môn học */}
                     <Link
                       to={`/courses/${c.code}`}
                       className="font-bold text-sm sm:text-base text-[#181C22] group-hover:text-[#0076D1] transition-colors line-clamp-1 block leading-snug"
@@ -351,12 +355,12 @@ export const CourseListPage: React.FC = () => {
                       {c.name}
                     </Link>
 
-                    {/* Description */}
+                    {/* Mô tả ngắn */}
                     <p className="text-xs text-[#404753] line-clamp-2 leading-relaxed">
                       {c.description || t("Chương trình đào tạo tiêu chuẩn của trường Đại học FPT.")}
                     </p>
 
-                    {/* Metadata Row: Term, Credits, Rating */}
+                    {/* Thông tin học kỳ, tín chỉ và điểm đánh giá */}
                     <div className="flex items-center gap-2 text-[11px] text-slate-500 font-medium pt-1">
                       {c.semester && <span>{t('common.term', 'Kỳ')} {c.semester}</span>}
                       {c.semester && <span>•</span>}
@@ -368,7 +372,7 @@ export const CourseListPage: React.FC = () => {
                       </span>
                     </div>
 
-                    {/* Topic / Department Chips */}
+                    {/* Thẻ ngành học và phân loại môn */}
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {c.majorCode && (
                         <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-[#404753]">
@@ -381,7 +385,7 @@ export const CourseListPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* View Course Action Button */}
+                  {/* Chân thẻ: Số lượt theo dõi và liên kết vào trang chi tiết môn */}
                   <div className="pt-4 mt-3 border-t border-slate-100 flex items-center justify-between">
                     <span className="text-[11px] text-slate-400 flex items-center gap-1">
                       <Users className="w-3.5 h-3.5 text-[#0076D1]" />
@@ -401,7 +405,7 @@ export const CourseListPage: React.FC = () => {
             })}
           </div>
 
-          {/* Full Pagination Bar */}
+          {/* Thanh Pagination đầy đủ */}
           <div className="bg-white rounded-xl p-4 border border-slate-200/90 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="text-xs text-slate-600">
               {t('common.showing', 'Hiển thị')} <span className="font-bold text-slate-900">{(currentPage - 1) * pageSize + 1}</span> -{' '}
@@ -411,7 +415,7 @@ export const CourseListPage: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-1.5 flex-wrap">
-              {/* First Page button */}
+              {/* Nút về trang đầu */}
               <button
                 type="button"
                 onClick={() => {
@@ -425,7 +429,7 @@ export const CourseListPage: React.FC = () => {
                 <ChevronsLeft className="w-4 h-4" />
               </button>
 
-              {/* Prev Page button */}
+              {/* Nút trang trước */}
               <button
                 type="button"
                 onClick={() => {
@@ -439,7 +443,7 @@ export const CourseListPage: React.FC = () => {
                 <ChevronLeft className="w-4 h-4" />
               </button>
 
-              {/* Page numbers */}
+              {/* Các nút số trang */}
               {pageNumbers.map((p, idx) => {
                 if (p === '...') {
                   return (
@@ -468,7 +472,7 @@ export const CourseListPage: React.FC = () => {
                 );
               })}
 
-              {/* Next Page button */}
+              {/* Nút trang sau */}
               <button
                 type="button"
                 onClick={() => {
@@ -482,7 +486,7 @@ export const CourseListPage: React.FC = () => {
                 <ChevronRight className="w-4 h-4" />
               </button>
 
-              {/* Last Page button */}
+              {/* Nút đến trang cuối */}
               <button
                 type="button"
                 onClick={() => {

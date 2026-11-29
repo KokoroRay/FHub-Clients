@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { BorderRadius, FontSize } from '../../constants/theme';
 
+// Props cho cụm nút bình chọn (upvote/downvote)
 interface VoteControlProps {
   score: number;
   userVote?: 1 | -1 | null;
@@ -12,6 +13,7 @@ interface VoteControlProps {
   disabled?: boolean;
 }
 
+// Component hiển thị điểm bình chọn kèm nút upvote và downvote
 export const VoteControl: React.FC<VoteControlProps> = ({
   score,
   userVote = null,

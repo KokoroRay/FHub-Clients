@@ -10,6 +10,7 @@ import {
 import { useTheme } from '../../context/ThemeContext';
 import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
 
+// Props cho component Input mở rộng từ TextInputProps
 interface InputProps extends TextInputProps {
   label?: string;
   error?: string;
@@ -18,6 +19,7 @@ interface InputProps extends TextInputProps {
   containerStyle?: ViewStyle;
 }
 
+// Component ô nhập liệu có hỗ trợ nhãn, icon trái/phải và thông báo lỗi
 export const Input: React.FC<InputProps> = ({
   label,
   error,

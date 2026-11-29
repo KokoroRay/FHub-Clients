@@ -33,6 +33,7 @@ import {
   SemanticTagItem,
 } from '../../utils/tagUtils';
 
+// Trang danh sách bài viết và bộ sưu tập Series, hỗ trợ tìm kiếm, lọc, sắp xếp, bookmark và vote
 export const ArticleListPage: React.FC = () => {
   const { currentUser } = useAuth();
   const { locale, t } = useLanguage();
@@ -40,6 +41,7 @@ export const ArticleListPage: React.FC = () => {
   const [shareModalData, setShareModalData] = useState<{ isOpen: boolean; title: string; url: string; description?: string } | null>(null);
   const [deletingArticle, setDeletingArticle] = useState<Article | null>(null);
 
+  // Sao chép liên kết bài viết vào clipboard
   const handleShare = (id: string, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -52,6 +54,7 @@ export const ArticleListPage: React.FC = () => {
     }
   };
 
+  // Xóa bài viết và cập nhật danh sách hiển thị
   const handleDeleteArticle = async (id: string | number) => {
     const numId = Number(String(id).replace(/\D/g, ''));
     if (numId) {
@@ -76,7 +79,7 @@ export const ArticleListPage: React.FC = () => {
   const [allTags, setAllTags] = useState<SemanticTagItem[]>(FALLBACK_ALL_TAGS);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Load all DB semantic tags on mount
+  // Tải toàn bộ semantic tag từ DB khi mount
   useEffect(() => {
     let isMounted = true;
     loadAllSemanticTags().then((tags) => {
@@ -89,6 +92,7 @@ export const ArticleListPage: React.FC = () => {
     };
   }, []);
 
+  // Tải danh sách bài viết theo từ khóa tìm kiếm và đồng bộ hồ sơ tác giả, bookmark, vote
   useEffect(() => {
     const fetchArticles = async () => {
       setIsLoading(true);
@@ -135,7 +139,7 @@ export const ArticleListPage: React.FC = () => {
           });
           setApiArticles(mapped);
 
-          // Batch load real author profiles asynchronously
+          // Tải bất đồng bộ hồ sơ tác giả theo lô
           const authorIds = Array.from(
             new Set(
               res.items
@@ -176,7 +180,7 @@ export const ArticleListPage: React.FC = () => {
             }).catch(() => {});
           }
 
-          // Synchronize bookmarks and votes from interaction service
+          // Đồng bộ trạng thái bookmark và lượt vote từ interaction service
           try {
             const [bList, myVotes] = await Promise.all([
               bookmarkApi.getBookmarks('Article'),
@@ -230,6 +234,7 @@ export const ArticleListPage: React.FC = () => {
 
   const [seriesList, setSeriesList] = useState<Series[]>([]);
 
+  // Tải danh sách bộ sưu tập Series theo từ khóa tìm kiếm
   useEffect(() => {
     let isMounted = true;
     const fetchSeries = async () => {
@@ -264,6 +269,7 @@ export const ArticleListPage: React.FC = () => {
     return () => { isMounted = false; };
   }, [searchQuery]);
 
+  // Thêm hoặc gỡ bookmark bài viết với cập nhật lạc quan (optimistic update)
   const toggleBookmark = async (id: string, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -299,6 +305,7 @@ export const ArticleListPage: React.FC = () => {
     }
   };
 
+  // Bật/tắt lượt thích (upvote) bài viết và gửi thông báo cho tác giả
   const toggleLike = async (id: string, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -362,6 +369,7 @@ export const ArticleListPage: React.FC = () => {
     return ['ALL', ...allTags.map((t) => t.name)];
   }, [allTags]);
 
+  // Lọc và sắp xếp danh sách bài viết theo chuyên mục, từ khóa và tiêu chí sắp xếp
   const filteredArticles = allArticles
     .filter((art: Article) => {
       const matchCat =
@@ -387,7 +395,7 @@ export const ArticleListPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* 1. Header Title Area (Figma #95:8171) */}
+      {/* Tiêu đề trang và nút tạo mới */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
@@ -424,9 +432,9 @@ export const ArticleListPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 2. Search & Filters Toolbar (Figma #95:7778) */}
+      {/* Thanh tìm kiếm, chuyển tab và bộ lọc */}
       <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-3.5 space-y-3">
-        {/* Top bar: Search input & Tab switcher */}
+        {/* Ô tìm kiếm và bộ chuyển tab Bài viết / Series */}
         <div className="flex flex-col sm:flex-row items-center gap-3">
           <div className="relative flex-1 w-full">
             <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -463,10 +471,10 @@ export const ArticleListPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Dropdowns row */}
+        {/* Hàng bộ lọc chuyên mục và sắp xếp */}
         {activeTab === 'articles' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            {/* Category Dropdown */}
+            {/* Bộ lọc chuyên mục */}
             <div className="relative">
               <select
                 value={selectedCategory}
@@ -482,7 +490,7 @@ export const ArticleListPage: React.FC = () => {
               <ChevronDown className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
             </div>
 
-            {/* Sort Dropdown */}
+            {/* Bộ lọc sắp xếp */}
             <div className="relative">
               <select
                 value={sortBy}
@@ -499,7 +507,7 @@ export const ArticleListPage: React.FC = () => {
         )}
       </div>
 
-      {/* 3. Articles 2-Column Grid (Figma #95:7806) */}
+      {/* Lưới danh sách bài viết 2 cột */}
       {activeTab === 'articles' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {filteredArticles.length === 0 ? (
@@ -527,7 +535,7 @@ export const ArticleListPage: React.FC = () => {
                   className="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 flex flex-col justify-between hover:border-slate-300 hover:shadow-xs transition-all"
                 >
                   <div className="space-y-3">
-                    {/* Top Row: Category pill & Date */}
+                    {/* Nhãn chuyên mục và ngày đăng */}
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-[#0076D1] border border-blue-100">
                         {t(art.category || 'Development')}
@@ -541,7 +549,7 @@ export const ArticleListPage: React.FC = () => {
                       </span>
                     </div>
 
-                    {/* Title & Description */}
+                    {/* Tiêu đề và tóm tắt bài viết */}
                     <div>
                       <Link
                         to={`/articles/${art.id}`}
@@ -555,10 +563,10 @@ export const ArticleListPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Author Info & Card Footer */}
+                  {/* Thông tin tác giả và chân thẻ bài viết */}
                   <div className="pt-4 border-t border-slate-100 mt-4 space-y-3">
                     <div className="flex items-center justify-between text-xs">
-                      {/* Author Info */}
+                      {/* Thông tin tác giả */}
                       <UserHoverCard
                         userId={art.author.id}
                         initialData={{
@@ -589,7 +597,7 @@ export const ArticleListPage: React.FC = () => {
                         </div>
                       </UserHoverCard>
 
-                      {/* Metrics */}
+                      {/* Lượt xem và lượt thích */}
                       <div className="flex items-center gap-3 text-slate-500 font-semibold">
                         <span className="flex items-center gap-1" title={t("Views")}>
                           <Eye className="w-3.5 h-3.5 text-slate-400" />
@@ -610,7 +618,7 @@ export const ArticleListPage: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Card Footer Actions */}
+                    {/* Các nút thao tác ở chân thẻ */}
                     <div className="flex items-center justify-between text-xs pt-1">
                       <Link
                         to={`/articles/${art.id}`}
@@ -670,7 +678,7 @@ export const ArticleListPage: React.FC = () => {
           )}
         </div>
       ) : (
-        /* Series Collections View */
+        /* Danh sách bộ sưu tập Series */
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {filteredSeries.map((s) => (
             <div
@@ -722,7 +730,7 @@ export const ArticleListPage: React.FC = () => {
         </div>
       )}
 
-      {/* Series Modal */}
+      {/* Modal tạo mới Series */}
       <SeriesModal
         isOpen={isSeriesModalOpen}
         onClose={() => setIsSeriesModalOpen(false)}

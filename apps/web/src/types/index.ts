@@ -1,3 +1,4 @@
+// Các vai trò người dùng trong hệ thống FHub
 export type UserRole =
   | 'Admin'
   | 'Staff'
@@ -7,8 +8,10 @@ export type UserRole =
   | 'Alumni'
   | 'Guest';
 
+// Mã phân hiệu / cơ sở đào tạo FPT
 export type CampusCode = 'HL' | 'HCM' | 'DN' | 'CT' | 'QN' | 'HN' | 'ALL' | 'GLOBAL';
 
+// Thông tin cơ sở đào tạo
 export interface Campus {
   id: string;
   code: CampusCode;
@@ -18,6 +21,7 @@ export interface Campus {
   studentCount: number;
 }
 
+// Thông tin ngành học
 export interface Major {
   id: string;
   code: string;
@@ -27,6 +31,7 @@ export interface Major {
   totalCourses: number;
 }
 
+// Thông tin hồ sơ người dùng cốt lõi
 export interface User {
   id: string;
   email: string;
@@ -45,6 +50,7 @@ export interface User {
   badges: BadgeItem[];
 }
 
+// Thông tin huy hiệu thành tích người dùng
 export interface BadgeItem {
   id: string;
   name: string;
@@ -56,6 +62,7 @@ export interface BadgeItem {
   karmaReward?: number;
 }
 
+// Thông tin nút môn học (Course Node) trong cây học thuật
 export interface CourseNode {
   id: string;
   code: string;
@@ -74,6 +81,7 @@ export interface CourseNode {
   prerequisites?: string[];
 }
 
+// Bài viết hỏi đáp (Q&A) của cộng đồng
 export interface QuestionPost {
   id: string;
   title: string;
@@ -102,6 +110,7 @@ export interface QuestionPost {
   updatedAt?: string;
 }
 
+// Câu trả lời cho một bài hỏi đáp
 export interface Answer {
   id: string;
   questionId: string;
@@ -124,6 +133,7 @@ export interface Answer {
   createdAt: string;
 }
 
+// Bình luận con gắn với câu hỏi hoặc câu trả lời
 export interface CommentItem {
   id: string;
   parentId: string;
@@ -136,6 +146,7 @@ export interface CommentItem {
   createdAt: string;
 }
 
+// Bài viết chia sẻ kiến thức / công nghệ
 export interface TechArticle {
   id: string;
   title: string;
@@ -167,6 +178,7 @@ export interface TechArticle {
 
 export type Article = TechArticle;
 
+// Quy trình / hướng dẫn thực hành theo từng bước được chia sẻ
 export interface SharedWorkflow {
   id: string;
   title: string;
@@ -196,6 +208,7 @@ export interface SharedWorkflow {
   createdAt: string;
 }
 
+// Thông tin một tệp đính kèm trong tài liệu học tập
 export interface StudyMaterialFile {
   id: string;
   fileName: string;
@@ -205,6 +218,7 @@ export interface StudyMaterialFile {
   displayOrder: number;
 }
 
+// Tài liệu học tập chia sẻ theo môn học
 export interface StudyMaterial {
   id: string;
   title: string;
@@ -227,6 +241,7 @@ export interface StudyMaterial {
 }
 
 
+// Đánh giá môn học từ sinh viên
 export interface CourseReview {
   id: string;
   courseCode: string;
@@ -235,9 +250,9 @@ export interface CourseReview {
     fullName: string;
     avatarUrl?: string;
   };
-  rating: number; // 1-5
-  workloadRating: number; // 1-5
-  difficultyRating: number; // 1-5
+  rating: number; // Điểm từ 1 đến 5
+  workloadRating: number; // Điểm từ 1 đến 5
+  difficultyRating: number; // Điểm từ 1 đến 5
   comment: string;
   semesterTaken: string;
   lecturerName?: string;
@@ -245,6 +260,7 @@ export interface CourseReview {
   createdAt: string;
 }
 
+// Tin nhắn trực tiếp giữa hai người dùng
 export interface DirectMessage {
   id: string;
   conversationId: string;
@@ -255,6 +271,7 @@ export interface DirectMessage {
   isRead: boolean;
 }
 
+// Cuộc trò chuyện trong danh sách tin nhắn
 export interface Conversation {
   id: string;
   participant: {
@@ -269,6 +286,7 @@ export interface Conversation {
   unreadCount: number;
 }
 
+// Thông báo hệ thống gửi tới người dùng
 export interface SystemNotification {
   id: string;
   title: string;
@@ -279,6 +297,7 @@ export interface SystemNotification {
   createdAt: string;
 }
 
+// Phiếu yêu cầu hỗ trợ (Support Ticket)
 export interface SupportTicket {
   id: string;
   ticketCode: string;
@@ -297,6 +316,7 @@ export interface SupportTicket {
   updatedAt: string;
 }
 
+// Bản ghi nhật ký kiểm toán hệ thống
 export interface SystemAuditLog {
   id: string;
   timestamp: string;
@@ -310,6 +330,7 @@ export interface SystemAuditLog {
   details: string;
 }
 
+// Trạng thái sức khỏe của một microservice
 export interface ServiceHealthStatus {
   serviceName: string;
   status: 'HEALTHY' | 'DEGRADED' | 'DOWN';
@@ -318,6 +339,7 @@ export interface ServiceHealthStatus {
   lastChecked: string;
 }
 
+// Chuỗi bài viết / nội dung liên kết theo thứ tự (Series)
 export interface Series {
   id: string;
   title: string;
@@ -340,6 +362,7 @@ export interface Series {
   updatedAt?: string;
 }
 
+// Thống kê lượt bình chọn (upvote/downvote) và danh sách người đã bình chọn
 export interface VotingStats {
   targetId: string;
   upvotesCount: number;

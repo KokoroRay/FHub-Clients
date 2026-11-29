@@ -5,6 +5,7 @@ import { authApi } from '../services/api/authApi';
 import { profileApi } from '../services/api/studentApi';
 import { subscribeUnauthorized } from '../services/api/client';
 
+// Kiểu dữ liệu và các phương thức xác thực cung cấp bởi AuthContext
 export interface AuthContextType {
   currentUser: User | null;
   token: string | null;
@@ -28,18 +29,21 @@ export interface AuthContextType {
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Provider quản lý phiên đăng nhập, JWT token, hồ sơ người dùng và cơ sở FPTU hiện tại
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [currentCampus, setCurrentCampus] = useState<string>('ALL');
 
+  // Xóa toàn bộ dữ liệu phiên đăng nhập cục bộ trong AsyncStorage và State
   const clearLocalSession = useCallback(async () => {
     await AsyncStorage.multiRemove(['fhub_token', 'fhub_refresh_token', 'fhub_user']);
     setToken(null);
     setCurrentUser(null);
   }, []);
 
+  // Bổ sung thông tin hồ sơ chi tiết từ profile API và đồng bộ lại vào AsyncStorage
   const hydrateUserProfile = useCallback(async (baseUser: User) => {
     if (!baseUser.userId) return;
     try {
@@ -66,10 +70,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         await AsyncStorage.setItem('fhub_user', JSON.stringify(merged));
       }
     } catch {
-      // Keep base auth user if profile service is temporarily unavailable
+      // Giữ nguyên thông tin user cơ bản nếu dịch vụ hồ sơ tạm thời lỗi
     }
   }, []);
 
+  // Lắng nghe sự kiện 401 Unauthorized từ API client để tự động đăng xuất cục bộ
   useEffect(() => {
     const unsubscribe = subscribeUnauthorized(() => {
       setToken(null);
@@ -78,6 +83,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return unsubscribe;
   }, []);
 
+  // Khôi phục phiên đăng nhập và cơ sở đã chọn từ AsyncStorage khi khởi động ứng dụng
   useEffect(() => {
     const loadSession = async () => {
       try {
@@ -93,7 +99,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         if (storedToken && storedUser) {
           const parsedUser: User = JSON.parse(storedUser);
-          // Reject stale mock tokens from previous builds
+          // Loại bỏ mock token cũ còn sót lại từ các bản build trước
           if (storedToken.startsWith('mock')) {
             await clearLocalSession();
           } else {
@@ -113,11 +119,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     loadSession();
   }, [clearLocalSession, hydrateUserProfile]);
 
+  // Cập nhật cơ sở FPTU đang chọn và lưu vào AsyncStorage
   const setCampus = async (campusCode: string) => {
     setCurrentCampus(campusCode);
     await AsyncStorage.setItem('fhub_campus', campusCode).catch(() => {});
   };
 
+  // Đăng nhập bằng email/mật khẩu và lưu token cùng thông tin người dùng
   const login = async (email: string, password: string) => {
     const res = await authApi.login(email, password);
     await AsyncStorage.setItem('fhub_token', res.token);
@@ -134,6 +142,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     hydrateUserProfile(res.user);
   };
 
+  // Đăng nhập bằng Google ID token và lưu phiên làm việc
   const googleLogin = async (idToken: string) => {
     const res = await authApi.googleLogin(idToken);
     await AsyncStorage.setItem('fhub_token', res.token);
@@ -150,6 +159,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     hydrateUserProfile(res.user);
   };
 
+  // Đăng ký tài khoản mới và tự động khởi tạo phiên đăng nhập
   const register = async (payload: {
     fullName: string;
     studentCode?: string;
@@ -169,25 +179,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     hydrateUserProfile(res.user);
   };
 
+  // Làm mới hồ sơ người dùng hiện tại từ máy chủ
   const refreshProfile = async () => {
     if (currentUser) {
       await hydrateUserProfile(currentUser);
     }
   };
 
+  // Đăng xuất khỏi máy chủ, Google Sign-In và xóa phiên cục bộ
   const logout = async () => {
     try {
       const rt = await AsyncStorage.getItem('fhub_refresh_token');
       await authApi.logout(rt || undefined);
     } catch {
-      // Always clear local session even if server logout fails
+      // Luôn xóa phiên cục bộ kể cả khi gọi API đăng xuất thất bại
     } finally {
       try {
         // eslint-disable-next-line @typescript-eslint/no-require-imports
         const gs = require('@react-native-google-signin/google-signin');
         await gs?.GoogleSignin?.signOut?.();
       } catch {
-        // Ignore when running in Expo Go or not signed in with Google
+        // Bỏ qua khi chạy trên Expo Go hoặc người dùng không đăng nhập bằng Google
       }
       await clearLocalSession();
     }
@@ -214,6 +226,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 };
 
+// Hook truy cập AuthContext, báo lỗi nếu dùng ngoài AuthProvider
 export function useAuth(): AuthContextType {
   const ctx = useContext(AuthContext);
   if (!ctx) {

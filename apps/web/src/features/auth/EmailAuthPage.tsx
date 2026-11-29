@@ -7,6 +7,7 @@ import { authApi } from '../../services/api/adminApi';
 import { validateFptEmail } from '../../utils/fptEmailValidator';
 import { User } from '../../types';
 
+// Trang đăng nhập bằng Email và mật khẩu sinh viên/cán bộ FPT
 export const EmailAuthPage: React.FC = () => {
   const { login } = useAuth();
   const { t } = useLanguage();
@@ -18,6 +19,7 @@ export const EmailAuthPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  // Xác thực đầu vào, gọi API đăng nhập, lưu token và điều hướng theo vai trò
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) {
@@ -90,7 +92,7 @@ export const EmailAuthPage: React.FC = () => {
   return (
     <div className="w-full max-w-lg mx-auto space-y-6">
       <div className="bg-white rounded-2xl shadow-xl border border-slate-200/80 p-8 sm:p-10 space-y-6">
-        {/* Header with Back button */}
+        {/* Thanh tiêu đề kèm nút quay lại */}
         <div className="flex items-center justify-between">
           <button
             type="button"
@@ -144,7 +146,7 @@ export const EmailAuthPage: React.FC = () => {
               <label className="block text-xs font-bold text-slate-700">
                 {t('auth.passwordLabel', 'Mật Khẩu *')}
               </label>
-              {/* Button: "Forgot password" */}
+              {/* Liên kết quên mật khẩu */}
               <button
                 type="button"
                 onClick={() => navigate('/forgot-password')}
@@ -195,7 +197,7 @@ export const EmailAuthPage: React.FC = () => {
           </button>
         </form>
 
-        {/* Action: "Register Account" */}
+        {/* Điều hướng sang trang đăng ký tài khoản mới */}
         <div className="pt-4 border-t border-slate-100 text-center space-y-2">
           <p className="text-xs text-slate-500">{t('auth.noAccountYet', 'Chưa có tài khoản sinh viên FHub?')}</p>
           <button

@@ -22,17 +22,20 @@ import { articleApi, contentMediaApi } from '../../services/api/contentApi';
 import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
 import { extractApiError } from '../../utils/formatters';
 
+// Màn hình soạn và xuất bản bài viết chia sẻ kiến thức mới
 export const CreateArticleScreen: React.FC = () => {
   const navigation = useNavigation();
   const queryClient = useQueryClient();
   const { colors } = useTheme();
 
+  // State lưu nội dung bài viết và trạng thái tải ảnh bìa
   const [title, setTitle] = useState('');
   const [summary, setSummary] = useState('');
   const [content, setContent] = useState('');
   const [coverImageUrl, setCoverImageUrl] = useState('');
   const [uploadingCover, setUploadingCover] = useState(false);
 
+  // Xin quyền thư viện ảnh, chọn ảnh bìa và tải lên máy chủ media
   const pickCover = async () => {
     try {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -63,6 +66,7 @@ export const CreateArticleScreen: React.FC = () => {
     }
   };
 
+  // Gọi API tạo bài viết và làm mới cache danh sách bài viết
   const createMutation = useMutation({
     mutationFn: () =>
       articleApi.createArticle({
@@ -82,6 +86,7 @@ export const CreateArticleScreen: React.FC = () => {
     onError: (err) => Alert.alert('Không thể đăng bài viết', extractApiError(err)),
   });
 
+  // Kiểm tra độ dài tối thiểu của tiêu đề và nội dung trước khi xuất bản
   const handleSubmit = () => {
     if (title.trim().length < 5) {
       Alert.alert('Thiếu thông tin', 'Tiêu đề bài viết cần tối thiểu 5 ký tự.');
@@ -101,6 +106,7 @@ export const CreateArticleScreen: React.FC = () => {
     >
       <HeaderBar title="Viết bài viết mới" showBack showSearch={false} showNotifications={false} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {/* Khu vực chọn và xem trước ảnh bìa */}
         <TouchableOpacity
           onPress={pickCover}
           disabled={uploadingCover}

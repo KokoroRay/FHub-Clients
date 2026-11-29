@@ -8,6 +8,7 @@ import { LanguageProvider } from './context/LanguageContext';
 import { RealtimeProvider } from './context/RealtimeContext';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 
+// Khởi tạo React Query client với cấu hình retry và tắt refetch khi focus lại cửa sổ
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -17,6 +18,7 @@ const queryClient = new QueryClient({
   },
 });
 
+// Component gốc bọc toàn bộ Provider (ngôn ngữ, bắt lỗi, query, xác thực, giao diện, realtime) và Router
 function App() {
   return (
     <LanguageProvider>

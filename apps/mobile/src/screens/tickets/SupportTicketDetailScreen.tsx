@@ -29,6 +29,7 @@ import { extractApiError, formatRelativeTime } from '../../utils/formatters';
 
 type RouteP = RouteProp<RootStackParamList, 'SupportTicketDetail'>;
 
+// Màn hình chi tiết phiếu hỗ trợ: xem thông tin, trao đổi phản hồi và đóng/mở lại phiếu
 export const SupportTicketDetailScreen: React.FC = () => {
   const route = useRoute<RouteP>();
   const insets = useSafeAreaInsets();
@@ -43,6 +44,7 @@ export const SupportTicketDetailScreen: React.FC = () => {
     queryFn: () => studentSupportTicketApi.getTicketById(ticketId),
   });
 
+  // Gửi tin nhắn phản hồi mới vào phiếu hỗ trợ
   const replyMutation = useMutation({
     mutationFn: (msg: string) => studentSupportTicketApi.addReply(ticketId, msg),
     onSuccess: () => {
@@ -53,6 +55,7 @@ export const SupportTicketDetailScreen: React.FC = () => {
     onError: (err) => Alert.alert('Không thể gửi phản hồi', extractApiError(err)),
   });
 
+  // Cập nhật trạng thái đóng hoặc mở lại phiếu hỗ trợ
   const statusMutation = useMutation({
     mutationFn: (nextStatus: 'OPEN' | 'CLOSED') =>
       studentSupportTicketApi.updateStatus(ticketId, nextStatus),

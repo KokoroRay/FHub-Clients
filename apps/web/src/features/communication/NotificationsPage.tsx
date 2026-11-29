@@ -29,23 +29,24 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useRealtime } from '../../context/RealtimeContext';
 
 
+// Tách các URL hình ảnh khỏi chuỗi Markdown và trả về văn bản sạch cùng danh sách ảnh
 function extractMediaUrlsFromMarkdown(markdown?: string): { cleanText: string; imageUrls: string[] } {
   if (!markdown) return { cleanText: '', imageUrls: [] };
   const imageUrls: string[] = [];
 
-  // Match ![alt](url)
+  // Khớp cú pháp ảnh Markdown ![alt](url)
   let cleanText = markdown.replace(/!\[.*?\]\((https?:\/\/[^\s\)]+)\)/g, (_, url) => {
     if (!imageUrls.includes(url)) imageUrls.push(url);
     return '';
   });
 
-  // Match [image.png](url) or similar media links
+  // Khớp liên kết tệp ảnh dạng [image.png](url)
   cleanText = cleanText.replace(/\[([^\]]+?\.(?:png|jpg|jpeg|webp|gif))\]\((https?:\/\/[^\s\)]+)\)/gi, (_, _fn, url) => {
     if (!imageUrls.includes(url)) imageUrls.push(url);
     return '';
   });
 
-  // Match bare image URLs
+  // Khớp đường dẫn URL ảnh trực tiếp
   cleanText = cleanText.replace(/(https?:\/\/[^\s\)]+?\.(?:png|jpg|jpeg|webp|gif))/gi, (match) => {
     if (!imageUrls.includes(match)) imageUrls.push(match);
     return '';
@@ -54,6 +55,7 @@ function extractMediaUrlsFromMarkdown(markdown?: string): { cleanText: string; i
   return { cleanText: cleanText.trim(), imageUrls };
 }
 
+// Cấu trúc hiển thị của một thông báo trên giao diện
 interface NotificationItem {
   id: string;
   type: 'message' | 'article' | 'material' | 'evaluation' | 'community' | 'moderation';
@@ -68,6 +70,7 @@ interface NotificationItem {
   isRead: boolean;
 }
 
+// Trang trung tâm thông báo hỗ trợ lọc, đồng bộ WebSocket thời gian thực và kháng cáo kiểm duyệt
 export const NotificationsPage: React.FC = () => {
   const navigate = useNavigate();
   const { formatDate, formatTime, locale, t } = useLanguage();
@@ -83,6 +86,7 @@ export const NotificationsPage: React.FC = () => {
   const [isSubmittingAppeal, setIsSubmittingAppeal] = useState(false);
   const [appealSuccessMsg, setAppealSuccessMsg] = useState<string | null>(null);
 
+  // Tải danh sách nội dung bị tạm giữ khi mở Modal chi tiết thông báo
   useEffect(() => {
     if (detailNotif) {
       setAppealReasonText('');
@@ -93,6 +97,7 @@ export const NotificationsPage: React.FC = () => {
     }
   }, [detailNotif]);
 
+  // Gửi đơn kháng cáo kiểm duyệt cho nội dung đang bị tạm giữ
   const handleModalAppealSubmit = async (item: QuarantinedItemDto) => {
     if (!appealReasonText.trim()) {
       alert(t('Vui lòng nhập lý do hoặc giải trình kháng cáo.'));
@@ -110,6 +115,7 @@ export const NotificationsPage: React.FC = () => {
     }
   };
 
+  // Tải danh sách thông báo từ API và ánh xạ loại, nhãn, màu sắc tương ứng
   const fetchLiveNotifications = async () => {
     try {
       setLoading(true);
@@ -185,7 +191,7 @@ export const NotificationsPage: React.FC = () => {
     fetchLiveNotifications();
   }, []);
 
-  // Real-time synchronization for notifications
+  // Lắng nghe sự kiện WebSocket thời gian thực để cập nhật trạng thái thông báo
   useEffect(() => {
     const unsubNew = on('NOTIFICATION_NEW', () => {
       fetchLiveNotifications();
@@ -220,6 +226,7 @@ export const NotificationsPage: React.FC = () => {
     return true;
   });
 
+  // Đánh dấu một thông báo là đã đọc
   const handleMarkAsRead = async (id: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     try {
@@ -230,6 +237,7 @@ export const NotificationsPage: React.FC = () => {
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
   };
 
+  // Đảo trạng thái đã đọc / chưa đọc của thông báo
   const handleToggleRead = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     const target = notifications.find(n => n.id === id);
@@ -245,6 +253,7 @@ export const NotificationsPage: React.FC = () => {
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: !n.isRead } : n));
   };
 
+  // Xóa thông báo khỏi API và danh sách hiện tại
   const handleDelete = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     try {
@@ -255,6 +264,7 @@ export const NotificationsPage: React.FC = () => {
     setNotifications(prev => prev.filter(n => n.id !== id));
   };
 
+  // Đánh dấu tất cả thông báo là đã đọc
   const handleMarkAllAsRead = async () => {
     try {
       await notificationApi.markAllAsRead();
@@ -264,10 +274,12 @@ export const NotificationsPage: React.FC = () => {
     setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
   };
 
+  // Tải lại toàn bộ luồng thông báo từ máy chủ
   const handleResetFeed = () => {
     fetchLiveNotifications();
   };
 
+  // Trả về biểu tượng tương ứng theo từng loại thông báo
   const getTypeIcon = (type: NotificationItem['type']) => {
     switch (type) {
       case 'message':
@@ -286,7 +298,7 @@ export const NotificationsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 w-full pb-12">
-      {/* Header & Interactive Filter Bar (Figma #106:8199) */}
+      {/* Tiêu đề trang và thanh Filter theo trạng thái đọc */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2">
         <div>
           <div className="flex items-center gap-3 mb-1">
@@ -302,7 +314,7 @@ export const NotificationsPage: React.FC = () => {
           </p>
         </div>
 
-        {/* Tablist & Controls */}
+        {/* Các tab lọc và nút thao tác nhanh */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           <div className="inline-flex bg-slate-100 p-1 rounded-xl text-xs font-medium border border-slate-200">
             <button
@@ -372,9 +384,9 @@ export const NotificationsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Notification List Box (Figma #106:8233) */}
+      {/* Khung danh sách thông báo chính */}
       <div className="bg-white rounded-2xl shadow-xs border border-slate-100 overflow-hidden">
-        {/* Stream Feed Header Bar */}
+        {/* Thanh tiêu đề luồng thông báo */}
         <div className="flex items-center justify-between px-6 py-3 border-b border-slate-100 bg-slate-50/50">
           <div className="flex items-center gap-3">
             <span className="font-mono text-xs font-semibold tracking-wider text-slate-500 uppercase">
@@ -400,7 +412,7 @@ export const NotificationsPage: React.FC = () => {
           </button>
         </div>
 
-        {/* Notifications Items Container */}
+        {/* Danh sách các mục thông báo */}
         {filteredNotifications.length === 0 ? (
           <div className="py-16 text-center text-slate-400">
             <Bell className="w-10 h-10 mx-auto mb-3 opacity-30" />
@@ -417,12 +429,12 @@ export const NotificationsPage: React.FC = () => {
                   !notif.isRead ? 'bg-blue-50/30' : 'bg-white'
                 }`}
               >
-                {/* Type Icon Container */}
+                {/* Biểu tượng loại thông báo */}
                 <div className="shrink-0 mt-0.5 p-2.5 rounded-xl bg-slate-100 border border-slate-200 group-hover:bg-white group-hover:shadow-xs transition-all">
                   {getTypeIcon(notif.type)}
                 </div>
 
-                {/* Content Area */}
+                {/* Khu vực nội dung thông báo */}
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2 mb-1">
                     <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border ${notif.typeColor}`}>
@@ -454,7 +466,7 @@ export const NotificationsPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Status Dot & Action Controls */}
+                {/* Chấm trạng thái chưa đọc và các nút thao tác */}
                 <div className="shrink-0 flex items-center gap-1.5 self-center ml-2">
                   {!notif.isRead && (
                     <span className="w-2.5 h-2.5 rounded-full bg-[#0076D1] ring-4 ring-blue-100 mr-2" />
@@ -485,7 +497,7 @@ export const NotificationsPage: React.FC = () => {
         )}
       </div>
 
-      {/* Notification Detail Modal */}
+      {/* Modal chi tiết thông báo và khu vực kháng cáo kiểm duyệt */}
       {detailNotif && (() => {
         const isModerationNotice = detailNotif.type === 'moderation' ||
           detailNotif.description.includes('kháng cáo') ||
@@ -507,7 +519,7 @@ export const NotificationsPage: React.FC = () => {
         return (
           <div id="modal-notification-detail" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in overflow-y-auto">
             <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 max-w-xl w-full p-6 space-y-4 my-8">
-              {/* Header */}
+              {/* Phần đầu Modal */}
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-2">
                   <span className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${detailNotif.typeColor}`}>
@@ -525,14 +537,14 @@ export const NotificationsPage: React.FC = () => {
                 </button>
               </div>
 
-              {/* Title */}
+              {/* Tiêu đề thông báo */}
               <div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                   {detailNotif.title}
                 </h3>
               </div>
 
-              {/* Moderation Warning & Violation Details */}
+              {/* Cảnh báo kiểm duyệt và chi tiết lý do vi phạm */}
               {isModerationNotice && (
                 <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/50 space-y-2">
                   <div className="flex items-center gap-2 text-rose-800 dark:text-rose-200 font-bold text-xs">
@@ -553,7 +565,7 @@ export const NotificationsPage: React.FC = () => {
                 </div>
               )}
 
-              {/* Post Content & Media Preview (Images clearly rendered, no raw markdown links) */}
+              {/* Nội dung bài viết và ảnh xem trước đã trích xuất */}
               <div className="space-y-2">
                 <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
                   Nội dung bài viết:
@@ -569,7 +581,7 @@ export const NotificationsPage: React.FC = () => {
                   </p>
                 )}
 
-                {/* Rendered Image Previews */}
+                {/* Lưới hình ảnh xem trước */}
                 {extractedMedia.imageUrls.length > 0 && (
                   <div className="space-y-1.5 pt-1">
                     <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-400">
@@ -604,7 +616,7 @@ export const NotificationsPage: React.FC = () => {
                 )}
               </div>
 
-              {/* Appeal Section (Kháng cáo) */}
+              {/* Khu vực gửi kháng cáo kiểm duyệt */}
               {isModerationNotice && (
                 <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 space-y-3">
                   <div className="flex items-center gap-2 text-amber-900 dark:text-amber-100 font-bold text-xs">
@@ -675,7 +687,7 @@ export const NotificationsPage: React.FC = () => {
                 </div>
               )}
 
-              {/* Footer */}
+              {/* Chân Modal */}
               <div className="flex justify-end pt-2">
                 <button
                   onClick={() => setDetailNotif(null)}
@@ -689,7 +701,7 @@ export const NotificationsPage: React.FC = () => {
         );
       })()}
 
-      {/* 3.12.3 Delete Notification Confirmation Modal */}
+      {/* Modal xác nhận xóa thông báo */}
       {deleteTargetId && (
         <div id="modal-delete-notification" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-6 space-y-4 animate-in fade-in">
@@ -726,7 +738,7 @@ export const NotificationsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Notification Delivery Info Card (Figma #106:8424) */}
+      {/* Thẻ thông tin cấu hình gửi email tổng hợp định kỳ */}
       <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5">
           <div className="p-2.5 rounded-xl bg-blue-50 text-[#0076D1] border border-blue-100 shrink-0">

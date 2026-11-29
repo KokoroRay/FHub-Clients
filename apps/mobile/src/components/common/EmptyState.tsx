@@ -5,6 +5,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
 import { Button } from './Button';
 
+// Props cho component EmptyState
 interface EmptyStateProps {
   icon?: keyof typeof Feather.glyphMap;
   title: string;
@@ -13,6 +14,7 @@ interface EmptyStateProps {
   onAction?: () => void;
 }
 
+// Component hiển thị trạng thái danh sách trống kèm nút hành động tuỳ chọn
 export const EmptyState: React.FC<EmptyStateProps> = ({
   icon = 'inbox',
   title,

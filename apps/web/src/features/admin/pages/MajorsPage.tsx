@@ -23,6 +23,7 @@ import { DetailedMajor } from '../../../types';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useMajors, useCreateMajor, useDeleteMajor } from '../../../services/api';
 
+// Trang quản trị danh sách ngành đào tạo (Majors)
 export const MajorsPage: React.FC = () => {
   const { confirm, confirmationDialog } = useConfirmDialog();
   const { t } = useLanguage();
@@ -37,7 +38,7 @@ export const MajorsPage: React.FC = () => {
   const [editingMajor, setEditingMajor] = useState<DetailedMajor | null>(null);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
 
-  // Form
+  // State dữ liệu form tạo mới ngành học
   const [newCode, setNewCode] = useState('');
   const [newName, setNewName] = useState('');
   const [newVnName, setNewVnName] = useState('');
@@ -45,6 +46,7 @@ export const MajorsPage: React.FC = () => {
   const [newHead, setNewHead] = useState('');
   const [newCredits, setNewCredits] = useState(144);
 
+  // Đồng bộ dữ liệu ngành học từ API vào State nội bộ
   useEffect(() => {
     if (majorsData?.items) {
       const mapped: DetailedMajor[] = majorsData.items.map((m: any) => ({
@@ -65,6 +67,7 @@ export const MajorsPage: React.FC = () => {
     }
   }, [majorsData]);
 
+  // Lọc danh sách ngành theo từ khóa tìm kiếm và khoa phụ trách
   const filteredMajors = majors.filter((m) => {
     const q = (searchQuery || '').toLowerCase();
     const codeMatch = (m?.code || '').toLowerCase().includes(q);
@@ -75,6 +78,7 @@ export const MajorsPage: React.FC = () => {
     return matchesSearch && matchesDept;
   });
 
+  // Xử lý tạo ngành học mới qua API (fallback cập nhật State cục bộ nếu lỗi)
   const handleCreateMajor = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCode.trim() || !newName.trim()) return;
@@ -117,6 +121,7 @@ export const MajorsPage: React.FC = () => {
     }
   };
 
+  // Xử lý xác nhận và xóa ngành học
   const handleDeleteMajor = async (majorId: string, majorName: string) => {
     if (await confirm(t("Delete major track {p0}?", undefined, { p0: majorName }))) {
       try {
@@ -142,7 +147,7 @@ export const MajorsPage: React.FC = () => {
         {key:'active', label:'Status', value:editingMajor.isActive ? 'Active' : 'Inactive', options:['Active','Inactive']},
       ]} onSave={async v => { await majorsApi.updateMajor(editingMajor.id, {majorName:v.name, description:v.description, isActive:v.active === 'Active'}); await refetch(); }} />}
       {confirmationDialog}
-      {/* Header */}
+      {/* Tiêu đề trang */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
@@ -172,7 +177,7 @@ export const MajorsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Filter Bar */}
+      {/* Thanh tìm kiếm và bộ lọc khoa */}
       <div className="p-4 bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col md:flex-row items-center gap-3">
         <div className="relative flex-1 w-full">
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -199,7 +204,7 @@ export const MajorsPage: React.FC = () => {
         </select>
       </div>
 
-      {/* Majors Grid (Figma 59:9018) */}
+      {/* Lưới danh sách ngành học */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredMajors.length === 0 ? (
           <div className="col-span-full p-8 text-center bg-white rounded-xl border border-slate-200 text-slate-400 text-xs">
@@ -272,7 +277,7 @@ export const MajorsPage: React.FC = () => {
         )}
       </div>
 
-      {/* Modal: Create Major */}
+      {/* Modal tạo mới ngành học */}
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4">

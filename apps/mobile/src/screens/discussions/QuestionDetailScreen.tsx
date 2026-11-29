@@ -35,6 +35,7 @@ import { extractApiError, formatRelativeTime, stripHtmlAndMarkdown } from '../..
 
 type RouteP = RouteProp<RootStackParamList, 'QuestionDetail'>;
 
+// Màn hình chi tiết câu hỏi, danh sách câu trả lời, bình luận và khung soạn phản hồi
 export const QuestionDetailScreen: React.FC = () => {
   const route = useRoute<RouteP>();
   const insets = useSafeAreaInsets();
@@ -44,11 +45,13 @@ export const QuestionDetailScreen: React.FC = () => {
   const { currentUser } = useAuth();
   const { questionId } = route.params;
 
+  // State quản lý khung soạn thảo (trả lời / bình luận), chế độ ẩn danh và modal báo cáo
   const [answerText, setAnswerText] = useState('');
   const [composerMode, setComposerMode] = useState<'answer' | 'comment'>('answer');
   const [isAnonymousReply, setIsAnonymousReply] = useState(false);
   const [reportVisible, setReportVisible] = useState(false);
 
+  // Truy vấn thông tin câu hỏi, câu trả lời, bình luận và thống kê bình chọn
   const questionQuery = useQuery({
     queryKey: ['question-detail', questionId],
     queryFn: () => questionApi.getQuestionById(questionId),
@@ -69,6 +72,7 @@ export const QuestionDetailScreen: React.FC = () => {
     queryFn: () => voteApi.getStats('QUESTION', questionId),
   });
 
+  // Bình chọn hoặc hủy bình chọn cho câu hỏi
   const voteMutation = useMutation({
     mutationFn: async (val: 1 | -1) => {
       if (voteStatsQuery.data?.myVoteValue === val) {
@@ -84,6 +88,7 @@ export const QuestionDetailScreen: React.FC = () => {
     onError: (err) => toast.error('Lỗi bình chọn', extractApiError(err)),
   });
 
+  // Lưu câu hỏi vào danh sách dấu trang cá nhân
   const bookmarkMutation = useMutation({
     mutationFn: () => bookmarkApi.addBookmark('QUESTION', questionId),
     onSuccess: () => {
@@ -93,6 +98,7 @@ export const QuestionDetailScreen: React.FC = () => {
     onError: (err) => toast.error('Không thể lưu', extractApiError(err)),
   });
 
+  // Gửi câu trả lời hoặc bình luận mới tùy theo chế độ khung soạn thảo
   const createAnswerMutation = useMutation({
     mutationFn: async (body: string): Promise<any> =>
       composerMode === 'comment'
@@ -108,6 +114,7 @@ export const QuestionDetailScreen: React.FC = () => {
     onError: (err) => toast.error('Không thể gửi nội dung', extractApiError(err)),
   });
 
+  // Bình chọn cho một câu trả lời cụ thể
   const voteAnswerMutation = useMutation({
     mutationFn: ({ answerId, value }: { answerId: number; value: 1 | -1 }) =>
       voteApi.vote({ target_type: 'ANSWER', target_id: answerId, vote_value: value }),
@@ -117,6 +124,7 @@ export const QuestionDetailScreen: React.FC = () => {
     onError: (err) => Alert.alert('Lỗi bình chọn', extractApiError(err)),
   });
 
+  // Chọn đáp án tốt nhất (chỉ dành cho tác giả câu hỏi)
   const markBestMutation = useMutation({
     mutationFn: (answerId: number) => questionApi.markBestAnswer(questionId, answerId),
     onSuccess: () => {
@@ -133,6 +141,7 @@ export const QuestionDetailScreen: React.FC = () => {
     question?.authorUserId && currentUser?.userId && Number(question.authorUserId) === Number(currentUser.userId)
   );
 
+  // Xử lý nhấn nút gửi câu trả lời / bình luận
   const handleSendAnswer = () => {
     if (!answerText.trim()) return;
     createAnswerMutation.mutate(answerText.trim());
@@ -286,7 +295,7 @@ export const QuestionDetailScreen: React.FC = () => {
               ))
             )}
 
-            {/* Question Comments Section (synced with Web FE) */}
+            {/* Danh sách bình luận câu hỏi */}
             {comments.length > 0 && (
               <View style={{ marginTop: 12 }}>
                 <Text style={[styles.sectionTitle, { color: colors.text }]}>
@@ -313,7 +322,7 @@ export const QuestionDetailScreen: React.FC = () => {
         )}
       </ScrollView>
 
-      {/* Answer / Comment Composer with Safe Area + Keyboard Padding */}
+      {/* Khung soạn thảo câu trả lời / bình luận có đệm Safe Area */}
       {!question?.areCommentsLocked && (
         <View
           style={[

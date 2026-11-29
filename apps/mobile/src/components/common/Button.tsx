@@ -11,6 +11,7 @@ import {
 import { useTheme } from '../../context/ThemeContext';
 import { BorderRadius, FontSize } from '../../constants/theme';
 
+// Props cho component Button dùng chung
 interface ButtonProps {
   title: string;
   onPress: () => void;
@@ -23,6 +24,7 @@ interface ButtonProps {
   textStyle?: StyleProp<TextStyle>;
 }
 
+// Component nút bấm chuẩn hỗ trợ nhiều biến thể, kích thước và trạng thái loading
 export const Button: React.FC<ButtonProps> = ({
   title,
   onPress,
@@ -37,6 +39,7 @@ export const Button: React.FC<ButtonProps> = ({
   const { colors } = useTheme();
   const isDisabled = disabled || loading;
 
+  // Cấu hình màu nền, màu chữ và màu viền theo variant
   const bgMap = {
     primary: colors.primary,
     secondary: colors.primaryLight,

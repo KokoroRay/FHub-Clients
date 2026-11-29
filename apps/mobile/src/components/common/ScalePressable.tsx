@@ -8,12 +8,14 @@ import {
   ViewStyle,
 } from 'react-native';
 
+// Props cho component ScalePressable mở rộng từ TouchableOpacityProps
 interface ScalePressableProps extends TouchableOpacityProps {
   scaleTo?: number;
   children: React.ReactNode;
   containerStyle?: StyleProp<ViewStyle>;
 }
 
+// Component nút nhấn có hiệu ứng thu phóng spring mượt khi chạm vào/nhả ra
 export const ScalePressable: React.FC<ScalePressableProps> = ({
   scaleTo = 0.96,
   style,
@@ -25,6 +27,7 @@ export const ScalePressable: React.FC<ScalePressableProps> = ({
 }) => {
   const scaleAnim = useRef(new Animated.Value(1)).current;
 
+  // Thu nhỏ nút khi người dùng bắt đầu nhấn xuống
   const handlePressIn = (e: GestureResponderEvent) => {
     Animated.spring(scaleAnim, {
       toValue: scaleTo,
@@ -35,6 +38,7 @@ export const ScalePressable: React.FC<ScalePressableProps> = ({
     onPressIn?.(e);
   };
 
+  // Trả nút về kích thước gốc khi người dùng nhả tay
   const handlePressOut = (e: GestureResponderEvent) => {
     Animated.spring(scaleAnim, {
       toValue: 1,

@@ -15,6 +15,7 @@ import { DetailedCampus } from '../../../types';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useCampuses, useCreateCampus } from '../../../services/api';
 
+// Trang quản lý danh mục phân hiệu Đại học FPT (xem, thêm mới, chỉnh sửa, xóa)
 export const CampusesPage: React.FC = () => {
   const { locale, t } = useLanguage();
   const { data: campusesData, isLoading, refetch } = useCampuses();
@@ -27,13 +28,14 @@ export const CampusesPage: React.FC = () => {
   const { confirm, confirmationDialog } = useConfirmDialog();
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
-  // New Campus Form State
+  // State của form thêm mới phân hiệu
   const [newCode, setNewCode] = useState('');
   const [newName, setNewName] = useState('');
   const [newLocation, setNewLocation] = useState('');
   const [newDirector, setNewDirector] = useState('');
   const [newEmail, setNewEmail] = useState('');
 
+  // Chuẩn hóa danh sách phân hiệu từ API vào state cục bộ
   useEffect(() => {
     if (campusesData?.items && campusesData.items.length > 0) {
       const mapped: DetailedCampus[] = campusesData.items.map((c: any) => ({
@@ -63,6 +65,7 @@ export const CampusesPage: React.FC = () => {
     }
   }, [campusesData]);
 
+  // Xử lý tạo mới phân hiệu và tải lại danh sách từ cơ sở dữ liệu
   const handleCreateCampus = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCode.trim() || !newName.trim()) return;
@@ -121,7 +124,7 @@ export const CampusesPage: React.FC = () => {
         />
       )}
 
-      {/* Header */}
+      {/* Tiêu đề trang và nút thêm phân hiệu */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
@@ -155,7 +158,7 @@ export const CampusesPage: React.FC = () => {
         </div>
       )}
 
-      {/* Campus Grid Cards */}
+      {/* Lưới thẻ danh sách phân hiệu */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {isLoading ? (
           <div className="col-span-full p-8 text-center bg-white rounded-xl border border-slate-200 text-slate-400 text-xs">
@@ -263,7 +266,7 @@ export const CampusesPage: React.FC = () => {
         )}
       </div>
 
-      {/* Modal: Create Campus */}
+      {/* Modal tạo mới phân hiệu */}
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4">

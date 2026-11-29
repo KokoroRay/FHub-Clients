@@ -13,6 +13,7 @@ import {
   triggerAutoLogout,
 } from '../utils/tokenManager';
 
+// Kiểu dữ liệu cung cấp bởi AuthContext (thông tin đăng nhập, cơ sở, vai trò và các hàm xác thực)
 interface AuthContextType {
   currentUser: User | null;
   currentCampus: CampusCode;
@@ -27,8 +28,9 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Khôi phục thông tin người dùng ban đầu từ localStorage/sessionStorage kèm kiểm tra hạn phiên
 const getInitialUser = (): User | null => {
-  // Check if operator session has exceeded the 1-day (24 hours) maximum lifespan
+  // Kiểm tra phiên vận hành (operator) đã vượt quá thời hạn tối đa 24 giờ chưa
   if (isOperatorSessionExpired()) {
     clearAllAuthTokens();
     return null;
@@ -37,7 +39,7 @@ const getInitialUser = (): User | null => {
   const token = localStorage.getItem('fhub_token') || sessionStorage.getItem('fhub_token');
   const storedUser = localStorage.getItem('fhub_user') || sessionStorage.getItem('fhub_user');
   if (token && storedUser) {
-    // If token is expired and there is no refresh token available, auto-clean
+    // Nếu access token đã hết hạn và không có refresh token thì tự động dọn dẹp
     const refreshToken = localStorage.getItem('fhub_refresh_token') || sessionStorage.getItem('fhub_refresh_token');
     if (!refreshToken && isTokenExpired(token, 0)) {
       clearAllAuthTokens();
@@ -52,11 +54,12 @@ const getInitialUser = (): User | null => {
   return null;
 };
 
+// Provider quản lý trạng thái xác thực, đồng bộ đa tab, tự động làm mới JWT và tải hồ sơ người dùng
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(getInitialUser);
   const [currentCampus, setCurrentCampus] = useState<CampusCode>('ALL');
 
-  // Synchronize across browser tabs/storage events
+  // Đồng bộ trạng thái đăng nhập giữa các tab trình duyệt và lắng nghe sự kiện đăng xuất tự động
   useEffect(() => {
     const handleStorageChange = () => {
       const user = getInitialUser();
@@ -64,7 +67,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
     window.addEventListener('storage', handleStorageChange);
 
-    // Listen to centralized auto-logout events
+    // Lắng nghe sự kiện đăng xuất tập trung từ tokenManager
     const handleAutoLogout = () => {
       setCurrentUser(null);
     };
@@ -76,18 +79,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
-  // Proactive Session Health & Token Expiration Monitor
+  // Giám sát sức khỏe phiên đăng nhập định kỳ và chủ động làm mới token trước khi hết hạn
   useEffect(() => {
     if (!currentUser) return;
 
     const checkSessionHealth = async () => {
-      // 1. Strictly enforce operator 1-day (24 hours) maximum lifespan
+      // 1. Áp dụng giới hạn tối đa 24 giờ cho tài khoản vận hành (operator)
       if (isOperatorSessionExpired()) {
         triggerAutoLogout('OPERATOR_EXPIRED_1_DAY');
         return;
       }
 
-      // 2. Check tokens presence
+      // 2. Kiểm tra sự tồn tại của token
       const token = localStorage.getItem('fhub_token') || sessionStorage.getItem('fhub_token');
       const refreshToken = localStorage.getItem('fhub_refresh_token') || sessionStorage.getItem('fhub_refresh_token');
 
@@ -96,7 +99,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return;
       }
 
-      // 3. For regular users: if access token expires within 2 minutes and refresh token exists, proactively refresh
+      // 3. Nếu access token sắp hết hạn trong vòng 2 phút và có refresh token, chủ động gọi API làm mới
       if (token && refreshToken && isTokenExpired(token, 120)) {
         try {
           const res = await authApi.refreshToken(refreshToken);
@@ -116,10 +119,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     };
 
-    // Periodic check every 30 seconds
+    // Kiểm tra định kỳ mỗi 30 giây
     const intervalId = setInterval(checkSessionHealth, 30000);
 
-    // Check when user returns to tab
+    // Kiểm tra ngay khi người dùng quay lại tab trình duyệt
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
         checkSessionHealth();
@@ -135,6 +138,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const currentRole: UserRole = currentUser?.role || 'Guest';
 
+  // Đăng xuất: thu hồi refresh token ở backend và xóa sạch dữ liệu phiên cục bộ
   const logout = async () => {
     const refreshToken = localStorage.getItem('fhub_refresh_token') || sessionStorage.getItem('fhub_refresh_token');
     try {
@@ -169,15 +173,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  // Lưu thông tin đăng nhập và token vào storage phù hợp (localStorage cho sinh viên, dọn dẹp storage đối lập)
   const login = (user: User, token?: string, refreshToken?: string, rememberMe: boolean = true) => {
-    // For regular users (Student), enforce persistent localStorage so login session is unlimited
+    // Với sinh viên thông thường, luôn lưu vào localStorage để duy trì phiên lâu dài
     const isOp = isOperatorAccount(user, token);
     const effectiveRememberMe = !isOp || rememberMe;
 
     const targetStorage = effectiveRememberMe ? localStorage : sessionStorage;
     const oppositeStorage = effectiveRememberMe ? sessionStorage : localStorage;
 
-    // Purge opposite storage to eliminate persistence conflicts (R04)
+    // Xóa dữ liệu ở storage còn lại để tránh xung đột phiên
     localStorage.removeItem('fhub_chat_suggestions_dismissed');
     sessionStorage.removeItem('fhub_chat_suggestions_dismissed');
     oppositeStorage.removeItem('fhub_token');
@@ -192,13 +197,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     targetStorage.setItem('fhub_user', JSON.stringify(user));
 
-    // Record login timestamp and operator security flag
+    // Ghi nhận thời điểm đăng nhập và cờ bảo mật operator
     recordLoginSession(user, token, effectiveRememberMe);
 
     setCurrentUser(user);
     setCurrentCampus('ALL');
   };
 
+  // Cập nhật một phần thông tin hồ sơ người dùng trong State và storage
   const updateUser = (fields: Partial<User>) => {
     if (!currentUser) return;
     const updated = { ...currentUser, ...fields };
@@ -211,7 +217,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCurrentUser(updated);
   };
 
-  // Auto-fetch fresh profile (avatarUrl, fullName, campus) from profile-service when user is authenticated
+  // Tự động đồng bộ hồ sơ mới nhất (ảnh đại diện, họ tên, cơ sở, ngành, điểm uy tín) từ backend khi đã đăng nhập
   useEffect(() => {
     if (!currentUser?.id) return;
     const cleanId = String(currentUser.id).replace(/\D/g, '');
@@ -271,6 +277,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 };
 
+// Hook truy cập trạng thái và hành động xác thực từ AuthContext
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {

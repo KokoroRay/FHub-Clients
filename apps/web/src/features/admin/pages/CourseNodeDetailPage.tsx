@@ -24,6 +24,7 @@ import {
 import { DetailedCourseNode } from '../../../types';
 import { useCourseNodes } from '../../../services/api';
 
+// Trang chi tiết môn học (hiển thị đề cương, môn tiên quyết, phân tích AI và phân bổ theo phân hiệu)
 export const CourseNodeDetailPage: React.FC = () => {
   const { t } = useLanguage();
   const { code } = useParams<{ code: string }>();
@@ -32,6 +33,7 @@ export const CourseNodeDetailPage: React.FC = () => {
   const [isAiProcessing, setIsAiProcessing] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
+  // Tìm và chuẩn hóa dữ liệu chi tiết môn học theo mã môn từ Taxonomy Service
   useEffect(() => {
     if (courseNodesData?.items && courseNodesData.items.length > 0) {
       const found = courseNodesData.items.find(
@@ -119,7 +121,7 @@ export const CourseNodeDetailPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Back Button */}
+      {/* Nút quay lại danh sách môn học */}
       <div className="flex items-center justify-between">
         <Link
           to="/courses"
@@ -136,7 +138,7 @@ export const CourseNodeDetailPage: React.FC = () => {
         </div>
       )}
 
-      {/* Course Banner Header Card (Figma 62:11573) */}
+      {/* Thẻ thông tin tổng quan môn học */}
       <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs space-y-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-4">
@@ -164,7 +166,7 @@ export const CourseNodeDetailPage: React.FC = () => {
 
         </div>
 
-        {/* Prerequisites & Overview */}
+        {/* Môn học tiên quyết và mô tả môn học */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-slate-100 text-xs">
           <div>
             <span className="font-semibold text-slate-400 block mb-1">{t("Prerequisites:")}</span>
@@ -192,7 +194,7 @@ export const CourseNodeDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* AI Content Intelligence Card */}
+      {/* Thẻ phân tích nội dung học thuật bằng AI */}
       {course.aiAnalysis && (
         <div className="p-5 bg-slate-900 text-white rounded-xl shadow-2xs space-y-3.5 text-xs">
           <div className="flex items-center justify-between">
@@ -234,7 +236,7 @@ export const CourseNodeDetailPage: React.FC = () => {
         </div>
       )}
 
-      {/* 5 Campus Offerings Matrix */}
+      {/* Ma trận giảng dạy tại 5 phân hiệu */}
       <div className="p-5 bg-white rounded-xl border border-slate-200/90 shadow-2xs space-y-3.5">
         <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wider">
           {t("Campus Distribution & Offerings (5 Regional Campuses)")}</h3>
@@ -265,7 +267,7 @@ export const CourseNodeDetailPage: React.FC = () => {
         )}
       </div>
 
-      {/* Syllabus Learning Objectives & Topics Breakdown */}
+      {/* Chuẩn đầu ra và danh sách chủ đề trong đề cương */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="p-5 bg-white rounded-xl border border-slate-200/90 shadow-2xs space-y-3">
           <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wider">{t("Learning Objectives (ABET)")}</h3>

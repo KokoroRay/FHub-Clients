@@ -1,3 +1,4 @@
+// Tập trung export các module API dùng chung trong ứng dụng
 export { apiClient, subscribeUnauthorized } from './client';
 export { authApi } from './authApi';
 export { taxonomyApi } from './taxonomyApi';

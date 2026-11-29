@@ -3,6 +3,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 import { MapPin, ArrowLeft, ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
 
+// Thông tin hiển thị cho từng cơ sở đào tạo FPT
 interface CampusItem {
   code: string;
   name: string;
@@ -10,6 +11,7 @@ interface CampusItem {
   description: string;
 }
 
+// Danh sách 5 phân hiệu Đại học FPT
 const CAMPUSES: CampusItem[] = [
   { code: 'HN', name: 'Phân hiệu Hà Nội', city: 'Hà Nội', description: 'Khu Giáo dục và Đào tạo - Khu Công nghệ cao Hòa Lạc' },
   { code: 'HCM', name: 'Phân hiệu TP. Hồ Chí Minh', city: 'TP.HCM', description: 'Đường D1, Khu Công nghệ cao, P. Long Thạnh Mỹ, TP. Thủ Đức' },
@@ -18,6 +20,7 @@ const CAMPUSES: CampusItem[] = [
   { code: 'QN', name: 'Phân hiệu Quy Nhơn', city: 'Bình Định', description: 'Khu đô thị An Phú Thịnh, P. Nhơn Bình, TP. Quy Nhơn' },
 ];
 
+// Trang chọn cơ sở đào tạo (bước 1 của luồng đăng nhập/đăng ký)
 export const CampusSelectionPage: React.FC = () => {
   const navigate = useNavigate();
   const { t } = useLanguage();
@@ -25,6 +28,7 @@ export const CampusSelectionPage: React.FC = () => {
     return localStorage.getItem('fhub_selected_campus') || 'HN';
   });
 
+  // Lưu cơ sở đã chọn vào localStorage và chuyển sang bước chọn phương thức xác thực
   const handleConfirmCampus = () => {
     localStorage.setItem('fhub_selected_campus', selectedCampus);
     navigate('/auth-options');
@@ -33,7 +37,7 @@ export const CampusSelectionPage: React.FC = () => {
   return (
     <div className="w-full max-w-xl mx-auto space-y-6">
       <div className="bg-white rounded-2xl shadow-xl border border-slate-200/80 p-8 sm:p-10 space-y-6">
-        {/* Header */}
+        {/* Tiêu đề bước chọn cơ sở */}
         <div className="space-y-2 text-center">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200/60 text-[#0076D1] text-xs font-bold mx-auto">
             <MapPin className="w-3.5 h-3.5" />
@@ -47,7 +51,7 @@ export const CampusSelectionPage: React.FC = () => {
           </p>
         </div>
 
-        {/* Campus Options List */}
+        {/* Danh sách các cơ sở đào tạo */}
         <div className="space-y-2.5">
           {CAMPUSES.map((c) => {
             const isSelected = selectedCampus === c.code;
@@ -82,7 +86,7 @@ export const CampusSelectionPage: React.FC = () => {
           })}
         </div>
 
-        {/* Action Buttons Matching Diagram */}
+        {/* Các nút điều hướng Quay lại / Xác nhận */}
         <div className="pt-2 flex flex-col sm:flex-row items-center gap-3">
           <button
             type="button"

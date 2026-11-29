@@ -1,13 +1,13 @@
-/**
- * FHub Mobile Core Domain Types — Aligned 100% with Live Backend & Web FE DTOs
- */
+// Các kiểu dữ liệu domain cốt lõi của FHub Mobile — đồng bộ với Backend & Web FE DTO
 
+// Wrapper chuẩn cho response trả về từ API
 export interface ApiResponse<T> {
   success?: boolean;
   message?: string;
   data: T;
 }
 
+// Cấu trúc danh sách có phân trang
 export interface PagedList<T> {
   items: T[];
   totalCount: number;
@@ -16,6 +16,7 @@ export interface PagedList<T> {
   totalPages?: number;
 }
 
+// Thông tin hồ sơ người dùng đang đăng nhập hoặc hiển thị công khai
 export interface User {
   id: string;
   userId: number;
@@ -39,6 +40,7 @@ export interface User {
   mutedTags?: Array<{ semanticTagId: number; tagName: string }>;
 }
 
+// Thông tin cơ sở đào tạo (Campus)
 export interface Campus {
   id: number;
   code: string;
@@ -47,6 +49,7 @@ export interface Campus {
   isActive: boolean;
 }
 
+// Thông tin chuyên ngành học (Major)
 export interface Major {
   id: number;
   code: string;
@@ -55,6 +58,7 @@ export interface Major {
   isActive?: boolean;
 }
 
+// Thẻ ngữ nghĩa dùng để gắn nhãn nội dung học thuật
 export interface SemanticTag {
   semanticTagId: number;
   name: string;
@@ -63,6 +67,7 @@ export interface SemanticTag {
   description?: string;
 }
 
+// Thông tin môn học trong cây chương trình đào tạo
 export interface CourseNode {
   id: number;
   courseId: number;
@@ -82,6 +87,7 @@ export interface CourseNode {
   updatedAt?: string;
 }
 
+// DTO bình luận trên câu hỏi hoặc câu trả lời (hỗ trợ trả lời lồng nhau)
 export interface CommentDto {
   commentId: number;
   questionId?: number;
@@ -97,6 +103,7 @@ export interface CommentDto {
   replies?: CommentDto[];
 }
 
+// DTO câu trả lời cho câu hỏi Q&A
 export interface AnswerDto {
   answerId: number;
   questionId: number;
@@ -115,6 +122,7 @@ export interface AnswerDto {
   comments?: CommentDto[];
 }
 
+// DTO câu hỏi thảo luận học thuật
 export interface QuestionItem {
   questionId: number;
   authorUserId?: number;
@@ -140,6 +148,7 @@ export interface QuestionItem {
   bestAnswer?: AnswerDto;
 }
 
+// DTO bài viết học thuật / tin tức
 export interface ArticleItem {
   articleId: number;
   authorUserId?: number;
@@ -161,6 +170,7 @@ export interface ArticleItem {
   upvoteCount?: number;
 }
 
+// DTO một mục nội dung nằm trong chuỗi bài (Series)
 export interface SeriesItemDto {
   seriesItemId: number;
   seriesId: number;
@@ -171,6 +181,7 @@ export interface SeriesItemDto {
   title?: string;
 }
 
+// DTO chuỗi bài học tập (Series)
 export interface SeriesItem {
   seriesId: number;
   authorUserId: number;
@@ -185,6 +196,7 @@ export interface SeriesItem {
   items?: SeriesItemDto[];
 }
 
+// DTO từng bước trong hướng dẫn quy trình (Workflow)
 export interface WorkflowStepItem {
   stepNumber: number;
   title: string;
@@ -192,6 +204,7 @@ export interface WorkflowStepItem {
   mediaUrl?: string;
 }
 
+// DTO hướng dẫn quy trình thực hành (Workflow)
 export interface WorkflowItem {
   workflowId: number;
   authorUserId: number;
@@ -210,6 +223,7 @@ export interface WorkflowItem {
   semanticTagIds: number[];
 }
 
+// DTO tệp đính kèm trong tài liệu học tập
 export interface StudyMaterialFileItem {
   studyMaterialFileId: number;
   fileName: string;
@@ -218,6 +232,7 @@ export interface StudyMaterialFileItem {
   displayOrder: number;
 }
 
+// DTO tài liệu học tập (tệp tải lên hoặc liên kết ngoài)
 export interface StudyMaterialItem {
   studyMaterialId: number;
   uploaderUserId: number;
@@ -238,6 +253,7 @@ export interface StudyMaterialItem {
   files?: StudyMaterialFileItem[];
 }
 
+// DTO đánh giá môn học của sinh viên
 export interface CourseReviewItem {
   courseReviewId: number;
   authorUserId?: number;
@@ -258,6 +274,7 @@ export interface CourseReviewItem {
   semanticTagIds: number[];
 }
 
+// DTO mục nội dung người dùng đã lưu (Bookmark)
 export interface BookmarkItem {
   id: string;
   bookmarkId: string;
@@ -270,6 +287,7 @@ export interface BookmarkItem {
   note?: string;
 }
 
+// Thống kê lượt bình chọn (upvote/downvote) và trạng thái vote của người dùng hiện tại
 export interface VoteStats {
   targetType: string;
   targetId: number;
@@ -279,6 +297,7 @@ export interface VoteStats {
   myVoteValue?: number | null;
 }
 
+// DTO thông báo hệ thống / tương tác gửi tới người dùng
 export interface NotificationItem {
   id: string;
   recipientId?: number;
@@ -292,6 +311,7 @@ export interface NotificationItem {
   createdAt: string;
 }
 
+// DTO cuộc hội thoại nhắn tin trực tiếp (Direct Message)
 export interface ConversationDto {
   conversationId: string;
   participantId: number;
@@ -307,6 +327,7 @@ export interface ConversationDto {
   isBlocked?: boolean;
 }
 
+// DTO từng tin nhắn trong cuộc hội thoại
 export interface DirectMessageDto {
   messageId: string;
   conversationId: string;
@@ -320,6 +341,7 @@ export interface DirectMessageDto {
   isRecalled?: boolean;
 }
 
+// DTO phản hồi trong phiếu hỗ trợ (Support Ticket)
 export interface SupportTicketReply {
   replyId: number | string;
   ticketId?: number | string;
@@ -330,6 +352,7 @@ export interface SupportTicketReply {
   createdAt: string;
 }
 
+// DTO phiếu yêu cầu hỗ trợ gửi tới bộ phận quản trị
 export interface SupportTicketItem {
   ticketId: number;
   ticketCode?: string;
@@ -344,6 +367,7 @@ export interface SupportTicketItem {
   messagesCount?: number;
 }
 
+// DTO định nghĩa huy hiệu thành tích (Badge)
 export interface BadgeDto {
   badge_id: number;
   name: string;
@@ -356,6 +380,7 @@ export interface BadgeDto {
   is_active?: boolean;
 }
 
+// DTO huy hiệu người dùng đã đạt được
 export interface UserBadgeDto {
   user_badge_id: number;
   user_id: number;
@@ -365,6 +390,7 @@ export interface UserBadgeDto {
   is_pinned?: boolean;
 }
 
+// DTO quy tắc cộng/trừ điểm uy tín (Karma)
 export interface ReputationRuleDto {
   rule_id: number;
   rule_name?: string;
@@ -376,6 +402,7 @@ export interface ReputationRuleDto {
   is_active: boolean;
 }
 
+// Thống kê lượt theo dõi của một người dùng
 export interface FollowStats {
   user_id: number;
   followers_count: number;
@@ -383,8 +410,10 @@ export interface FollowStats {
   is_following: boolean;
 }
 
+// Loại thực thể hỗ trợ tìm kiếm ngữ nghĩa (Semantic Search)
 export type SemanticEntityType = 'COURSE' | 'USER' | 'ARTICLE' | 'QUESTION' | 'STUDY_MATERIAL';
 
+// DTO một kết quả trả về từ API tìm kiếm ngữ nghĩa
 export interface SemanticSearchResultItem {
   entity_type: SemanticEntityType | string;
   entity_id: number;
@@ -405,6 +434,7 @@ export interface SemanticSearchResultItem {
   created_at?: string;
 }
 
+// Kết quả tổng hợp từ API tìm kiếm ngữ nghĩa
 export interface SemanticSearchResponse {
   query: string;
   total: number;

@@ -5,6 +5,7 @@ import { Mail, ArrowLeft, ArrowRight, KeyRound } from 'lucide-react';
 import { authApi } from '../../services/api/adminApi';
 import { validateFptEmail } from '../../utils/fptEmailValidator';
 
+// Trang quên mật khẩu, gửi mã OTP khôi phục tới email FPT của người dùng
 export const ForgotPasswordPage: React.FC = () => {
   const navigate = useNavigate();
   const { t } = useLanguage();
@@ -12,6 +13,7 @@ export const ForgotPasswordPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  // Kiểm tra email FPT, gửi yêu cầu mã OTP khôi phục và chuyển sang trang nhập OTP
   const handleSendOtpCode = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) {
@@ -33,7 +35,7 @@ export const ForgotPasswordPage: React.FC = () => {
       try {
         await authApi.requestPasswordRecovery(email.trim());
       } catch {
-        // Proceed to OTP verify page
+        // Vẫn chuyển sang trang xác thực OTP để tránh lộ thông tin tài khoản
       }
       navigate('/otp-verify?mode=forgot');
     } catch (err: any) {
@@ -46,7 +48,7 @@ export const ForgotPasswordPage: React.FC = () => {
   return (
     <div className="w-full max-w-lg mx-auto space-y-6">
       <div className="bg-white rounded-2xl shadow-xl border border-slate-200/80 p-8 sm:p-10 space-y-6">
-        {/* Header with Back button */}
+        {/* Thanh tiêu đề kèm nút quay lại */}
         <div className="flex items-center justify-between">
           <button
             type="button"
@@ -95,7 +97,7 @@ export const ForgotPasswordPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Button: "Send OTP Code" */}
+          {/* Nút gửi mã xác thực OTP */}
           <button
             type="submit"
             disabled={isLoading}

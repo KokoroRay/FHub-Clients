@@ -19,6 +19,7 @@ import {
 import { DetailedAuditLog } from '../../../types';
 import { useAuditLogDetail } from '../../../services/api';
 
+// Trang chi tiết bản ghi nhật ký kiểm toán (hiển thị chuỗi hash mật mã và so sánh dữ liệu trước/sau)
 export const AuditLogDetailPage: React.FC = () => {
   const { t } = useLanguage();
   const { id } = useParams<{ id: string }>();
@@ -57,6 +58,7 @@ export const AuditLogDetailPage: React.FC = () => {
     );
   }
 
+  // Phân tích payload dữ liệu trước/sau và trích xuất email người thực hiện
   let beforePayload: any = { status: 'ACTIVE' };
   let afterPayload: any = { status: logDetailData.actionType || 'RECORDED' };
   let realEmail = '';
@@ -80,7 +82,7 @@ export const AuditLogDetailPage: React.FC = () => {
       }
     }
   } catch {
-    // ignore parse error
+    // Bỏ qua lỗi khi parse JSON không hợp lệ
   }
 
   if (!realEmail && logDetailData.actorAccountId === 1) {
@@ -90,6 +92,7 @@ export const AuditLogDetailPage: React.FC = () => {
     realEmail = logDetailData.actorRole ? `${logDetailData.actorRole.toLowerCase()}@fhub.com.vn` : 'admin@fhub.com.vn';
   }
 
+  // Chuẩn hóa dữ liệu chi tiết nhật ký kiểm toán để hiển thị
   const log: DetailedAuditLog = {
     id: String(logDetailData.auditLogId || id),
     eventId: `EVT-${(logDetailData.auditLogId || id).toString().padStart(8, '0')}`,
@@ -115,7 +118,7 @@ export const AuditLogDetailPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Back Button */}
+      {/* Nút quay lại danh sách nhật ký */}
       <div className="flex items-center justify-between">
         <Link
           to="/admin-console/audit-logs"
@@ -125,7 +128,7 @@ export const AuditLogDetailPage: React.FC = () => {
         <span className="text-[11px] font-mono text-slate-400">{t("Ledger Seal: ISO 27001 Certified")}</span>
       </div>
 
-      {/* Header Banner Card (Figma 65:13172) */}
+      {/* Thẻ thông tin tổng quan sự kiện kiểm toán */}
       <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs space-y-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-4">
@@ -150,7 +153,7 @@ export const AuditLogDetailPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Actor Info Grid */}
+        {/* Thông tin người thực hiện, IP và chuẩn tuân thủ */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-slate-100 text-xs">
           <div>
             <span className="text-slate-400 text-[11px] block mb-0.5">{t("Caller / Actor:")}</span>
@@ -169,7 +172,7 @@ export const AuditLogDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Cryptographic Merkle Hash Chain Block */}
+      {/* Khối chuỗi băm mật mã SHA-256 / Merkle */}
       <div className="p-5 bg-slate-900 text-white rounded-xl shadow-2xs space-y-3.5 font-mono text-xs border border-slate-800">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -196,7 +199,7 @@ export const AuditLogDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Before vs After State Diff Viewer */}
+      {/* Khối so sánh trạng thái trước và sau khi thay đổi */}
       <div className="p-5 bg-white rounded-xl border border-slate-200/90 shadow-2xs space-y-3.5">
         <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wider">
           {t("State Mutation Diff (Before State ➔ After State)")}</h3>
@@ -220,7 +223,7 @@ export const AuditLogDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Client Telemetry */}
+      {/* Thông tin trình duyệt (User-Agent) của máy khách */}
       <div className="p-4 bg-white rounded-xl border border-slate-200/90 shadow-2xs space-y-1 text-xs">
         <h3 className="font-bold text-slate-400 uppercase text-[10px]">{t("Client User-Agent Fingerprint")}</h3>
         <p className="font-mono text-slate-700 bg-slate-50 p-2.5 rounded border border-slate-100 break-all">

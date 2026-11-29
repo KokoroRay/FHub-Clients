@@ -22,6 +22,7 @@ import { authApi } from '../../../services/api/adminApi';
 import { setSubdomainMode } from '../../../utils/subdomain';
 import { User } from '../../../types';
 
+// Trang đăng nhập cổng vận hành dành cho Admin, Moderator, đại diện trường và Staff (hỗ trợ 2FA)
 export const AdminLoginPage: React.FC = () => {
   const { login } = useAuth();
   const { t } = useLanguage();
@@ -42,11 +43,12 @@ export const AdminLoginPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // 2FA state
+  // State xác thực 2 lớp (2FA)
   const [is2FaStep, setIs2FaStep] = useState(false);
   const [twoFactorToken, setTwoFactorToken] = useState('');
   const [twoFactorCode, setTwoFactorCode] = useState('');
 
+  // Xử lý đăng nhập bước 1 bằng email và mật khẩu
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password.trim()) {
@@ -76,6 +78,7 @@ export const AdminLoginPage: React.FC = () => {
     }
   };
 
+  // Xử lý xác thực mã OTP 2FA ở bước 2
   const handle2FaSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!twoFactorCode.trim()) {
@@ -96,6 +99,7 @@ export const AdminLoginPage: React.FC = () => {
     }
   };
 
+  // Kiểm tra quyền vận hành, lưu token và điều hướng về trang tương ứng theo vai trò
   const completeAdminLogin = (result: any) => {
     const roles: string[] = result.user?.roles || [];
     const isOps = roles.some((r) =>
@@ -160,6 +164,7 @@ export const AdminLoginPage: React.FC = () => {
     }
   };
 
+  // Điền nhanh thông tin tài khoản mẫu để kiểm thử
   const setPreset = (presetEmail: string) => {
     setEmail(presetEmail);
     setPassword('Admin@123456');
@@ -168,7 +173,7 @@ export const AdminLoginPage: React.FC = () => {
 
   return (
     <div className="min-h-screen w-full bg-[#f8fafc] text-slate-900 flex flex-col justify-between font-sans">
-      {/* Simple Top Bar */}
+      {/* Thanh điều hướng phía trên */}
       <header className="w-full px-6 py-4 flex items-center justify-between border-b border-slate-200/80 bg-white">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-lg overflow-hidden bg-white border border-slate-200 flex items-center justify-center p-0.5 shadow-2xs">
@@ -198,10 +203,10 @@ export const AdminLoginPage: React.FC = () => {
         </div>
       </header>
 
-      {/* Main Login Form Container */}
+      {/* Khu vực form đăng nhập chính */}
       <main className="flex-1 flex items-center justify-center p-4 sm:p-6 my-auto">
         <div className="w-full max-w-md bg-white border border-slate-200/90 rounded-2xl p-7 sm:p-8 shadow-sm space-y-6">
-          {/* Header Title & Subtitle */}
+          {/* Tiêu đề và mô tả cổng vận hành */}
           <div className="text-center space-y-2">
             <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 text-blue-600 mx-auto flex items-center justify-center shadow-2xs">
               <Shield className="w-6 h-6" />
@@ -212,7 +217,7 @@ export const AdminLoginPage: React.FC = () => {
               {t("Dành riêng cho Quản trị viên (Admin) & Kiểm duyệt viên (Moderator)")}</p>
           </div>
 
-          {/* Session Expiration Notice */}
+          {/* Thông báo hết hạn phiên làm việc */}
           {sessionExpiredNotice && !errorMessage && (
             <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 flex items-start gap-2.5 animate-fadeIn">
               <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
@@ -220,7 +225,7 @@ export const AdminLoginPage: React.FC = () => {
             </div>
           )}
 
-          {/* Error Message */}
+          {/* Thông báo lỗi đăng nhập */}
           {errorMessage && (
             <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 flex items-start gap-2.5 animate-fadeIn">
               <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
@@ -228,7 +233,7 @@ export const AdminLoginPage: React.FC = () => {
             </div>
           )}
 
-          {/* Login Form */}
+          {/* Form đăng nhập / xác thực 2FA */}
           {!is2FaStep ? (
             <form onSubmit={handleLoginSubmit} className="space-y-4">
               <div>
@@ -306,7 +311,7 @@ export const AdminLoginPage: React.FC = () => {
               </button>
             </form>
           ) : (
-            /* 2FA Step Form */
+            /* Form nhập mã OTP 2FA */
             <form onSubmit={handle2FaSubmit} className="space-y-4 animate-fadeIn">
               <div className="p-3 bg-blue-50 border border-blue-100 rounded-xl text-xs text-blue-800 leading-relaxed">
                 {t("Tài khoản yêu cầu xác thực 2 lớp (2FA). Vui lòng nhập mã OTP 6 số từ ứng dụng Authenticator của bạn.")}</div>
@@ -353,7 +358,7 @@ export const AdminLoginPage: React.FC = () => {
             </form>
           )}
 
-          {/* Quick Preset Selector for Easy Testing */}
+          {/* Bộ chọn nhanh tài khoản mẫu */}
           <div className="pt-4 border-t border-slate-100">
             <div className="flex items-center justify-between text-[11px] text-slate-400 mb-2">
               <span className="flex items-center gap-1 font-medium text-slate-500">
@@ -390,7 +395,7 @@ export const AdminLoginPage: React.FC = () => {
         </div>
       </main>
 
-      {/* Simple Clean Footer */}
+      {/* Chân trang */}
       <footer className="w-full px-6 py-4 text-center text-xs text-slate-400 border-t border-slate-200/80 bg-white">
         {t("© 2026 FHub Platform • Đại học FPT")}</footer>
     </div>

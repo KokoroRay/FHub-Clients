@@ -9,6 +9,7 @@ import { useRealtime } from '../../context/RealtimeContext';
 
 import { userManagementApi } from '../../services/api/adminApi';
 
+// Thông tin một hồ sơ yêu cầu xác minh thẻ sinh viên (KYC)
 interface VerificationRequest {
   id: string;
   fullName: string;
@@ -20,11 +21,13 @@ interface VerificationRequest {
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
 }
 
+// Trang hàng đợi duyệt xác minh thẻ sinh viên (KYC) dành cho nhân viên/quản trị viên
 export const VerificationQueuePage: React.FC = () => {
   const { t } = useLanguage();
   const { on } = useRealtime();
   const [requests, setRequests] = useState<VerificationRequest[]>([]);
 
+  // Tải danh sách yêu cầu xác minh đang chờ duyệt khi mở trang
   React.useEffect(() => {
     userManagementApi.getVerificationsList('PENDING').then((list: any[]) => {
       if (Array.isArray(list) && list.length > 0) {
@@ -48,7 +51,7 @@ export const VerificationQueuePage: React.FC = () => {
 
   const [selectedReq, setSelectedReq] = useState<VerificationRequest | null>(null);
 
-  // Real-time synchronization for verification queue
+  // Đăng ký lắng nghe sự kiện WebSocket để tự động cập nhật hồ sơ mới nộp
   React.useEffect(() => {
     const unsub = on('VERIFICATION_NEW_REQUEST', (evt) => {
       const payload = evt.payload;
@@ -73,6 +76,7 @@ export const VerificationQueuePage: React.FC = () => {
   }, [on]);
 
 
+  // Phê duyệt yêu cầu xác minh KYC và cập nhật trạng thái trong bảng
   const handleApprove = async (id: string) => {
     try {
       const numId = id.replace(/\D/g, '') || id;
@@ -84,6 +88,7 @@ export const VerificationQueuePage: React.FC = () => {
     setSelectedReq(null);
   };
 
+  // Từ chối yêu cầu xác minh KYC và cập nhật trạng thái trong bảng
   const handleReject = async (id: string) => {
     try {
       const numId = id.replace(/\D/g, '') || id;
@@ -95,6 +100,7 @@ export const VerificationQueuePage: React.FC = () => {
     setSelectedReq(null);
   };
 
+  // Cấu hình các cột hiển thị cho bảng hồ sơ xác minh
   const columns: Column<VerificationRequest>[] = [
     {
       header: t("Sinh viên nộp hồ sơ"),
@@ -159,7 +165,7 @@ export const VerificationQueuePage: React.FC = () => {
 
       <Table columns={columns} data={requests} keyExtractor={(r) => r.id} />
 
-      {/* Verification Details Modal */}
+      {/* Modal xem ảnh thẻ sinh viên và phê duyệt / từ chối */}
       <Modal
         isOpen={!!selectedReq}
         onClose={() => setSelectedReq(null)}

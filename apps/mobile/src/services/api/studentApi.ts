@@ -15,7 +15,8 @@ import {
 } from '../../types';
 import { normalizeMediaUrl } from '../../utils/mediaUtils';
 
-// ─── 1. Bookmarks API (Go Interaction Service) ────────────────────────────────
+// ─── 1. API Dấu trang / Lưu nội dung (Go Interaction Service) ─────────────────
+// Chuẩn hóa loại nội dung bookmark về định dạng backend yêu cầu
 function normalizeBookmarkType(type?: string): string | undefined {
   if (!type || type === 'ALL') return undefined;
   const t = type.toUpperCase();
@@ -28,6 +29,7 @@ function normalizeBookmarkType(type?: string): string | undefined {
 }
 
 export const bookmarkApi = {
+  // Lấy danh sách mục đã lưu, có thể lọc theo loại nội dung
   getBookmarks: async (type?: string): Promise<BookmarkItem[]> => {
     const normalized = normalizeBookmarkType(type);
     const url = normalized ? `/api/bookmarks/filter?type=${normalized}` : '/api/bookmarks';
@@ -47,6 +49,7 @@ export const bookmarkApi = {
     }));
   },
 
+  // Lưu một nội dung vào danh sách dấu trang
   addBookmark: async (targetType: string, targetId: number | string, note?: string): Promise<any> => {
     const normalized = normalizeBookmarkType(targetType) || 'Question';
     const res = await apiClient.post('/api/bookmarks', {
@@ -57,13 +60,15 @@ export const bookmarkApi = {
     return res.data;
   },
 
+  // Xóa một mục khỏi danh sách dấu trang
   removeBookmark: async (bookmarkId: number | string): Promise<void> => {
     await apiClient.delete(`/api/bookmarks/${bookmarkId}`);
   },
 };
 
-// ─── 2. Votes API (Go Interaction Service) ────────────────────────────────────
+// ─── 2. API Bình chọn / Vote (Go Interaction Service) ─────────────────────────
 export const voteApi = {
+  // Gửi lượt bình chọn (+1 hoặc -1) cho nội dung
   vote: async (payload: {
     target_type: 'ARTICLE' | 'QUESTION' | 'COMMENT' | 'WORKFLOW' | 'STUDY_MATERIAL' | 'ANSWER';
     target_id: number | string;
@@ -77,10 +82,12 @@ export const voteApi = {
     return res.data?.data ?? res.data;
   },
 
+  // Hủy lượt bình chọn hiện tại của người dùng
   removeVote: async (targetType: string, targetId: number | string): Promise<void> => {
     await apiClient.delete(`/api/votes/${targetType}/${targetId}`);
   },
 
+  // Lấy thống kê số lượt bình chọn của một nội dung
   getStats: async (targetType: string, targetId: number | string): Promise<VoteStats> => {
     const res = await apiClient.get<any>(`/api/votes/stats/${targetType}/${targetId}`);
     const data = res.data?.data ?? res.data ?? {};
@@ -95,8 +102,9 @@ export const voteApi = {
   },
 };
 
-// ─── 3. Notifications API (Go Communication Service) ──────────────────────────
+// ─── 3. API Thông báo (Go Communication Service) ──────────────────────────────
 export const notificationApi = {
+  // Lấy danh sách thông báo của người dùng hiện tại
   getNotifications: async (params?: { pageNumber?: number; pageSize?: number }): Promise<NotificationItem[]> => {
     const res = await apiClient.get<any>('/api/communication/notifications', { params });
     const raw =
@@ -124,20 +132,24 @@ export const notificationApi = {
     });
   },
 
+  // Đánh dấu một thông báo là đã đọc
   markAsRead: async (id: number | string): Promise<void> => {
     await apiClient.patch(`/api/communication/notifications/${id}/read`);
   },
 
+  // Đánh dấu toàn bộ thông báo là đã đọc
   markAllAsRead: async (): Promise<void> => {
     await apiClient.patch('/api/communication/notifications/read-all');
   },
 
+  // Xóa một thông báo theo ID
   deleteNotification: async (id: number | string): Promise<void> => {
     await apiClient.delete(`/api/communication/notifications/${id}`);
   },
 };
 
-// ─── 4. Direct Messages API (Go Communication Service) ────────────────────────
+// ─── 4. API Tin nhắn trực tiếp (Go Communication Service) ─────────────────────
+// Trích xuất mã số sinh viên (MSSV) từ chuỗi tên hoặc email nếu có
 function extractStudentCodeFromText(text?: string): string | undefined {
   if (!text) return undefined;
   const m = String(text).match(/\b(CE\d+|SE\d+|HE\d+|DE\d+|QE\d+|SS\d+|SA\d+|HS\d+|HA\d+|CS\d+|CA\d+)\b/i);
@@ -145,6 +157,7 @@ function extractStudentCodeFromText(text?: string): string | undefined {
 }
 
 export const directMessageApi = {
+  // Lấy danh sách hội thoại và bổ sung thông tin hồ sơ người tham gia
   getConversations: async (): Promise<ConversationDto[]> => {
     const res = await apiClient.get<any>('/api/communication/conversations');
     const rawList = res.data?.items ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
@@ -181,7 +194,7 @@ export const directMessageApi = {
       };
     });
 
-    // Hydrate real participant name, avatar, and MSSV in parallel (matches Web FE)
+    // Tải song song tên thật, ảnh đại diện và MSSV của đối phương (đồng bộ với Web FE)
     const hydrated = await Promise.all(
       baseList.map(async (item) => {
         if (!item.participantId) return item;
@@ -201,6 +214,7 @@ export const directMessageApi = {
             }
           } catch {}
 
+          // Nếu hồ sơ còn thiếu thông tin, gọi thêm API người dùng để bổ sung
           if (!fullName || !avatar || !studentCode) {
             try {
               const userRes = await apiClient.get<any>(`/api/users/${item.participantId}`);
@@ -231,6 +245,7 @@ export const directMessageApi = {
     return hydrated;
   },
 
+  // Lấy lịch sử tin nhắn của một cuộc hội thoại
   getMessages: async (conversationId: string | number): Promise<DirectMessageDto[]> => {
     const res = await apiClient.get<any>(`/api/communication/conversations/${conversationId}/messages`);
     const rawList = res.data?.items ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
@@ -268,6 +283,7 @@ export const directMessageApi = {
     });
   },
 
+  // Gửi tin nhắn văn bản hoặc tệp đính kèm trong hội thoại
   sendMessage: async (
     conversationId: string | number,
     payload: string | { body?: string; messageType?: string; attachmentUrl?: string }
@@ -300,6 +316,7 @@ export const directMessageApi = {
     };
   },
 
+  // Tạo cuộc hội thoại mới với người dùng khác và gửi lời chào đầu tiên nếu có
   createConversation: async (targetUserId: number | string, initialMessage?: string): Promise<any> => {
     const res = await apiClient.post<any>('/api/communication/conversations', {
       target_user_id: Number(targetUserId),
@@ -311,6 +328,7 @@ export const directMessageApi = {
     return conv;
   },
 
+  // Thu hồi / xóa một tin nhắn trong hội thoại
   deleteMessage: async (conversationId: string | number, messageId: string | number): Promise<void> => {
     try {
       await apiClient.delete(`/api/communication/conversations/${conversationId}/messages/${messageId}`);
@@ -319,16 +337,19 @@ export const directMessageApi = {
     }
   },
 
+  // Xóa toàn bộ cuộc hội thoại
   deleteConversation: async (conversationId: string | number): Promise<void> => {
     await apiClient.delete(`/api/communication/conversations/${conversationId}`);
   },
 
+  // Lấy danh sách người dùng đã bị chặn
   getBlockedUsers: async (): Promise<any[]> => {
     const res = await apiClient.get<any>('/api/communication/blocks');
     const data = res.data?.items ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
     return Array.isArray(data) ? data : [];
   },
 
+  // Chặn tin nhắn từ một người dùng
   blockUser: async (targetUserId: number | string, reason?: string): Promise<any> => {
     const res = await apiClient.post('/api/communication/blocks', {
       target_user_id: Number(targetUserId),
@@ -337,12 +358,14 @@ export const directMessageApi = {
     return res.data?.block ?? res.data?.data ?? res.data;
   },
 
+  // Bỏ chặn một người dùng
   unblockUser: async (blockId: string | number): Promise<void> => {
     await apiClient.delete(`/api/communication/blocks/${blockId}`);
   },
 };
 
-// ─── 5. Support Tickets & Content Reports API (Governance Service) ────────────
+// ─── 5. API Phiếu hỗ trợ & Báo cáo nội dung (Governance Service) ──────────────
+// Chuẩn hóa danh mục phiếu hỗ trợ sang mã chuẩn của hệ thống
 function normalizeTicketCategory(raw: string): string {
   const c = (raw || '').trim().toUpperCase();
   if (['ACCOUNT', 'TECHNICAL', 'ACADEMIC', 'CONTENT', 'GENERAL', 'OTHER'].includes(c)) return c;
@@ -353,6 +376,7 @@ function normalizeTicketCategory(raw: string): string {
 }
 
 export const studentSupportTicketApi = {
+  // Lấy danh sách phiếu hỗ trợ của sinh viên hiện tại
   getMyTickets: async (params?: { status?: string; pageNumber?: number; pageSize?: number }): Promise<PagedList<SupportTicketItem>> => {
     const res = await apiClient.get<any>('/api/student/support-tickets', { params });
     const raw = res.data?.data ?? res.data;
@@ -377,6 +401,7 @@ export const studentSupportTicketApi = {
     };
   },
 
+  // Lấy chi tiết phiếu hỗ trợ kèm lịch sử phản hồi
   getTicketById: async (id: number | string): Promise<SupportTicketItem> => {
     const res = await apiClient.get<any>(`/api/student/support-tickets/${id}`);
     const t = res.data?.data ?? res.data;
@@ -401,6 +426,7 @@ export const studentSupportTicketApi = {
     };
   },
 
+  // Tạo phiếu hỗ trợ mới (đảm bảo mô tả đạt độ dài tối thiểu)
   createTicket: async (payload: {
     title: string;
     category: string;
@@ -421,6 +447,7 @@ export const studentSupportTicketApi = {
     return res.data?.data ?? (res.data as unknown as SupportTicketItem);
   },
 
+  // Gửi phản hồi bổ sung cho phiếu hỗ trợ
   addReply: async (id: number | string, message: string): Promise<any> => {
     const res = await apiClient.post<ApiResponse<any>>(`/api/student/support-tickets/${id}/replies`, {
       body: message.trim(),
@@ -428,6 +455,7 @@ export const studentSupportTicketApi = {
     return res.data?.data ?? res.data;
   },
 
+  // Cập nhật trạng thái đóng/mở của phiếu hỗ trợ
   updateStatus: async (id: number | string, status: 'OPEN' | 'CLOSED'): Promise<any> => {
     const res = await apiClient.patch<ApiResponse<any>>(`/api/student/support-tickets/${id}/status`, {
       status,
@@ -435,6 +463,7 @@ export const studentSupportTicketApi = {
     return res.data?.data ?? res.data;
   },
 
+  // Báo cáo nội dung vi phạm bằng cách tạo phiếu hỗ trợ ưu tiên cao
   reportContent: async (payload: {
     targetType: string;
     targetId: number | string;
@@ -453,8 +482,9 @@ export const studentSupportTicketApi = {
   },
 };
 
-// ─── 6. Profile & Preferences API (Profile Service) ───────────────────────────
+// ─── 6. API Hồ sơ & Tùy chỉnh cá nhân (Profile Service) ───────────────────────
 export const profileApi = {
+  // Lấy thông tin hồ sơ người dùng và chuẩn hóa URL ảnh đại diện/ảnh bìa
   getProfile: async (userId: number | string): Promise<any> => {
     const res = await apiClient.get<any>(`/api/profiles/${userId}`);
     const data = res.data?.data ?? res.data;
@@ -470,11 +500,13 @@ export const profileApi = {
     return data;
   },
 
+  // Lấy cấu hình tùy chỉnh cá nhân của người dùng hiện tại
   getMyPreferences: async (): Promise<any> => {
     const res = await apiClient.get<any>('/api/profiles/me/preferences');
     return res.data?.data ?? res.data;
   },
 
+  // Cập nhật thông tin cá nhân, ảnh đại diện và ảnh bìa
   updatePersonalInfo: async (payload: {
     displayName?: string;
     fullName?: string;
@@ -505,6 +537,7 @@ export const profileApi = {
     return res.data?.data ?? res.data;
   },
 
+  // Cập nhật cài đặt quyền riêng tư hồ sơ
   updatePrivacySettings: async (payload: {
     profileVisibility: string;
     allowSearchEngineIndexing?: boolean;
@@ -515,6 +548,7 @@ export const profileApi = {
     return res.data?.data ?? res.data;
   },
 
+  // Cập nhật tùy chỉnh bảng tin cá nhân
   updateFeedPreferences: async (feedPreferenceJson: string | object): Promise<any> => {
     const jsonStr =
       typeof feedPreferenceJson === 'string' ? feedPreferenceJson : JSON.stringify(feedPreferenceJson);
@@ -525,8 +559,9 @@ export const profileApi = {
   },
 };
 
-// ─── 7. Reputation, Badges & Follow API (Go Interaction Service) ──────────────
+// ─── 7. API Điểm uy tín, Huy hiệu & Theo dõi (Go Interaction Service) ─────────
 export const studentReputationApi = {
+  // Lấy danh sách quy tắc tính điểm uy tín (Karma)
   getRules: async (): Promise<ReputationRuleDto[]> => {
     const res = await apiClient.get<any>('/api/reputation/rules');
     const data = res.data?.data ?? res.data;
@@ -544,25 +579,30 @@ export const studentReputationApi = {
       : [];
   },
 
+  // Lấy thông tin tài khoản điểm uy tín của một người dùng
   getAccount: async (userId: number | string): Promise<any> => {
     const res = await apiClient.get<any>(`/api/reputation/accounts/${userId}`);
     return res.data?.data ?? res.data;
   },
 };
 
+// API quản lý huy hiệu thành tích (Badges)
 export const badgeApi = {
+  // Lấy danh sách huy hiệu của người dùng hiện tại
   getMyBadges: async (): Promise<UserBadgeDto[]> => {
     const res = await apiClient.get<any>('/api/interactions/me/badges');
     const data = res.data?.data ?? res.data;
     return Array.isArray(data) ? data : [];
   },
 
+  // Lấy danh sách huy hiệu của một người dùng bất kỳ
   getUserBadges: async (userId: number | string): Promise<UserBadgeDto[]> => {
     const res = await apiClient.get<any>(`/api/users/${userId}/badges`);
     const data = res.data?.data ?? res.data;
     return Array.isArray(data) ? data : [];
   },
 
+  // Lấy toàn bộ danh mục huy hiệu trong hệ thống
   getAllBadges: async (): Promise<BadgeDto[]> => {
     const res = await apiClient.get<any>('/api/badges');
     const data = res.data?.data ?? res.data;
@@ -570,17 +610,21 @@ export const badgeApi = {
   },
 };
 
+// API theo dõi người dùng (Follow / Unfollow)
 export const followApi = {
+  // Theo dõi một người dùng
   followUser: async (targetUserId: number | string): Promise<any> => {
     const res = await apiClient.put(`/api/interactions/users/${targetUserId}/follow`);
     return res.data;
   },
 
+  // Hủy theo dõi một người dùng
   unfollowUser: async (targetUserId: number | string): Promise<any> => {
     const res = await apiClient.delete(`/api/interactions/users/${targetUserId}/follow`);
     return res.data;
   },
 
+  // Lấy thống kê số người theo dõi và trạng thái theo dõi
   getFollowStats: async (targetUserId: number | string): Promise<FollowStats> => {
     const res = await apiClient.get<any>(`/api/interactions/users/${targetUserId}/follow-stats`);
     const d = res.data?.data ?? res.data ?? {};

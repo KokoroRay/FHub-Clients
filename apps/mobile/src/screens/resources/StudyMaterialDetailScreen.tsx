@@ -25,8 +25,10 @@ import { bookmarkApi } from '../../services/api/studentApi';
 import { FontSize, Spacing } from '../../constants/theme';
 import { extractApiError, formatFileSize, formatShortDate } from '../../utils/formatters';
 
+// Kiểu tham số route cho màn hình chi tiết tài liệu học tập
 type RouteP = RouteProp<RootStackParamList, 'StudyMaterialDetail'>;
 
+// Màn hình chi tiết tài liệu học tập (tải tệp đính kèm, mở liên kết, đánh dấu và báo cáo)
 export const StudyMaterialDetailScreen: React.FC = () => {
   const route = useRoute<RouteP>();
   const queryClient = useQueryClient();
@@ -34,11 +36,13 @@ export const StudyMaterialDetailScreen: React.FC = () => {
   const { materialId } = route.params;
   const [reportVisible, setReportVisible] = useState(false);
 
+  // Truy vấn thông tin chi tiết tài liệu học tập
   const materialQuery = useQuery({
     queryKey: ['material-detail', materialId],
     queryFn: () => studyMaterialApi.getMaterialById(materialId),
   });
 
+  // Lưu tài liệu vào danh sách đánh dấu cá nhân
   const bookmarkMutation = useMutation({
     mutationFn: () => bookmarkApi.addBookmark('STUDY_MATERIAL', materialId),
     onSuccess: () => {
@@ -48,6 +52,7 @@ export const StudyMaterialDetailScreen: React.FC = () => {
     onError: (err) => Alert.alert('Lỗi', extractApiError(err)),
   });
 
+  // Mở đường dẫn tải tệp hoặc liên kết ngoài bằng trình duyệt/ứng dụng mặc định
   const openUrl = async (url: string) => {
     try {
       const supported = await Linking.canOpenURL(url);
@@ -88,6 +93,7 @@ export const StudyMaterialDetailScreen: React.FC = () => {
         }
       />
 
+      {/* Nội dung thông tin tài liệu và danh sách tệp hoặc liên kết ngoài */}
       <ScrollView contentContainerStyle={styles.content}>
         {materialQuery.isLoading ? (
           <CardSkeletonList count={2} />

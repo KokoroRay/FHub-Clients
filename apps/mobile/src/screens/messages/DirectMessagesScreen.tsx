@@ -34,6 +34,7 @@ import { normalizeMediaUrl } from '../../utils/mediaUtils';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 
+// Màn hình danh sách tin nhắn trực tiếp, tìm kiếm hội thoại và quản lý người bị chặn
 export const DirectMessagesScreen: React.FC = () => {
   const navigation = useNavigation<NavProp>();
   const queryClient = useQueryClient();
@@ -62,6 +63,7 @@ export const DirectMessagesScreen: React.FC = () => {
     enabled: newChatModal && userSearchText.trim().length >= 2,
   });
 
+  // Tạo mới hoặc mở lại cuộc trò chuyện với người dùng được chọn
   const startChatMutation = useMutation({
     mutationFn: async (target: { userId: number; name: string; avatar?: string; code?: string }) => {
       const conv = await directMessageApi.createConversation(target.userId);
@@ -95,6 +97,7 @@ export const DirectMessagesScreen: React.FC = () => {
   });
 
   const conversations = convQuery.data || [];
+  // Lọc danh sách cuộc trò chuyện theo tên, MSSV hoặc nội dung tin nhắn cuối
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return conversations;
@@ -106,6 +109,7 @@ export const DirectMessagesScreen: React.FC = () => {
     );
   }, [conversations, searchQuery]);
 
+  // Chuẩn hóa chuỗi xem trước của tin nhắn cuối theo loại nội dung
   const formatLastPreview = (msg?: string, type?: string) => {
     const t = String(type || '').toUpperCase();
     if (t === 'STICKER' || (msg && msg.startsWith('[Sticker]'))) return '[Sticker]';
@@ -261,7 +265,7 @@ export const DirectMessagesScreen: React.FC = () => {
         )}
       />
 
-      {/* New Conversation Modal */}
+      {/* Modal tạo cuộc trò chuyện mới */}
       <Modal
         visible={newChatModal}
         transparent
@@ -353,7 +357,7 @@ export const DirectMessagesScreen: React.FC = () => {
         </View>
       </Modal>
 
-      {/* Blocked Users Modal */}
+      {/* Modal danh sách người dùng đã chặn */}
       <Modal
         visible={blockedModal}
         transparent

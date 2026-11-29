@@ -1,25 +1,8 @@
-/**
- * FPT Education Email Validation & Metadata Extractor Utility
- * 
- * Chính sách cấp phát Email Trường Đại học FPT:
- * 1. Khóa K18 trở về trước:
- *    - Bắt buộc dùng email giáo dục định dạng @fpt.edu.vn (hoặc @fe.edu.vn đối với Cán bộ / Giảng viên).
- * 
- * 2. Khóa K19 trở đi:
- *    - Sử dụng hòm thư Gmail theo cấu trúc chuẩn của trường:
- *      [Tên][HọLótViếtTắt].[MãSinhViên]@gmail.com
- *      Ví dụ: TanLT.CE190370@gmail.com
- *      Trong đó:
- *        - "Tan": Tên người dùng
- *        - "LT": Họ và chữ lót viết tắt (viết hoa)
- *        - ".": Dấu chấm ngăn cách
- *        - "CE190370": Mã số sinh viên
- *            + "C": Campus (C = Cần Thơ, H = Hà Nội, S = TP.HCM, D = Đà Nẵng, Q = Quy Nhơn)
- *            + "E": Khối ngành (E = Kỹ thuật phần mềm / SE, S = ATTT, B = QTKD, A = AI, C = TTĐPT, D = Đồ họa, L = Ngôn ngữ...)
- *            + "19": Khóa học (>= 19)
- *            + "0370": Số định danh sinh viên
- */
+// Tiện ích kiểm tra hợp lệ và trích xuất siêu dữ liệu email sinh viên Đại học FPT:
+// - Khóa K18 trở về trước: dùng email giáo dục @fpt.edu.vn (hoặc @fe.edu.vn cho cán bộ/giảng viên).
+// - Khóa K19 trở đi: dùng Gmail theo cấu trúc [Tên][HọLótViếtTắt].[MãSinhViên]@gmail.com (vd: TanLT.CE190370@gmail.com).
 
+// Kết quả kiểm tra và phân tích thông tin từ email FPT
 export interface FptEmailValidationResult {
   isValid: boolean;
   type?: 'EDU' | 'GMAIL_K19_PLUS';
@@ -35,6 +18,7 @@ export interface FptEmailValidationResult {
   error?: string;
 }
 
+// Bảng ánh xạ ký tự đầu của MSSV sang mã và tên phân hiệu FPT
 export const CAMPUS_CODE_MAP: Record<string, { code: string; name: string }> = {
   C: { code: 'CT', name: 'Phân hiệu Cần Thơ (CT)' },
   H: { code: 'HN', name: 'Phân hiệu Hà Nội (HN)' },
@@ -43,6 +27,7 @@ export const CAMPUS_CODE_MAP: Record<string, { code: string; name: string }> = {
   Q: { code: 'QN', name: 'Phân hiệu Quy Nhơn (QN)' },
 };
 
+// Bảng ánh xạ ký tự thứ hai của MSSV sang tên khối ngành
 export const MAJOR_LETTER_MAP: Record<string, string> = {
   E: 'Kỹ thuật phần mềm (Software Engineering)',
   S: 'An toàn thông tin / Khoa học máy tính',
@@ -188,16 +173,14 @@ export function isUserAlumni(user: any): boolean {
   const cohort = extractCohortFromStudent(raw);
   if (!cohort) return false;
 
-  const currentYear = new Date().getFullYear(); // e.g. 2026
+  const currentYear = new Date().getFullYear(); // Ví dụ: 2026
   const enrollmentYear = 2004 + cohort; // K18 -> 2022, K17 -> 2021
   const graduationYear = enrollmentYear + 4; // K18 -> 2026, K17 -> 2025
 
   return currentYear > graduationYear;
 }
 
-/**
- * Format ngày hiển thị chuẩn dd/MM/yyyy (ví dụ: 18/11/2026, 04/11/2026)
- */
+// Định dạng ngày hiển thị chuẩn dd/MM/yyyy
 export function formatDisplayDate(dateStr?: string | Date | null): string {
   if (!dateStr) return '';
   const d = typeof dateStr === 'string' ? new Date(dateStr) : dateStr;
@@ -208,10 +191,7 @@ export function formatDisplayDate(dateStr?: string | Date | null): string {
   return `${day}/${month}/${year}`;
 }
 
-/**
- * Ước tính thời gian đọc thực tế dựa trên số lượng từ trong nội dung bài viết.
- * Tốc độ đọc trung bình chuẩn: 200 từ/phút (Vietnamese / English prose).
- */
+// Ước tính thời gian đọc bài viết dựa trên số từ (tốc độ trung bình 200 từ/phút)
 export function calculateReadingTime(content?: string, summary?: string, title?: string): number {
   const fullText = (content && content.trim().length > 0) ? content : `${title || ''} ${summary || ''}`;
   const cleanText = fullText.replace(/<[^>]*>?/gm, '').replace(/[#*`_~[\]()]/g, ' ');

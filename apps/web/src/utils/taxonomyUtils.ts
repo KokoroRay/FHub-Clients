@@ -1,8 +1,6 @@
-/**
- * FHub Master Taxonomy Constants & Utilities
- * Provides canonical mapping for Campuses, Majors, and Specializations across FPT University.
- */
+// Hằng số và tiện ích ánh xạ dữ liệu danh mục học thuật FPT (Cơ sở, Ngành học, Chuyên ngành)
 
+// Bảng ánh xạ ID/mã ngành học sang thông tin tên và mã chuẩn
 export const FPT_MAJORS: Record<number | string, { code: string; name: string }> = {
   1: { code: 'IT', name: 'Công nghệ thông tin' },
   2: { code: 'CS', name: 'Khoa học máy tính' },
@@ -24,6 +22,7 @@ export const FPT_MAJORS: Record<number | string, { code: string; name: string }>
   CN: { code: 'CN', name: 'Ngôn ngữ Trung Quốc' },
 };
 
+// Bảng ánh xạ ID/mã chuyên ngành sang thông tin tên và mã chuẩn
 export const FPT_SPECIALIZATIONS: Record<number | string, { code: string; name: string }> = {
   1: { code: 'SE', name: 'Kỹ thuật phần mềm' },
   2: { code: 'AI', name: 'Trí tuệ nhân tạo' },
@@ -87,6 +86,7 @@ export const FPT_SPECIALIZATIONS: Record<number | string, { code: string; name: 
   EL: { code: 'EL', name: 'Luật kinh tế' },
 };
 
+// Bảng ánh xạ ID/mã cơ sở sang tên hiển thị đầy đủ
 export const FPT_CAMPUSES: Record<number | string, string> = {
   1: 'FPT University - Hòa Lạc (Hà Nội)',
   2: 'FPT University - TP. Hồ Chí Minh',
@@ -101,6 +101,7 @@ export const FPT_CAMPUSES: Record<number | string, string> = {
   QN: 'FPT University - Quy Nhơn',
 };
 
+// Bảng ánh xạ ID/mã cơ sở sang mã hiển thị chuẩn (FU-HL, FU-HCM...)
 export const CAMPUS_ID_TO_CODE: Record<number | string, string> = {
   1: 'FU-HL',
   2: 'FU-HCM',
@@ -120,9 +121,7 @@ export const CAMPUS_ID_TO_CODE: Record<number | string, string> = {
   'FU-QN': 'FU-QN',
 };
 
-/**
- * Resolves user/profile campus code accurately (e.g. FU-HL, FU-HCM, FU-DN, FU-CT, FU-QN)
- */
+// Chuẩn hóa mã cơ sở từ dữ liệu người dùng/hồ sơ (vd: FU-HL, FU-HCM, FU-DN, FU-CT, FU-QN)
 export function resolveUserCampus(data: any): string {
   if (!data) return '';
   const raw = data.campusCode || data.campus_code || data.campus || data.campusId || data.CampusId || data.campus_id;
@@ -134,13 +133,11 @@ export function resolveUserCampus(data: any): string {
   return `FU-${s.toUpperCase()}`;
 }
 
-/**
- * Resolves user/profile academic major and specialization name accurately
- */
+// Xác định tên ngành học hoặc chuyên ngành hiển thị từ dữ liệu người dùng/hồ sơ
 export function resolveUserMajorName(data: any): string {
   if (!data) return 'Công nghệ thông tin';
 
-  // 1. Direct specialization check
+  // 1. Ưu tiên kiểm tra theo chuyên ngành (specialization)
   const specId = data.specializationId || data.specialization_id;
   if (specId && FPT_SPECIALIZATIONS[specId]) {
     return `${FPT_SPECIALIZATIONS[specId].name} (${FPT_SPECIALIZATIONS[specId].code})`;
@@ -155,7 +152,7 @@ export function resolveUserMajorName(data: any): string {
     return data.specializationName.trim();
   }
 
-  // 2. Direct major check
+  // 2. Kiểm tra theo ngành học (major)
   const majorId = data.majorId || data.major_id;
   if (majorId && FPT_MAJORS[majorId]) {
     return `${FPT_MAJORS[majorId].name} (${FPT_MAJORS[majorId].code})`;
@@ -170,7 +167,7 @@ export function resolveUserMajorName(data: any): string {
     return data.majorName.trim();
   }
 
-  // 3. String value in .major
+  // 3. Kiểm tra giá trị chuỗi trong trường .major
   const rawMajor = data.major;
   if (typeof rawMajor === 'string' && rawMajor.trim()) {
     const trimmed = rawMajor.trim();
@@ -180,7 +177,7 @@ export function resolveUserMajorName(data: any): string {
     if (FPT_MAJORS[trimmed]) {
       return `${FPT_MAJORS[trimmed].name} (${FPT_MAJORS[trimmed].code})`;
     }
-    // Filter out previous broken mock string
+    // Lọc bỏ chuỗi dữ liệu mẫu lỗi cũ
     if (trimmed.includes('K18 - DevOps')) {
       return 'Kỹ thuật phần mềm (SE)';
     }

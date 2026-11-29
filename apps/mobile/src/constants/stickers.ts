@@ -1,8 +1,6 @@
-/**
- * Rich Animated Sticker & GIF Library (Google Noto Animated Stickers + Giphy)
- * Synced between FHub Mobile and FHub Web FE
- */
+// Thư viện Sticker động & GIF (Google Noto Animated Stickers + Giphy), đồng bộ với Web FE
 
+// Danh mục phân loại sticker
 export type StickerCategory =
   | 'trending'
   | 'emotions'
@@ -11,6 +9,7 @@ export type StickerCategory =
   | 'study'
   | 'greetings';
 
+// Cấu trúc dữ liệu cho một sticker hoặc GIF
 export interface StickerItem {
   id: string;
   title: string;
@@ -20,6 +19,7 @@ export interface StickerItem {
   tags: string[];
 }
 
+// Danh sách tab danh mục hiển thị trên bộ chọn sticker
 export const STICKER_CATEGORIES: Array<{ id: StickerCategory; label: string }> = [
   { id: 'trending', label: 'Thịnh hành' },
   { id: 'emotions', label: 'Cảm xúc' },
@@ -29,9 +29,11 @@ export const STICKER_CATEGORIES: Array<{ id: StickerCategory; label: string }> =
   { id: 'greetings', label: 'Chào & OK' },
 ];
 
+// Helper tạo URL GIF động từ mã Unicode của Google Noto Emoji
 const noto = (code: string) =>
   `https://fonts.gstatic.com/s/e/notoemoji/latest/${code}/512.gif`;
 
+// Kho dữ liệu toàn bộ sticker và GIF hỗ trợ tìm kiếm theo từ khóa
 export const ALL_STICKERS: StickerItem[] = [
   // ── Thịnh hành / Cảm xúc ──
   { id: 'st-joy', title: 'Cười chảy nước mắt', url: noto('1f602'), kind: 'STICKER', category: 'trending', tags: ['haha', 'hihi', 'cười', 'lol', 'vui', 'buồn cười', 'kkk', 'hahaha'] },
@@ -88,9 +90,7 @@ export const ALL_STICKERS: StickerItem[] = [
   { id: 'gif-confused', title: 'Hỏi chấm', url: 'https://media.giphy.com/media/g01ZnwAUvutuK8GIQn/giphy.gif', kind: 'GIF', category: 'emotions', tags: ['khó hiểu', 'ủa', 'lag', 'hỏi chấm', 'gì vậy'] },
 ];
 
-/**
- * Smart auto-suggest stickers/GIFs while typing (TikTok / Zalo style)
- */
+// Gợi ý sticker/GIF tự động theo nội dung đang nhập bằng cách chấm điểm khớp tiêu đề và tag
 export function suggestStickersForText(input: string, maxItems = 8): StickerItem[] {
   const q = input.trim().toLowerCase();
   if (q.length < 2) return [];

@@ -16,15 +16,18 @@ import { seriesApi } from '../../services/api/contentApi';
 import { FontSize, Spacing } from '../../constants/theme';
 import { extractApiError } from '../../utils/formatters';
 
+// Kiểu Navigation và tham số route cho màn hình chi tiết Series
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 type RouteP = RouteProp<RootStackParamList, 'SeriesDetail'>;
 
+// Màn hình hiển thị thông tin Series và danh sách các nội dung theo thứ tự
 export const SeriesDetailScreen: React.FC = () => {
   const navigation = useNavigation<NavProp>();
   const route = useRoute<RouteP>();
   const { colors } = useTheme();
   const { seriesId } = route.params;
 
+  // Truy vấn chi tiết Series cùng danh sách phần tử bên trong
   const seriesQuery = useQuery({
     queryKey: ['series-detail', seriesId],
     queryFn: () => seriesApi.getSeriesById(seriesId),
@@ -33,6 +36,7 @@ export const SeriesDetailScreen: React.FC = () => {
   const series = seriesQuery.data;
   const items = series?.items || [];
 
+  // Điều hướng tới màn hình chi tiết tương ứng theo loại nội dung trong Series
   const openSeriesItem = (contentType: string, contentId: number) => {
     const t = contentType.toUpperCase();
     if (t === 'ARTICLE') navigation.navigate('ArticleDetail', { articleId: contentId });
@@ -53,6 +57,7 @@ export const SeriesDetailScreen: React.FC = () => {
           />
         ) : (
           <>
+            {/* Thẻ thông tin tổng quan của Series */}
             <Card style={{ marginBottom: 14 }}>
               <Badge label={`Series • ${items.length} phần`} variant="purple" />
               <Text style={[styles.title, { color: colors.text }]}>{series.title}</Text>
@@ -63,6 +68,7 @@ export const SeriesDetailScreen: React.FC = () => {
               ) : null}
             </Card>
 
+            {/* Danh sách các phần nội dung sắp xếp theo vị trí */}
             {items.length === 0 ? (
               <EmptyState icon="layers" title="Series chưa có nội dung nào" />
             ) : (

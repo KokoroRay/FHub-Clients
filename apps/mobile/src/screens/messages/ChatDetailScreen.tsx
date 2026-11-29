@@ -45,6 +45,7 @@ import { normalizeMediaUrl } from '../../utils/mediaUtils';
 type RouteP = RouteProp<RootStackParamList, 'ChatDetail'>;
 type NavP = NativeStackNavigationProp<RootStackParamList>;
 
+// Định dạng giờ:phút (HH:mm) từ chuỗi thời gian ISO
 function formatClockTime(iso?: string): string {
   if (!iso) return '';
   const d = new Date(iso);
@@ -54,12 +55,14 @@ function formatClockTime(iso?: string): string {
   return `${hh}:${mm}`;
 }
 
+// Kiểm tra media có phải sticker nền trong suốt hay không
 function isTransparentSticker(url?: string, messageType?: string): boolean {
   if (messageType === 'STICKER') return true;
   if (!url) return false;
   return url.includes('fonts.gstatic.com/s/e/notoemoji');
 }
 
+// Màn hình chi tiết cuộc trò chuyện trực tiếp (hỗ trợ văn bản, ảnh, tệp, sticker/GIF)
 export const ChatDetailScreen: React.FC = () => {
   const navigation = useNavigation<NavP>();
   const route = useRoute<RouteP>();
@@ -90,7 +93,7 @@ export const ChatDetailScreen: React.FC = () => {
   const [showScrollDown, setShowScrollDown] = useState(false);
   const listRef = useRef<FlatList>(null);
 
-  // Hydrate real partner profile (name, avatar, MSSV) so header & chat avatars are always accurate
+  // Tải thông tin thực của đối phương (tên, avatar, MSSV) để hiển thị chính xác ở header và tin nhắn
   const partnerQuery = useQuery({
     queryKey: ['chat-partner-profile', participantId],
     enabled: Boolean(participantId),
@@ -133,12 +136,14 @@ export const ChatDetailScreen: React.FC = () => {
   const partnerAvatar = partnerQuery.data?.avatarUrl || (initialAvatar ? normalizeMediaUrl(initialAvatar) : undefined);
   const partnerCode = partnerQuery.data?.studentCode || initialCode;
 
+  // Lấy danh sách tin nhắn và tự động đồng bộ mỗi 5 giây
   const messagesQuery = useQuery({
     queryKey: ['messages', conversationId],
     queryFn: () => directMessageApi.getMessages(conversationId),
     refetchInterval: 5000,
   });
 
+  // Gửi tin nhắn mới (văn bản, ảnh, tệp hoặc GIF/sticker)
   const sendMutation = useMutation({
     mutationFn: (
       payload: string | { body?: string; messageType?: string; attachmentUrl?: string }
@@ -207,10 +212,10 @@ export const ChatDetailScreen: React.FC = () => {
     [messages]
   );
 
-  // Live auto-suggest stickers while typing
+  // Tự động gợi ý sticker dựa trên nội dung đang nhập
   const suggestedStickers = useMemo(() => suggestStickersForText(text, 8), [text]);
 
-  // Fetch live online stickers from Giphy when user searches inside Sticker Picker (TikTok-like variety)
+  // Tìm kiếm sticker trực tuyến qua Giphy API khi người dùng nhập từ khóa trong Modal (debounce 300ms)
   useEffect(() => {
     const q = stickerSearch.trim();
     if (!stickerModal || q.length < 2) {
@@ -253,7 +258,7 @@ export const ChatDetailScreen: React.FC = () => {
     };
   }, [stickerSearch, stickerModal]);
 
-  // Filtered stickers inside Sticker/GIF Picker modal
+  // Lọc danh sách sticker/GIF hiển thị trong Modal theo từ khóa hoặc danh mục
   const filteredStickers = useMemo(() => {
     const q = stickerSearch.trim().toLowerCase();
     if (q) {
@@ -279,6 +284,7 @@ export const ChatDetailScreen: React.FC = () => {
     sendMutation.mutate(text.trim());
   };
 
+  // Chọn ảnh từ thư viện, tải lên server rồi gửi tin nhắn dạng IMAGE
   const handlePickImage = async () => {
     try {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -314,6 +320,7 @@ export const ChatDetailScreen: React.FC = () => {
     }
   };
 
+  // Chọn tệp tài liệu, tải lên server rồi gửi tin nhắn dạng FILE
   const handlePickFile = async () => {
     setMoreSheetVisible(false);
     try {
@@ -342,9 +349,10 @@ export const ChatDetailScreen: React.FC = () => {
     }
   };
 
+  // Gửi sticker hoặc GIF đã chọn
   const handleSendSticker = (item: StickerItem) => {
     setStickerModal(false);
-    // Use messageType 'GIF' for full compatibility with Go Communication Service DB constraints
+    // Dùng messageType 'GIF' để tương thích với ràng buộc DB của Go Communication Service
     sendMutation.mutate({
       body: item.kind === 'STICKER' ? `[Sticker] ${item.title}` : `[GIF] ${item.title}`,
       messageType: 'GIF',
@@ -372,7 +380,7 @@ export const ChatDetailScreen: React.FC = () => {
       behavior="padding"
       keyboardVerticalOffset={0}
     >
-      {/* Zalo-style Clean Header */}
+      {/* Thanh tiêu đề cuộc trò chuyện */}
       <View
         style={[
           styles.header,
@@ -425,7 +433,7 @@ export const ChatDetailScreen: React.FC = () => {
         </TouchableOpacity>
       </View>
 
-      {/* Message List */}
+      {/* Danh sách tin nhắn */}
       <View style={{ flex: 1, position: 'relative' }}>
         <FlatList
           ref={listRef}
@@ -486,7 +494,7 @@ export const ChatDetailScreen: React.FC = () => {
                   { marginTop: isFirstInGroup ? 12 : 3 },
                 ]}
               >
-                {/* Partner Avatar on the first bubble of each incoming group */}
+                {/* Avatar đối phương hiển thị ở tin nhắn đầu tiên của mỗi nhóm */}
                 {!isMine && (
                   <View style={styles.avatarSlot}>
                     {isFirstInGroup ? (
@@ -617,7 +625,7 @@ export const ChatDetailScreen: React.FC = () => {
           }}
         />
 
-        {/* Floating Scroll-to-Bottom Button (like reference screenshot) */}
+        {/* Nút cuộn nhanh xuống tin nhắn mới nhất */}
         {showScrollDown && (
           <TouchableOpacity
             onPress={() => listRef.current?.scrollToEnd({ animated: true })}
@@ -635,7 +643,7 @@ export const ChatDetailScreen: React.FC = () => {
         )}
       </View>
 
-      {/* Auto-Suggest Sticker Strip (appears automatically as user types) */}
+      {/* Thanh gợi ý sticker tự động khi đang nhập */}
       {suggestedStickers.length > 0 && (
         <View
           style={[
@@ -673,7 +681,7 @@ export const ChatDetailScreen: React.FC = () => {
         </View>
       )}
 
-      {/* Ultra-Clean Zalo-style Bottom Composer: [Sticker] [Tin nhắn] [•••] [Image / Send] */}
+      {/* Thanh soạn tin nhắn: Sticker, nhập văn bản, tùy chọn mở rộng và gửi ảnh/tin */}
       <View
         style={[
           styles.composerWrap,
@@ -685,7 +693,7 @@ export const ChatDetailScreen: React.FC = () => {
         ]}
       >
         <View style={styles.composerRow}>
-          {/* Sticker / GIF Button on Left */}
+          {/* Nút mở bảng chọn Sticker / GIF */}
           <TouchableOpacity
             onPress={() => setStickerModal(true)}
             disabled={uploading}
@@ -698,7 +706,7 @@ export const ChatDetailScreen: React.FC = () => {
             />
           </TouchableOpacity>
 
-          {/* Clean Message Input */}
+          {/* Ô nhập nội dung tin nhắn */}
           <TextInput
             style={[styles.input, { color: colors.text }]}
             placeholder={uploading ? 'Đang tải tệp lên...' : 'Tin nhắn'}
@@ -709,7 +717,7 @@ export const ChatDetailScreen: React.FC = () => {
             multiline
           />
 
-          {/* Three Dots (•••) Consolidating File, Media Archive, Block, Delete */}
+          {/* Nút tùy chọn mở rộng (tệp, kho media, chặn, xóa hội thoại) */}
           <TouchableOpacity
             onPress={() => setMoreSheetVisible(true)}
             disabled={uploading}
@@ -718,7 +726,7 @@ export const ChatDetailScreen: React.FC = () => {
             <Feather name="more-horizontal" size={23} color={colors.textSecondary} />
           </TouchableOpacity>
 
-          {/* Image Icon outside when empty; Send button when text is non-empty */}
+          {/* Hiển thị nút gửi khi có nội dung, ngược lại hiển thị nút chọn ảnh */}
           {text.trim().length > 0 ? (
             <TouchableOpacity
               onPress={handleSendText}
@@ -747,7 +755,7 @@ export const ChatDetailScreen: React.FC = () => {
         </View>
       </View>
 
-      {/* Rich Sticker & GIF Picker Modal */}
+      {/* Modal chọn Sticker & GIF */}
       <Modal
         visible={stickerModal}
         transparent
@@ -772,7 +780,7 @@ export const ChatDetailScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
 
-            {/* Search bar */}
+            {/* Thanh tìm kiếm sticker/GIF */}
             <View
               style={[
                 styles.searchRow,
@@ -794,7 +802,7 @@ export const ChatDetailScreen: React.FC = () => {
               )}
             </View>
 
-            {/* Category Tabs */}
+            {/* Các tab danh mục sticker */}
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -830,7 +838,7 @@ export const ChatDetailScreen: React.FC = () => {
               })}
             </ScrollView>
 
-            {/* Stickers & GIFs Grid */}
+            {/* Lưới hiển thị Sticker & GIF */}
             <ScrollView contentContainerStyle={styles.stickerGrid}>
               {loadingRemoteStickers && filteredStickers.length === 0 ? (
                 <ActivityIndicator color={colors.primary} style={{ width: '100%', marginVertical: 28 }} />
@@ -868,7 +876,7 @@ export const ChatDetailScreen: React.FC = () => {
         </View>
       </Modal>
 
-      {/* Consolidated ••• More Actions Bottom Sheet */}
+      {/* Modal tùy chọn mở rộng (gửi tệp, kho media, xem trang cá nhân, chặn, xóa) */}
       <Modal
         visible={moreSheetVisible}
         transparent
@@ -973,7 +981,7 @@ export const ChatDetailScreen: React.FC = () => {
         </TouchableOpacity>
       </Modal>
 
-      {/* Shared Media & Files Archive Modal */}
+      {/* Modal kho ảnh và tệp đã chia sẻ */}
       <Modal
         visible={mediaModal}
         transparent
@@ -1083,7 +1091,7 @@ export const ChatDetailScreen: React.FC = () => {
         </View>
       </Modal>
 
-      {/* Fullscreen Image Lightbox */}
+      {/* Modal xem ảnh toàn màn hình */}
       <Modal
         visible={Boolean(lightboxUrl)}
         transparent

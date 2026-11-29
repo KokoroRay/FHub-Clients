@@ -46,6 +46,7 @@ import {
   resolveCategoryFromTags,
 } from '../../utils/tagUtils';
 
+// Trang chi tiết bài viết học thuật, hỗ trợ vote, bookmark, bình luận và theo dõi tác giả
 export const ArticleDetailPage: React.FC = () => {
   const { currentUser } = useAuth();
   const { formatDate, locale, t } = useLanguage();
@@ -54,6 +55,7 @@ export const ArticleDetailPage: React.FC = () => {
   const [article, setArticle] = useState<any | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Tải chi tiết bài viết, thẻ ngữ nghĩa, thông tin tác giả, vote và bookmark
   useEffect(() => {
     if (!id) {
       setIsLoading(false);
@@ -101,7 +103,7 @@ export const ArticleDetailPage: React.FC = () => {
           if (data.authorUserId) {
             const authorId = Number(data.authorUserId);
 
-            // 1. Fetch real author profile from DB
+            // 1. Tải hồ sơ tác giả thực từ DB
             profileApi.getProfile(authorId).then((p: any) => {
               if (!isMounted || !p) return;
               const realName = p.displayName || p.fullName || (data as any).authorDisplayName || (data as any).authorName;
@@ -122,7 +124,7 @@ export const ArticleDetailPage: React.FC = () => {
               }));
             }).catch(() => {});
 
-            // 2. Fetch real follow stats, follow status, karma and articles count
+            // 2. Tải thống kê theo dõi, trạng thái follow, karma và số bài viết của tác giả
             Promise.allSettled([
               followApi.getFollowStats(authorId),
               followApi.getFollowStatus(authorId),
@@ -155,6 +157,7 @@ export const ArticleDetailPage: React.FC = () => {
             }).catch(() => {});
           }
 
+          // Tải điểm vote và trạng thái bookmark của bài viết
           const numId = Number(id.replace(/\D/g, ''));
           if (numId) {
             try {
@@ -206,6 +209,7 @@ export const ArticleDetailPage: React.FC = () => {
   const [isCopiedShare, setIsCopiedShare] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
 
+  // Bật/tắt theo dõi tác giả bài viết
   const handleToggleFollow = async () => {
     if (!article?.authorUserId || isFollowLoading) return;
     const authorId = Number(article.authorUserId);
@@ -243,6 +247,7 @@ export const ArticleDetailPage: React.FC = () => {
     )
   );
 
+  // Sao chép liên kết bài viết vào clipboard
   const handleShareArticle = () => {
     const url = typeof window !== 'undefined' ? window.location.href : '';
     if (navigator.clipboard && url) {
@@ -259,6 +264,7 @@ export const ArticleDetailPage: React.FC = () => {
   const [comments, setComments] = useState<any[]>([]);
   const [hiddenCommentIds, setHiddenCommentIds] = useState<Set<string>>(new Set());
 
+  // Ẩn hoặc hiện bình luận cục bộ (dành cho chủ bài viết)
   const toggleHideComment = (cmtId: string) => {
     setHiddenCommentIds(prev => {
       const next = new Set(prev);
@@ -268,6 +274,7 @@ export const ArticleDetailPage: React.FC = () => {
     });
   };
 
+  // Xử lý bình chọn (upvote/downvote) với optimistic update và gửi thông báo cho tác giả
   const handleVote = async (direction: 'UP' | 'DOWN') => {
     if (!id) return;
     const numId = Number(id.replace(/\D/g, ''));
@@ -327,6 +334,7 @@ export const ArticleDetailPage: React.FC = () => {
     }
   };
 
+  // Thêm hoặc gỡ bookmark bài viết
   const toggleBookmark = async () => {
     if (!id) return;
     const numId = Number(id.replace(/\D/g, ''));
@@ -358,6 +366,7 @@ export const ArticleDetailPage: React.FC = () => {
     setTimeout(() => setCopiedCode(false), 2000);
   };
 
+  // Gửi bình luận mới và thông báo cho tác giả bài viết
   const handleAddComment = (e: React.FormEvent) => {
     e.preventDefault();
     if (!commentText.trim()) return;
@@ -414,12 +423,12 @@ export const ArticleDetailPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Back link */}
+      {/* Liên kết quay lại */}
       <Link to="/articles" className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-blue-600 transition-colors">
         <ArrowLeft className="w-4 h-4" />  {t("Quay lại danh sách bài viết")}</Link>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        {/* Main Article Content Column (Figma Frame 7: FHub | Article: Understanding...) */}
+        {/* Cột nội dung chính của bài viết */}
         <div className="lg:col-span-2 space-y-6">
           <Card className="overflow-hidden">
             {article.coverImage && !coverImageError ? (
@@ -441,7 +450,7 @@ export const ArticleDetailPage: React.FC = () => {
             )}
 
             <CardBody className="p-6 sm:p-8 space-y-6">
-              {/* Header Metadata */}
+              {/* Thông tin đầu bài viết */}
               <div className="space-y-3">
                 <div className="flex items-center gap-3 text-xs text-slate-400">
                   <span className="flex items-center gap-1">
@@ -463,7 +472,7 @@ export const ArticleDetailPage: React.FC = () => {
                   {article.summary}
                 </p>
 
-                {/* Author Card Header */}
+                {/* Thông tin tác giả và thanh thao tác */}
                 <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between flex-wrap gap-3">
                   <UserHoverCard
                     userId={article.authorUserId}
@@ -578,7 +587,7 @@ export const ArticleDetailPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Rich Body Content */}
+              {/* Nội dung chi tiết bài viết */}
               {article.content && article.content.trim().length > 0 ? (
                 <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
                   <MarkdownPreview content={article.content} />
@@ -592,7 +601,7 @@ export const ArticleDetailPage: React.FC = () => {
                 </div>
               )}
 
-              {/* Tags */}
+              {/* Danh sách thẻ (Tags) */}
               <div className="flex flex-wrap gap-1.5 pt-4 border-t border-slate-100 dark:border-slate-800">
                 {(article.tags || []).map((t: string) => (
                   <span key={t} className="text-xs font-semibold px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
@@ -603,7 +612,7 @@ export const ArticleDetailPage: React.FC = () => {
             </CardBody>
           </Card>
 
-          {/* Comments & Discussion Section */}
+          {/* Khu vực bình luận và thảo luận */}
           <Card>
             <CardHeader>
               <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
@@ -612,7 +621,7 @@ export const ArticleDetailPage: React.FC = () => {
               </h3>
             </CardHeader>
             <CardBody className="p-6 space-y-5">
-              {/* Add Comment Form */}
+              {/* Form thêm bình luận mới */}
               <form onSubmit={handleAddComment} className="space-y-3">
                 <Textarea
                   placeholder={t("Viết nhận xét, đặt câu hỏi cho tác giả bài viết...")}
@@ -633,7 +642,7 @@ export const ArticleDetailPage: React.FC = () => {
                 </div>
               </form>
 
-              {/* Comments List */}
+              {/* Danh sách bình luận */}
               <div className="space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800">
                 {comments.map((cmt) => {
                   const isCmtAuthor = Boolean(
@@ -688,9 +697,9 @@ export const ArticleDetailPage: React.FC = () => {
           </Card>
         </div>
 
-        {/* Right Sidebar Column (TOC, Author Profile & Series, Figma Frame 7) */}
+        {/* Cột bên phải: Mục lục, hồ sơ tác giả và Series */}
         <div className="space-y-6 sticky top-20">
-          {/* Table of Contents */}
+          {/* Mục lục bài viết */}
           <Card>
             <CardHeader className="p-4 pb-2.5">
               <h4 className="font-bold text-xs text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
@@ -711,7 +720,7 @@ export const ArticleDetailPage: React.FC = () => {
             </CardBody>
           </Card>
 
-          {/* Author Profile Card */}
+          {/* Thẻ hồ sơ tác giả */}
           <Card>
             <CardBody className="p-5 text-center space-y-3">
               <img
@@ -746,12 +755,12 @@ export const ArticleDetailPage: React.FC = () => {
             </CardBody>
           </Card>
 
-          {/* Series Playlist Navigation (when opened from a Series) */}
+          {/* Điều hướng danh sách bài trong Series */}
           <SeriesSidebarCard currentType="ARTICLE" currentId={article.id} variant="sidebar" />
         </div>
       </div>
 
-      {/* ─── 3.6.5 Delete Article Confirmation Modal ──────────────────────────── */}
+      {/* Modal xác nhận xóa bài viết */}
       {showDeleteArticleModal && article && (
         <div id="modal-delete-article" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
           <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 max-w-sm w-full p-6 space-y-4 animate-in fade-in">

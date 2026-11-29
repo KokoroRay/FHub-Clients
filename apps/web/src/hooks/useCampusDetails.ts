@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { campusesApi } from '../services/api/adminApi';
 
+// Thông tin chi tiết của một cơ sở (campus) trả về từ hook
 export interface CampusDetailInfo {
   code: string;
   name: string;
@@ -12,7 +13,7 @@ export interface CampusDetailInfo {
   isLoading: boolean;
 }
 
-// Canonical database definitions from Taxonomy.Campuses table
+// Dữ liệu cơ sở dự phòng (fallback) khớp với bảng Taxonomy.Campuses
 const FALLBACK_CAMPUSES: Record<
   string,
   { name: string; fullName: string; shortName: string; address: string; city: string; description: string }
@@ -83,9 +84,7 @@ const FALLBACK_CAMPUSES: Record<
   },
 };
 
-/**
- * Format a campus short name following Figma standard (e.g. "FPT University Hòa Lạc", "FPT University HCM")
- */
+// Chuẩn hóa tên ngắn gọn của cơ sở để hiển thị trên thẻ/badge
 function getCampusShortName(code: string, dbName?: string, city?: string): string {
   const c = code.toUpperCase();
   if (c === 'ALL' || c === 'GLOBAL') return 'FPT University (Toàn quốc)';
@@ -106,10 +105,7 @@ function getCampusShortName(code: string, dbName?: string, city?: string): strin
   return `FPT University ${code}`;
 }
 
-/**
- * Hook to retrieve campus information from the Taxonomy database
- * Returns both compact short name (for compact cards/badges) and full details.
- */
+// Hook lấy thông tin cơ sở từ API Taxonomy (dùng dữ liệu dự phòng khi chưa tải xong hoặc chưa đăng nhập)
 export function useCampusDetails(campusCodeInput?: string): CampusDetailInfo {
   const rawCode = (campusCodeInput || 'HL').trim().toUpperCase();
   const normalizedKey = (rawCode === 'HN' || rawCode === 'HL') ? 'HL' : rawCode;
@@ -143,7 +139,7 @@ export function useCampusDetails(campusCodeInput?: string): CampusDetailInfo {
         const items = (res as any)?.items || res || [];
 
         if (isMounted && Array.isArray(items) && items.length > 0) {
-          // Find matching campus in database list
+          // Tìm cơ sở khớp mã trong danh sách trả về từ cơ sở dữ liệu
           const matched = items.find((c: any) => {
             const code = (c.campusCode || c.code || '').trim().toUpperCase();
             if (code === rawCode) return true;

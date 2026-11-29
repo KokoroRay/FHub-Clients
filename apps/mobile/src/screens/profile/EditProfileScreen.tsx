@@ -24,6 +24,7 @@ import { contentMediaApi } from '../../services/api/contentApi';
 import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
 import { extractApiError, getInitials } from '../../utils/formatters';
 
+// Màn hình chỉnh sửa thông tin hồ sơ cá nhân (ảnh bìa, ảnh đại diện, tên hiển thị, giới thiệu)
 export const EditProfileScreen: React.FC = () => {
   const navigation = useNavigation();
   const queryClient = useQueryClient();
@@ -37,6 +38,7 @@ export const EditProfileScreen: React.FC = () => {
   const [coverUrl, setCoverUrl] = useState(currentUser?.coverUrl || '');
   const [uploading, setUploading] = useState<'avatar' | 'cover' | null>(null);
 
+  // Chọn ảnh từ thư viện, cắt theo tỷ lệ phù hợp và tải lên server
   const pickImage = async (kind: 'avatar' | 'cover') => {
     try {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -72,6 +74,7 @@ export const EditProfileScreen: React.FC = () => {
     }
   };
 
+  // Gửi thông tin cập nhật hồ sơ lên API và làm mới dữ liệu cache
   const saveMutation = useMutation({
     mutationFn: () =>
       profileApi.updatePersonalInfo({
@@ -98,7 +101,7 @@ export const EditProfileScreen: React.FC = () => {
     >
       <HeaderBar title="Chỉnh sửa hồ sơ" showBack showSearch={false} showNotifications={false} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {/* Cover Picker */}
+        {/* Khu vực chọn ảnh bìa */}
         <Text style={[styles.label, { color: colors.text }]}>Ảnh bìa</Text>
         <TouchableOpacity
           onPress={() => pickImage('cover')}
@@ -124,7 +127,7 @@ export const EditProfileScreen: React.FC = () => {
           </View>
         </TouchableOpacity>
 
-        {/* Avatar Picker */}
+        {/* Khu vực chọn ảnh đại diện */}
         <Text style={[styles.label, { color: colors.text }]}>Ảnh đại diện</Text>
         <View style={styles.avatarRow}>
           <TouchableOpacity

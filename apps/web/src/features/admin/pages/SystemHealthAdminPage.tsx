@@ -13,12 +13,14 @@ import {
 } from 'lucide-react';
 import { useSystemHealthStatus } from '../../../services/api';
 
+// Trang giám sát trạng thái hoạt động và SLA của các Microservices
 export const SystemHealthAdminPage: React.FC = () => {
   const { t } = useLanguage();
   const { data: healthData, isLoading, refetch } = useSystemHealthStatus();
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
 
+  // Chuẩn hóa danh sách trạng thái dịch vụ từ API
   const healthList = (healthData || []).map((h: any) => ({
     serviceName: h.name,
     status: h.status as 'HEALTHY' | 'DEGRADED' | 'DOWN' | 'UNKNOWN',
@@ -27,6 +29,7 @@ export const SystemHealthAdminPage: React.FC = () => {
     lastChecked: h.checkedAt ? new Date(h.checkedAt).toLocaleTimeString() : '—',
   }));
 
+  // Tính toán các chỉ số SLA tổng hợp (số service khỏe, độ trễ và uptime trung bình)
   const healthyCount = healthList.filter((s) => s.status === 'HEALTHY').length;
   const latencies = healthList.map((s) => s.latencyMs).filter((v): v is number => v != null);
   const avgLatency = latencies.length > 0 ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length) : null;
@@ -40,6 +43,7 @@ export const SystemHealthAdminPage: React.FC = () => {
   const redisService = healthList.find(s => s.serviceName.includes('Communication') || s.serviceName.includes('Interaction'));
   const isRedisOnline = redisService?.status === 'HEALTHY';
 
+  // Kiểm tra lại trạng thái tất cả các dịch vụ theo yêu cầu
   const handleRefreshHealth = async () => {
     setIsRefreshing(true);
     await refetch();
@@ -50,7 +54,7 @@ export const SystemHealthAdminPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Header */}
+      {/* Tiêu đề trang */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
@@ -81,7 +85,7 @@ export const SystemHealthAdminPage: React.FC = () => {
         </div>
       )}
 
-      {/* Cluster Overview Stats */}
+      {/* Thống kê tổng quan cụm hệ thống */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
         <div className="p-4 bg-white rounded-xl border border-slate-200/90 shadow-2xs">
           <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t("OVERALL UPTIME SLA")}</span>
@@ -105,7 +109,7 @@ export const SystemHealthAdminPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 7 Microservices SLA Status Table */}
+      {/* Danh sách trạng thái SLA của các Microservices */}
       <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">

@@ -11,6 +11,7 @@ import {
 } from '../../services/api/studentApi';
 import { contentMediaApi } from '../../services/api/contentApi';
 
+// Thẻ gửi và theo dõi trạng thái yêu cầu xác minh thủ công (thẻ SV, cựu sinh viên, tổ chức)
 export const ManualVerificationCard: React.FC = () => {
   const { currentUser } = useAuth();
   const { t } = useLanguage();
@@ -29,6 +30,7 @@ export const ManualVerificationCard: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
+  // Tải trạng thái yêu cầu xác minh hiện tại của người dùng
   useEffect(() => {
     const uid = Number(currentUser?.id);
     if (!uid || Number.isNaN(uid)) return;
@@ -47,6 +49,7 @@ export const ManualVerificationCard: React.FC = () => {
     };
   }, [currentUser?.id]);
 
+  // Tải ảnh minh chứng lên media service và điền URL vào form
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -64,6 +67,7 @@ export const ManualVerificationCard: React.FC = () => {
     }
   };
 
+  // Kiểm tra dữ liệu và gửi yêu cầu xác minh thủ công lên API
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
@@ -100,6 +104,7 @@ export const ManualVerificationCard: React.FC = () => {
     }
   };
 
+  // Render huy hiệu trạng thái duyệt yêu cầu xác minh
   const statusBadge = () => {
     const st = (existingReq?.status || '').toUpperCase();
     if (st === 'APPROVED') {

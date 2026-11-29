@@ -3,10 +3,12 @@ import { Navigate, useLocation, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { isAdminSubdomain } from '../utils/subdomain';
 
+// Props cho route guard bảo vệ khu vực quản trị/vận hành
 interface AdminProtectedRouteProps {
   children?: React.ReactNode;
 }
 
+// Route guard chỉ cho phép các vai trò vận hành (Admin, Moderator, School Representative, Staff) truy cập
 export const AdminProtectedRoute: React.FC<AdminProtectedRouteProps> = ({ children }) => {
   const { isAuthenticated, currentUser } = useAuth();
   const location = useLocation();

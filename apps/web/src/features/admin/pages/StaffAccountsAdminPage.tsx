@@ -30,6 +30,7 @@ import {
   UpdateStaffPayload,
 } from '../../../services/api/adminApi';
 
+// Trang quản trị tài khoản cán bộ và nhân sự vận hành (Staff Accounts)
 export const StaffAccountsAdminPage: React.FC = () => {
   const { confirm, confirmationDialog } = useConfirmDialog();
   const { t } = useLanguage();
@@ -41,13 +42,13 @@ export const StaffAccountsAdminPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
-  // Modals
+  // State quản lý các Modal
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [detailStaff, setDetailStaff] = useState<StaffSummaryDto | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingStaff, setEditingStaff] = useState<StaffSummaryDto | null>(null);
 
-  // Create form
+  // State dữ liệu form tạo mới cán bộ
   const [createForm, setCreateForm] = useState<CreateStaffPayload>({
     email: '',
     fullName: '',
@@ -58,7 +59,7 @@ export const StaffAccountsAdminPage: React.FC = () => {
     password: 'Staff@123456',
   });
 
-  // Edit form
+  // State dữ liệu form chỉnh sửa cán bộ
   const [editForm, setEditForm] = useState<UpdateStaffPayload>({
     fullName: '',
     department: '',
@@ -66,6 +67,7 @@ export const StaffAccountsAdminPage: React.FC = () => {
     role: '',
   });
 
+  // Tải danh sách cán bộ từ API theo các bộ lọc hiện tại
   const fetchStaff = async () => {
     setIsLoading(true);
     try {
@@ -86,15 +88,18 @@ export const StaffAccountsAdminPage: React.FC = () => {
     }
   };
 
+  // Tự động tải lại danh sách khi thay đổi vai trò, cơ sở hoặc trạng thái
   useEffect(() => {
     fetchStaff();
   }, [roleFilter, campusFilter, statusFilter]);
 
+  // Gửi yêu cầu tìm kiếm cán bộ theo từ khóa
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     fetchStaff();
   };
 
+  // Tạo tài khoản cán bộ mới
   const handleCreateStaff = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -116,6 +121,7 @@ export const StaffAccountsAdminPage: React.FC = () => {
     }
   };
 
+  // Mở Modal chỉnh sửa và nạp thông tin cán bộ được chọn
   const openEditModal = (staff: StaffSummaryDto) => {
     setEditingStaff(staff);
     setEditForm({
@@ -127,6 +133,7 @@ export const StaffAccountsAdminPage: React.FC = () => {
     setIsEditModalOpen(true);
   };
 
+  // Lưu thay đổi thông tin cán bộ
   const handleUpdateStaff = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingStaff) return;
@@ -141,6 +148,7 @@ export const StaffAccountsAdminPage: React.FC = () => {
     }
   };
 
+  // Chuyển đổi trạng thái hoạt động/tạm khóa của tài khoản cán bộ
   const handleToggleStatus = async (staff: StaffSummaryDto) => {
     const newStatus = staff.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
     const actionName = newStatus === 'ACTIVE' ? t("Kích hoạt lại") : t("Tạm khóa (Suspended)");
@@ -156,6 +164,7 @@ export const StaffAccountsAdminPage: React.FC = () => {
     }
   };
 
+  // Xác nhận và xóa vĩnh viễn tài khoản cán bộ
   const handleDeleteStaff = async (staff: StaffSummaryDto) => {
     if (!await confirm(t("Xóa vĩnh viễn tài khoản nhân sự \"{p0}\"?", undefined, { p0: staff.fullName }))) return;
 
@@ -180,7 +189,7 @@ export const StaffAccountsAdminPage: React.FC = () => {
         {key:'status', label:'Status', value:detailStaff.status},
       ]} />}
       {confirmationDialog}
-      {/* Page Header */}
+      {/* Tiêu đề trang */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs">
         <div>
           <div className="flex items-center gap-2">
@@ -203,7 +212,7 @@ export const StaffAccountsAdminPage: React.FC = () => {
         </button>
       </div>
 
-      {/* Feedback Banner */}
+      {/* Thông báo kết quả thao tác */}
       {feedback && (
         <div
           className={`p-3.5 rounded-xl border flex items-center justify-between text-xs animate-fadeIn ${
@@ -228,7 +237,7 @@ export const StaffAccountsAdminPage: React.FC = () => {
         </div>
       )}
 
-      {/* Filters Bar */}
+      {/* Thanh tìm kiếm và bộ lọc */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200">
         <form onSubmit={handleSearchSubmit} className="relative flex-1 w-full max-w-md">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -277,7 +286,7 @@ export const StaffAccountsAdminPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Staff Table */}
+      {/* Bảng danh sách tài khoản cán bộ */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
@@ -378,7 +387,7 @@ export const StaffAccountsAdminPage: React.FC = () => {
         </div>
       </div>
 
-      {/* CREATE STAFF MODAL */}
+      {/* Modal tạo tài khoản cán bộ mới */}
       {isCreateModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4">
@@ -500,7 +509,7 @@ export const StaffAccountsAdminPage: React.FC = () => {
         </div>
       )}
 
-      {/* EDIT STAFF MODAL */}
+      {/* Modal chỉnh sửa tài khoản cán bộ */}
       {isEditModalOpen && editingStaff && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4">

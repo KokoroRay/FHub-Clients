@@ -1,7 +1,9 @@
 import { apiClient } from './client';
 import { SemanticEntityType, SemanticSearchResponse } from '../../types';
 
+// API tìm kiếm ngữ nghĩa (Semantic Search) bằng AI
 export const searchApi = {
+  // Tìm kiếm nội dung đa thực thể theo từ khóa và bộ lọc ngữ cảnh
   search: async (req: {
     query: string;
     entity_types?: SemanticEntityType[];
@@ -23,6 +25,7 @@ export const searchApi = {
     return res.data;
   },
 
+  // Tìm kiếm người dùng theo tên, MSSV hoặc thông tin hồ sơ
   searchUsers: async (query: string, limit = 15): Promise<SemanticSearchResponse> => {
     const res = await apiClient.post<SemanticSearchResponse>('/api/ai/search/users', {
       query,

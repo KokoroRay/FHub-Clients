@@ -6,9 +6,11 @@ import { campusesApi, authApi } from '../../services/api/adminApi';
 import { setPendingRegistration } from './registrationStore';
 import { validateFptEmail, FptEmailValidationResult, MAJOR_LETTER_MAP } from '../../utils/fptEmailValidator';
 
+// Biểu thức kiểm tra định dạng họ tên tiếng Việt và mã số sinh viên FPT
 const VIETNAMESE_NAME_REGEX = /^[a-zA-ZÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠàáâãèéêìíòóôõùúăđĩũơƯĂẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀỀỂưăạảấầẩẫậắằẳẵặẹẻẽềềểỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪễệỉịọỏốồổỗộớờởỡợụủứừỬỮỰỲỴÝỶỸửữựỳỵỷỹ\s]{2,50}$/;
 const FPT_STUDENT_CODE_REGEX = /^[A-Za-z]{2}\d{4,8}$/;
 
+// Trang đăng ký tài khoản mới bằng Email FPT và chuyển sang bước xác thực OTP
 export const EmailRegPage: React.FC = () => {
   const navigate = useNavigate();
   const { t } = useLanguage();
@@ -25,6 +27,7 @@ export const EmailRegPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  // Tải danh sách cơ sở đào tạo từ API
   useEffect(() => {
     let isMounted = true;
     campusesApi.getCampuses().then((res: any) => {
@@ -39,6 +42,7 @@ export const EmailRegPage: React.FC = () => {
     return () => { isMounted = false; };
   }, []);
 
+  // Kiểm tra email FPT theo thời gian thực và tự điền MSSV, cơ sở cho khóa K19+
   const handleEmailChange = (val: string) => {
     setEmail(val);
     if (!val.trim()) {
@@ -53,6 +57,7 @@ export const EmailRegPage: React.FC = () => {
     }
   };
 
+  // Xác thực thông tin đăng ký, yêu cầu mã OTP và lưu tạm thông tin vào bộ nhớ RAM
   const handleSendOTP = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -100,7 +105,7 @@ export const EmailRegPage: React.FC = () => {
 
     setIsLoading(true);
     try {
-      // Contract fix: Request dedicated registration OTP from auth server
+      // Gửi yêu cầu mã OTP đăng ký tới máy chủ xác thực
       await authApi.requestRegisterOtp(email.trim());
 
       const regPayload = {
@@ -111,11 +116,11 @@ export const EmailRegPage: React.FC = () => {
         campus: campus || emailInfo?.campusCode || 'HN',
       };
 
-      // Security fix: Store credentials strictly in JavaScript memory - NEVER in sessionStorage, localStorage, or history.state
+      // Chỉ lưu thông tin đăng ký (bao gồm mật khẩu) trong RAM, không lưu vào Web Storage hay history.state
       setPendingRegistration(regPayload);
       sessionStorage.removeItem('fhub_pending_reg');
 
-      // Navigate with only non-sensitive email indicator, NO password in history state
+      // Chỉ truyền email qua router state, không truyền mật khẩu
       navigate('/otp-verify?mode=register', { state: { email: regPayload.email } });
     } catch (err: any) {
       const msg = err.response?.data?.message || err.message || t("Không thể gửi mã xác thực OTP. Vui lòng thử lại.");
@@ -128,7 +133,7 @@ export const EmailRegPage: React.FC = () => {
   return (
     <div className="w-full max-w-xl mx-auto space-y-6">
       <div className="bg-white rounded-2xl shadow-xl border border-slate-200/80 p-8 sm:p-10 space-y-6">
-        {/* Header with Back button */}
+        {/* Thanh tiêu đề kèm nút quay lại */}
         <div className="flex items-center justify-between">
           <button
             type="button"
@@ -311,7 +316,7 @@ export const EmailRegPage: React.FC = () => {
             </label>
           </div>
 
-          {/* Button: "Submit Registration" (Screen Flow Guest) */}
+          {/* Nút gửi thông tin đăng ký và nhận OTP */}
           <button
             type="submit"
             disabled={isLoading}

@@ -11,6 +11,7 @@ import { Colors } from '../../constants/colors';
 import { BorderRadius, CommonStyles, Spacing } from '../../constants/theme';
 import { useQuickPeek, QuickPeekItem } from '../../context/QuickPeekContext';
 
+// Props cho component thẻ hỗ trợ nhấn giữ xem nhanh (Quick Peek)
 interface PeekableCardProps {
   item: QuickPeekItem;
   onPress: () => void;
@@ -21,9 +22,10 @@ interface PeekableCardProps {
   subtle?: boolean;
 }
 
-const HOLD_TRIGGER_MS = 200; // Ultra-snappy 200ms 1-handed thumb hold
-const DRAG_CANCEL_PX = 8; // Pixels of movement before hold triggers to allow normal feed scrolling
+const HOLD_TRIGGER_MS = 200; // Thời gian nhấn giữ (200ms) để kích hoạt xem nhanh bằng một tay
+const DRAG_CANCEL_PX = 8; // Ngưỡng di chuyển (px) hủy nhấn giữ để ưu tiên cuộn danh sách bình thường
 
+// Component thẻ hỗ trợ nhấn nhanh để mở chi tiết hoặc nhấn giữ để xem nhanh (Quick Peek)
 export const PeekableCard: React.FC<PeekableCardProps> = ({
   item,
   onPress,
@@ -40,7 +42,7 @@ export const PeekableCard: React.FC<PeekableCardProps> = ({
   const isPeekingRef = useRef<boolean>(false);
   const isMovedRef = useRef<boolean>(false);
 
-  // Keep latest props in refs to avoid stale closures in panResponder
+  // Lưu Props mới nhất vào ref để tránh stale closure trong PanResponder
   const itemRef = useRef(item);
   itemRef.current = item;
   const onPressRef = useRef(onPress);
@@ -50,17 +52,18 @@ export const PeekableCard: React.FC<PeekableCardProps> = ({
   const onOpenDetailRef = useRef(onOpenDetail);
   onOpenDetailRef.current = onOpenDetail;
 
+  // Bộ xử lý cử chỉ chạm, nhấn giữ và kéo ngón tay khi xem nhanh
   const panResponder = useRef(
     PanResponder.create({
-      // Bubble phase: children touchables (like bookmark / vote buttons) can claim touches if tapped directly
+      // Giai đoạn bubble: cho phép các nút con (bookmark/vote) nhận sự kiện chạm trực tiếp
       onStartShouldSetPanResponderCapture: () => false,
       onStartShouldSetPanResponder: () => true,
 
       onMoveShouldSetPanResponderCapture: () => false,
       onMoveShouldSetPanResponder: (_, gestureState) => {
-        // If already peeking, we must track continuous moves
+        // Khi đang ở chế độ xem nhanh, tiếp tục theo dõi thao tác kéo
         if (isPeekingRef.current) return true;
-        // Don't claim move if not peeking, so parent ScrollView can scroll
+        // Không chiếm quyền di chuyển nếu chưa xem nhanh để ScrollView cha cuộn bình thường
         return false;
       },
 
@@ -68,7 +71,7 @@ export const PeekableCard: React.FC<PeekableCardProps> = ({
         isPeekingRef.current = false;
         isMovedRef.current = false;
 
-        // Tactile spring down feedback
+        // Hiệu ứng thu nhỏ nhẹ tạo phản hồi xúc giác khi nhấn xuống
         Animated.spring(scaleAnim, {
           toValue: 0.98,
           speed: 60,
@@ -76,11 +79,11 @@ export const PeekableCard: React.FC<PeekableCardProps> = ({
           useNativeDriver: true,
         }).start();
 
-        // Start hold timer for Quick Peek preview
+        // Bắt đầu đếm thời gian nhấn giữ để mở Quick Peek
         holdTimerRef.current = setTimeout(() => {
           isPeekingRef.current = true;
 
-          // Spring back card
+          // Trả kích thước thẻ về trạng thái ban đầu
           Animated.spring(scaleAnim, {
             toValue: 1,
             friction: 5,
@@ -88,7 +91,7 @@ export const PeekableCard: React.FC<PeekableCardProps> = ({
             useNativeDriver: true,
           }).start();
 
-          // Trigger in-tree Quick Peek overlay
+          // Kích hoạt lớp phủ Quick Peek
           quickPeek.startPeek({
             item: itemRef.current,
             onVote: onVoteRef.current,
@@ -99,7 +102,7 @@ export const PeekableCard: React.FC<PeekableCardProps> = ({
 
       onPanResponderMove: (_, gestureState) => {
         if (!isPeekingRef.current) {
-          // If finger moved noticeably before hold timer fires, user is scrolling the feed!
+          // Nếu ngón tay di chuyển vượt ngưỡng trước khi hết timer thì xem như người dùng đang cuộn feed
           if (
             Math.abs(gestureState.dx) > DRAG_CANCEL_PX ||
             Math.abs(gestureState.dy) > DRAG_CANCEL_PX
@@ -109,7 +112,7 @@ export const PeekableCard: React.FC<PeekableCardProps> = ({
               clearTimeout(holdTimerRef.current);
               holdTimerRef.current = null;
             }
-            // Reset scale back to normal
+            // Khôi phục kích thước thẻ về mặc định
             Animated.spring(scaleAnim, {
               toValue: 1,
               friction: 5,
@@ -118,14 +121,13 @@ export const PeekableCard: React.FC<PeekableCardProps> = ({
             }).start();
           }
         } else {
-          // Is actively peeking! Feed live dx & dy into quick peek overlay
+          // Đang ở chế độ xem nhanh: truyền tọa độ dx & dy trực tiếp cho lớp phủ Quick Peek
           quickPeek.updateMove(gestureState.dx, gestureState.dy);
         }
       },
 
       onPanResponderTerminationRequest: () => {
-        // CRITICAL: Once peek is active, NEVER surrender touch to ScrollView!
-        // This ensures the background feed NEVER scrolls when dragging up/down/right!
+        // Quan trọng: khi đã bật Quick Peek, không nhường quyền chạm cho ScrollView để tránh cuộn nền
         return !isPeekingRef.current;
       },
 
@@ -143,11 +145,11 @@ export const PeekableCard: React.FC<PeekableCardProps> = ({
         }).start();
 
         if (isPeekingRef.current) {
-          // User lifted finger while peeking ("buông tay ra tự tắt")
+          // Người dùng thả tay khi đang xem nhanh (buông tay tự đóng hoặc thực thi hành động)
           quickPeek.releasePeek();
           isPeekingRef.current = false;
         } else if (!isMovedRef.current) {
-          // Fast tap (<220ms without moving) -> trigger normal press
+          // Nhấn nhanh (<200ms không di chuyển) -> kích hoạt onPress bình thường
           onPressRef.current();
         }
       },

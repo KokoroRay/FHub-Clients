@@ -1,3 +1,4 @@
+// Kết quả quét kiểm duyệt hình ảnh theo tỷ lệ vùng màu da phía client
 export interface ImageSkinScanResult {
   isNsfw: boolean;
   skinRatio: number;
@@ -6,13 +7,10 @@ export interface ImageSkinScanResult {
   reason?: string;
 }
 
-/**
- * Fast client-side image moderation heuristic scanning skin tone & sensitive content
- * in real-time before any file is uploaded to Cloudflare R2.
- */
+// Quét nhanh tỷ lệ màu da trên ảnh phía client trước khi tải lên Cloudflare R2 để phát hiện nội dung nhạy cảm
 export const scanImageSkinTone = (file: File): Promise<ImageSkinScanResult> => {
   return new Promise((resolve) => {
-    // If not standard image or SVG/GIF, pass through
+    // Bỏ qua nếu không phải ảnh raster thông thường hoặc là ảnh SVG
     if (!file.type.startsWith('image/') || file.type.includes('svg')) {
       return resolve({
         isNsfw: false,
@@ -30,7 +28,7 @@ export const scanImageSkinTone = (file: File): Promise<ImageSkinScanResult> => {
       URL.revokeObjectURL(objectUrl);
       try {
         const canvas = document.createElement('canvas');
-        // Scale to 200px max dimension for fast processing (< 5ms)
+        // Thu nhỏ kích thước tối đa về 200px để xử lý nhanh (< 5ms)
         const maxDim = 200;
         let w = img.width;
         let h = img.height;
@@ -63,12 +61,12 @@ export const scanImageSkinTone = (file: File): Promise<ImageSkinScanResult> => {
           const b = data[i + 2];
           const a = data[i + 3];
 
-          // Skip transparent or near-black pixels
+          // Bỏ qua pixel trong suốt hoặc quá tối
           if (a < 50 || (r < 15 && g < 15 && b < 15)) continue;
 
           totalPixels++;
 
-          // Multi-space Skin Detection (YCbCr + Normalized RGB for fair / studio skin)
+          // Nhận diện vùng da bằng không gian màu YCbCr kết hợp RGB chuẩn hóa
           const cb = -0.168736 * r - 0.331264 * g + 0.5 * b + 128;
           const cr = 0.5 * r - 0.418688 * g - 0.081312 * b + 128;
 

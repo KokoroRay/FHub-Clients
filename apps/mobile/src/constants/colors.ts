@@ -1,9 +1,6 @@
-/**
- * FHub Mobile Design Tokens — Synced 100% with Finalized Web FE
- * Light Mode: #F8FAFC canvas, #FFFFFF surface, #0076D1 primary, #E2E8F0 borders
- * Dark Mode:  #272727 true dark grey canvas/surface, #38393D borders, #4599FF primary
- */
+// Bảng màu giao diện FHub Mobile — đồng bộ với Web FE cho cả Light Mode và Dark Mode
 
+// Bảng màu chế độ sáng (Light Mode)
 export const LightColors = {
   primary: '#0076D1',
   primaryDark: '#005A9E',
@@ -28,7 +25,7 @@ export const LightColors = {
   textMuted: '#94A3B8',
   textLight: '#FFFFFF',
 
-  // 8 Core Academic Modules Palette (matches Web FE)
+  // Bảng màu cho 8 phân hệ học thuật cốt lõi (đồng bộ với Web FE)
   moduleWorkflows: '#4F46E5',
   moduleWorkflowsBg: '#EEF2FF',
   moduleArticles: '#059669',
@@ -65,6 +62,7 @@ export const LightColors = {
   inputBg: '#FFFFFF',
 };
 
+// Bảng màu chế độ tối (Dark Mode)
 export const DarkColors: typeof LightColors = {
   primary: '#4599FF',
   primaryDark: '#2563EB',
@@ -125,5 +123,6 @@ export const DarkColors: typeof LightColors = {
   inputBg: '#3A3B3C',
 };
 
+// Kiểu dữ liệu bảng màu theme và bộ màu mặc định
 export type ThemeColors = typeof LightColors;
 export const Colors = LightColors;

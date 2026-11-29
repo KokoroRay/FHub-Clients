@@ -25,6 +25,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useRealtime } from '../../context/RealtimeContext';
 import { studentSupportTicketApi, StudentTicketItem as ApiTicketItem } from '../../services/api/studentApi';
 
+// Chuẩn hóa trạng thái phiếu hỗ trợ từ API sang định dạng hiển thị
 const mapApiStatus = (status?: string): SupportTicketItem['status'] => {
   const s = (status || '').toUpperCase();
   if (s === 'IN_PROGRESS' || s === 'IN PROGRESS') return 'In Progress';
@@ -33,6 +34,7 @@ const mapApiStatus = (status?: string): SupportTicketItem['status'] => {
   return 'Open';
 };
 
+// Chuẩn hóa mức độ ưu tiên phiếu hỗ trợ từ API
 const mapApiPriority = (p?: string): SupportTicketItem['priority'] => {
   const val = (p || '').toUpperCase();
   if (val === 'LOW') return 'Low';
@@ -41,6 +43,7 @@ const mapApiPriority = (p?: string): SupportTicketItem['priority'] => {
   return 'Medium';
 };
 
+// Cấu trúc tin nhắn phản hồi trong luồng phiếu hỗ trợ
 interface TicketReply {
   id: string;
   senderName: string;
@@ -51,6 +54,7 @@ interface TicketReply {
   content: string;
 }
 
+// Cấu trúc dữ liệu hiển thị của một phiếu hỗ trợ sinh viên
 interface SupportTicketItem {
   id: string;
   ticketId: string;
@@ -68,12 +72,14 @@ interface SupportTicketItem {
   replies: TicketReply[];
 }
 
+// Trang quản lý phiếu hỗ trợ học thuật (Support Tickets) dành cho sinh viên
 export const SupportTicketsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { currentUser } = useAuth();
   const { on } = useRealtime();
   const { formatDate, formatTime, locale, t } = useLanguage();
 
+  // State danh sách phiếu, bộ lọc trạng thái và tìm kiếm
   const [tickets, setTickets] = useState<SupportTicketItem[]>([]);
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(id || null);
   const [activeStatusFilter, setActiveStatusFilter] = useState<'All' | 'Open' | 'In Progress' | 'Resolved' | 'Closed'>('All');
@@ -81,7 +87,7 @@ export const SupportTicketsPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Fetch live tickets from Governance Service
+  // Tải danh sách phiếu hỗ trợ của sinh viên từ Governance API
   const fetchLiveTickets = useCallback(async () => {
     try {
       setLoading(true);
@@ -120,6 +126,7 @@ export const SupportTicketsPage: React.FC = () => {
     }
   }, [currentUser, t]);
 
+  // Tải chi tiết tin nhắn phản hồi của phiếu đang chọn
   const fetchDetail = useCallback(async () => {
     if (!selectedTicketId || selectedTicketId.startsWith('t-')) return;
     try {
@@ -150,7 +157,7 @@ export const SupportTicketsPage: React.FC = () => {
     fetchDetail();
   }, [fetchDetail]);
 
-  // Real-time synchronization for support tickets
+  // Đồng bộ dữ liệu phiếu hỗ trợ realtime qua WebSocket khi có cập nhật hoặc phản hồi mới
   useEffect(() => {
     const unsub = on('TICKET_UPDATED', () => {
       fetchLiveTickets();
@@ -168,7 +175,7 @@ export const SupportTicketsPage: React.FC = () => {
     };
   }, [on, selectedTicketId, fetchLiveTickets, fetchDetail]);
 
-  // Create Ticket Modal State (Figma #107:9045)
+  // State của Modal tạo phiếu hỗ trợ mới
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newCategory, setNewCategory] = useState('Study Materials');
@@ -177,11 +184,12 @@ export const SupportTicketsPage: React.FC = () => {
   const [newDescription, setNewDescription] = useState('');
   const [createErrorMessage, setCreateErrorMessage] = useState<string | null>(null);
 
-  // Reply State
+  // State nội dung phản hồi đang soạn
   const [replyText, setReplyText] = useState('');
 
   const selectedTicket = tickets.find(t => t.id === selectedTicketId || t.ticketId === selectedTicketId);
 
+  // Lọc danh sách phiếu theo trạng thái và từ khóa tìm kiếm
   const filteredTickets = tickets.filter(t => {
     if (activeStatusFilter !== 'All' && t.status !== activeStatusFilter) return false;
     if (searchQuery.trim()) {
@@ -196,6 +204,7 @@ export const SupportTicketsPage: React.FC = () => {
     return true;
   });
 
+  // Kiểm tra dữ liệu và gửi yêu cầu tạo phiếu hỗ trợ mới lên API
   const handleCreateTicketSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newTitle.trim().length < 5) {
@@ -250,6 +259,7 @@ export const SupportTicketsPage: React.FC = () => {
     }
   };
 
+  // Gửi phản hồi mới vào phiếu đang chọn (cập nhật optimistic trước khi gọi API)
   const handleSendReply = async () => {
     if (!replyText.trim() || !selectedTicket) return;
 
@@ -285,6 +295,7 @@ export const SupportTicketsPage: React.FC = () => {
     }
   };
 
+  // Cập nhật trạng thái đóng/mở lại phiếu hỗ trợ
   const handleUpdateStatus = async (newStatus: SupportTicketItem['status']) => {
     if (!selectedTicket) return;
 
@@ -299,6 +310,7 @@ export const SupportTicketsPage: React.FC = () => {
     }
   };
 
+  // Render huy hiệu màu theo trạng thái phiếu
   const getStatusBadge = (status: SupportTicketItem['status']) => {
     switch (status) {
       case 'In Progress':
@@ -313,6 +325,7 @@ export const SupportTicketsPage: React.FC = () => {
     }
   };
 
+  // Render nhãn màu theo mức độ ưu tiên phiếu
   const getPriorityBadge = (priority: SupportTicketItem['priority']) => {
     switch (priority) {
       case 'Urgent':
@@ -329,10 +342,10 @@ export const SupportTicketsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 w-full pb-16">
-      {/* View 1: Ticket Detail View (Figma #108:9539) */}
+      {/* Chế độ xem 1: Chi tiết phiếu hỗ trợ */}
       {selectedTicket ? (
         <div className="space-y-6 animate-in fade-in">
-          {/* Breadcrumb & Navigation */}
+          {/* Thanh điều hướng quay lại danh sách phiếu */}
           <div className="flex items-center gap-2 text-xs">
             <button
               onClick={() => setSelectedTicketId(null)}
@@ -345,7 +358,7 @@ export const SupportTicketsPage: React.FC = () => {
             <span className="text-slate-500">{t("Ticket ID:")} <strong>{selectedTicket.ticketId}</strong></span>
           </div>
 
-          {/* Ticket Header Bar (Figma #108:9675) */}
+          {/* Thanh tiêu đề phiếu và nút đóng/mở lại */}
           <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2.5">
@@ -381,9 +394,9 @@ export const SupportTicketsPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Ticket Information Card (Metadata + Detailed Description) (Figma #108:9690) */}
+          {/* Thẻ thông tin phiếu hỗ trợ (Metadata + Mô tả chi tiết) */}
           <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-xs space-y-6">
-            {/* 4 Metadata Columns */}
+            {/* 4 cột thông tin tổng quan */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pb-5 border-b border-slate-100 text-xs">
               <div>
                 <span className="block font-mono text-[10px] uppercase font-bold text-slate-400 tracking-wider">
@@ -435,7 +448,7 @@ export const SupportTicketsPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Original Description */}
+            {/* Mô tả ban đầu của sự cố */}
             <div className="space-y-2">
               <span className="block font-mono text-xs uppercase font-bold text-slate-500 tracking-wider">
                 {t('tickets.originalDesc', 'ORIGINAL DESCRIPTION')}
@@ -446,7 +459,7 @@ export const SupportTicketsPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Support Conversation Section (Figma #108:9739) */}
+          {/* Khu vực trao đổi và phản hồi với bộ phận hỗ trợ */}
           <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-xs space-y-6">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
@@ -460,7 +473,7 @@ export const SupportTicketsPage: React.FC = () => {
               </span>
             </div>
 
-            {/* Thread Replies */}
+            {/* Danh sách tin nhắn phản hồi */}
             <div className="space-y-4">
               {selectedTicket.replies.length === 0 ? (
                 <p className="text-xs text-slate-400 italic py-2">
@@ -499,7 +512,7 @@ export const SupportTicketsPage: React.FC = () => {
               )}
             </div>
 
-            {/* Post An Update Composer */}
+            {/* Khung soạn thảo phản hồi mới */}
             <div className="pt-4 border-t border-slate-100 space-y-3">
               <Textarea
                 id="support-ticket-reply"
@@ -525,9 +538,9 @@ export const SupportTicketsPage: React.FC = () => {
           </div>
         </div>
       ) : (
-        /* View 2: Tickets List View (Figma #107:8584) */
+        /* Chế độ xem 2: Danh sách phiếu hỗ trợ */
         <div className="space-y-6">
-          {/* Header */}
+          {/* Tiêu đề trang và nút tạo phiếu */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-3">
@@ -551,7 +564,7 @@ export const SupportTicketsPage: React.FC = () => {
             </button>
           </div>
 
-          {/* Filter Bar: Status Tabs + Search */}
+          {/* Thanh lọc trạng thái và ô tìm kiếm */}
           <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-100 dark:border-slate-800 shadow-xs space-y-3">
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
               {(['All', 'Open', 'In Progress', 'Resolved', 'Closed'] as const).map(status => {
@@ -591,7 +604,7 @@ export const SupportTicketsPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Tickets Cards List */}
+          {/* Danh sách thẻ phiếu hỗ trợ */}
           {filteredTickets.length === 0 ? (
             <div className="bg-white dark:bg-slate-900 rounded-2xl p-12 text-center text-slate-400 border border-slate-100 dark:border-slate-800 shadow-xs">
               <LifeBuoy className="w-10 h-10 mx-auto mb-3 opacity-30" />

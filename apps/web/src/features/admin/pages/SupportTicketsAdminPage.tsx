@@ -23,10 +23,12 @@ import { useSupportTickets, useAddTicketReply, useUpdateTicketStatus, useAssignT
 import { useLanguage } from '../../../context/LanguageContext';
 import { useAuth } from '../../../context/AuthContext';
 
+// Mở rộng kiểu SupportTicket với ID nhân sự phụ trách xử lý
 type AdminSupportTicket = SupportTicket & {
   handlerAccountId?: string | null;
 };
 
+// Trang quản trị hàng đợi phiếu hỗ trợ (Support Tickets) và SLA
 export const SupportTicketsAdminPage: React.FC = () => {
   const { t } = useLanguage();
   const { currentUser } = useAuth();
@@ -46,6 +48,7 @@ export const SupportTicketsAdminPage: React.FC = () => {
     currentUser?.email ||
     (currentStaffId ? `Staff #${currentStaffId}` : '');
 
+  // Chuẩn hóa tên hiển thị của cán bộ được phân công xử lý phiếu
   const resolveAssignedName = (
     handlerId?: number | string | null,
     handlerName?: string | null
@@ -59,7 +62,7 @@ export const SupportTicketsAdminPage: React.FC = () => {
     return `Staff #${normalizedId}`;
   };
 
-  // Real backend query & mutations
+  // Hook truy vấn danh sách và cập nhật phiếu hỗ trợ qua API
   const { data: ticketsData } = useSupportTickets({
     status: statusFilter !== 'ALL' ? statusFilter : undefined,
     priority: priorityFilter !== 'ALL' ? priorityFilter : undefined,
@@ -68,7 +71,7 @@ export const SupportTicketsAdminPage: React.FC = () => {
   const updateStatusMutation = useUpdateTicketStatus();
   const assignTicketMutation = useAssignTicket();
 
-  // Populate from real BE tickets when available
+  // Ánh xạ dữ liệu phiếu hỗ trợ từ API sang State và giữ phiếu đang chọn
   React.useEffect(() => {
     if (ticketsData?.items) {
       const apiTickets: AdminSupportTicket[] = ticketsData.items.map((raw) => {
@@ -115,6 +118,7 @@ export const SupportTicketsAdminPage: React.FC = () => {
     }
   }, [ticketsData, currentStaffId, currentStaffName]);
 
+  // Lọc danh sách phiếu hỗ trợ theo từ khóa, trạng thái và mức độ ưu tiên
   const filteredTickets = tickets.filter((t) => {
     const q = (searchQuery || '').toLowerCase();
     const titleMatch = (t?.title || '').toLowerCase().includes(q);
@@ -127,6 +131,7 @@ export const SupportTicketsAdminPage: React.FC = () => {
     return matchesSearch && matchesStatus && matchesPriority;
   });
 
+  // Cập nhật trạng thái xử lý của phiếu hỗ trợ
   const handleUpdateStatus = async (ticketId: string, newStatus: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED') => {
     const currentTicket = tickets.find((item) => item.id === ticketId) || selectedTicket;
     if (currentTicket && currentTicket.status === newStatus) {
@@ -171,6 +176,7 @@ export const SupportTicketsAdminPage: React.FC = () => {
     setTimeout(() => setSuccessMessage(null), 3000);
   };
 
+  // Tự nhận xử lý phiếu hỗ trợ cho tài khoản cán bộ hiện tại
   const handleAssignToMe = async (ticket: AdminSupportTicket) => {
     const numericId = ticket.id.replace(/\D/g, '') || '1';
     let nextStatus: AdminSupportTicket['status'] =
@@ -228,6 +234,7 @@ export const SupportTicketsAdminPage: React.FC = () => {
     setTimeout(() => setSuccessMessage(null), 3000);
   };
 
+  // Gửi phản hồi chính thức tới người dùng và chuyển trạng thái sang IN_PROGRESS
   const handleSendReply = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!replyMessage.trim()) return;
@@ -254,7 +261,7 @@ export const SupportTicketsAdminPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Header */}
+      {/* Tiêu đề trang */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
@@ -284,7 +291,7 @@ export const SupportTicketsAdminPage: React.FC = () => {
         </div>
       )}
 
-      {/* Metric Counters */}
+      {/* Các thẻ thống kê nhanh */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
         <div className="p-4 bg-white rounded-xl border border-slate-200/90 shadow-2xs">
           <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('URGENT TICKETS')}</span>
@@ -312,7 +319,7 @@ export const SupportTicketsAdminPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Filters Bar */}
+      {/* Thanh tìm kiếm và bộ lọc */}
       <div className="p-4 bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col md:flex-row items-center gap-3">
         <div className="relative flex-1 w-full">
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -350,9 +357,9 @@ export const SupportTicketsAdminPage: React.FC = () => {
         </select>
       </div>
 
-      {/* 2-Column Split */}
+      {/* Bố cục chia 2 cột: hàng đợi và chi tiết phiếu */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column: Tickets Queue */}
+        {/* Cột trái: Hàng đợi phiếu hỗ trợ */}
         <div className="lg:col-span-5 space-y-3">
           {filteredTickets.length === 0 ? (
             <div className="p-8 text-center bg-white rounded-xl border border-slate-200 text-slate-400 text-xs">
@@ -420,7 +427,7 @@ export const SupportTicketsAdminPage: React.FC = () => {
           }))}
         </div>
 
-        {/* Right Column: Selected Ticket Detail */}
+        {/* Cột phải: Chi tiết và khung phản hồi phiếu đang chọn */}
         <div className="lg:col-span-7">
           {selectedTicket ? (
             <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs space-y-5 sticky top-20">

@@ -27,8 +27,10 @@ import { bookmarkApi } from '../../services/api/studentApi';
 import { FontSize, Spacing } from '../../constants/theme';
 import { extractApiError, formatShortDate, stripHtmlAndMarkdown } from '../../utils/formatters';
 
+// Kiểu tham số route cho màn hình chi tiết Workflow
 type RouteP = RouteProp<RootStackParamList, 'WorkflowDetail'>;
 
+// Màn hình chi tiết quy trình Workflow gồm mô tả tổng quan và từng bước triển khai
 export const WorkflowDetailScreen: React.FC = () => {
   const route = useRoute<RouteP>();
   const queryClient = useQueryClient();
@@ -37,11 +39,13 @@ export const WorkflowDetailScreen: React.FC = () => {
   const { workflowId } = route.params;
   const [reportVisible, setReportVisible] = useState(false);
 
+  // Truy vấn thông tin chi tiết Workflow và danh sách các bước
   const workflowQuery = useQuery({
     queryKey: ['workflow-detail', workflowId],
     queryFn: () => workflowApi.getWorkflowById(workflowId),
   });
 
+  // Lưu Workflow vào danh sách đánh dấu cá nhân
   const bookmarkMutation = useMutation({
     mutationFn: () => bookmarkApi.addBookmark('WORKFLOW', workflowId),
     onSuccess: () => {
@@ -89,6 +93,7 @@ export const WorkflowDetailScreen: React.FC = () => {
           />
         ) : (
           <>
+            {/* Thẻ thông tin tổng quan của Workflow */}
             <Card style={{ marginBottom: 14 }}>
               <View style={styles.metaRow}>
                 <Badge label={`${steps.length} bước thực hiện`} variant="info" />
@@ -104,6 +109,7 @@ export const WorkflowDetailScreen: React.FC = () => {
               ) : null}
             </Card>
 
+            {/* Danh sách các bước triển khai theo thứ tự */}
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Các bước triển khai</Text>
 
             {steps.length === 0 ? (

@@ -6,6 +6,7 @@ import { profileApi } from '../../services/api/studentApi';
 import { contentMediaApi } from '../../services/api/contentApi';
 import { IMAGE_ACCEPT, normalizeMediaUrl, validateImage } from '../../utils/mediaUtils';
 
+// Danh sách cơ sở/phân hiệu FPT University dùng cho dropdown chọn campus
 export const CAMPUS_OPTIONS = [
   { id: 1, code: 'HN', name: 'Trường Đại học FPT - Hà Nội (Hòa Lạc)' },
   { id: 2, code: 'HCM', name: 'Trường Đại học FPT - TP. Hồ Chí Minh' },
@@ -14,6 +15,7 @@ export const CAMPUS_OPTIONS = [
   { id: 5, code: 'QN', name: 'Trường Đại học FPT - Quy Nhơn' },
 ];
 
+// Danh sách ngành học chính tại FPT University
 export const MAJOR_OPTIONS = [
   { id: 1, code: 'IT', name: 'Công nghệ thông tin (IT)' },
   { id: 2, code: 'CS', name: 'Khoa học máy tính (CS)' },
@@ -26,6 +28,7 @@ export const MAJOR_OPTIONS = [
   { id: 9, code: 'CN', name: 'Ngôn ngữ Trung Quốc (CN)' },
 ];
 
+// Danh sách chuyên ngành hẹp ánh xạ theo từng mã ngành học
 export const SPECIALIZATION_OPTIONS: Record<string, Array<{ id: number; code: string; name: string }>> = {
   IT: [
     { id: 1, code: 'SE', name: 'Kỹ thuật phần mềm' },
@@ -88,6 +91,7 @@ export const SPECIALIZATION_OPTIONS: Record<string, Array<{ id: number; code: st
   ],
 };
 
+// Props của modal chỉnh sửa thông tin cá nhân và học thuật
 interface EditProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -111,6 +115,7 @@ interface EditProfileModalProps {
   };
 }
 
+// Modal chỉnh sửa hồ sơ cá nhân: ảnh bìa, avatar, họ tên, cơ sở, ngành/chuyên ngành, bio và sở thích
 export const EditProfileModal: React.FC<EditProfileModalProps> = ({
   isOpen,
   onClose,
@@ -123,7 +128,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
 
   const [fullName, setFullName] = useState(initialData.fullName);
 
-  // 1. Initial campus resolution
+  // 1. Xác định mã cơ sở (campus) ban đầu từ id, code hoặc tên hiển thị
   const initialCampusCode = (() => {
     if (initialData.campusId) {
       const found = CAMPUS_OPTIONS.find((c) => c.id === Number(initialData.campusId));
@@ -143,7 +148,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
   })();
   const [campus, setCampus] = useState(initialCampusCode);
 
-  // 2. Initial major resolution
+  // 2. Xác định mã ngành học (major) ban đầu, bao gồm fallback suy ngược từ chuyên ngành hẹp
   const initialMajorCode = (() => {
     if (initialData.majorId) {
       const found = MAJOR_OPTIONS.find((m) => m.id === Number(initialData.majorId));
@@ -168,7 +173,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
   })();
   const [major, setMajor] = useState(initialMajorCode);
 
-  // 3. Initial specialization resolution
+  // 3. Xác định mã chuyên ngành hẹp (specialization) ban đầu tương ứng với ngành đã chọn
   const currentSpecializations = SPECIALIZATION_OPTIONS[major] || SPECIALIZATION_OPTIONS.IT;
   const initialSpecCode = (() => {
     if (initialData.specializationId) {
@@ -199,12 +204,12 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
   const [interests, setInterests] = useState<string[]>(initialData.interests || ['Programming', 'Web Development', 'Software Engineering']);
   const [newInterest, setNewInterest] = useState('');
 
-  // Avatar state
+  // State ảnh đại diện (Avatar)
   const [photoPreview, setPhotoPreview] = useState(normalizeMediaUrl(initialData.avatarUrl) || '');
   const [uploadedAvatarUrl, setUploadedAvatarUrl] = useState<string | null>(null);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
 
-  // Cover image state
+  // State ảnh bìa (Cover image)
   const [coverPreview, setCoverPreview] = useState(normalizeMediaUrl(initialData.coverUrl) || '');
   const [uploadedCoverUrl, setUploadedCoverUrl] = useState<string | null>(null);
   const [isUploadingCover, setIsUploadingCover] = useState(false);
@@ -213,6 +218,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
   const [showSuccessToast, setShowSuccessToast] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  // Thêm chủ đề/kỹ năng quan tâm mới sau khi kiểm tra trùng lặp
   const handleAddInterest = () => {
     const clean = newInterest.trim();
     if (!clean) return;
@@ -225,10 +231,12 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     setErrorMessage(null);
   };
 
+  // Xóa một chủ đề quan tâm khỏi danh sách
   const handleRemoveInterest = (tag: string) => {
     setInterests((prev) => prev.filter((t) => t !== tag));
   };
 
+  // Validate và tải ảnh đại diện (tối đa 5MB) lên media service
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -260,11 +268,13 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     }
   };
 
+  // Gỡ ảnh đại diện hiện tại
   const handleRemovePhoto = () => {
     setPhotoPreview('');
     setUploadedAvatarUrl('');
   };
 
+  // Validate và tải ảnh bìa (tối đa 10MB) lên media service
   const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -296,11 +306,13 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     }
   };
 
+  // Gỡ ảnh bìa hiện tại
   const handleRemoveCover = () => {
     setCoverPreview('');
     setUploadedCoverUrl('');
   };
 
+  // Cập nhật ngành học và tự chọn chuyên ngành hẹp đầu tiên tương ứng
   const handleMajorChange = (newMajor: string) => {
     setMajor(newMajor);
     const specs = SPECIALIZATION_OPTIONS[newMajor] || [];
@@ -309,6 +321,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     }
   };
 
+  // Lưu song song thông tin cá nhân và học thuật, sau đó đồng bộ AuthContext
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isUploadingPhoto || isUploadingCover || isSaving || showSuccessToast) return;
@@ -387,7 +400,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
         className="bg-white rounded-2xl shadow-xl border border-slate-100 max-w-2xl w-full max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Modal Header */}
+        {/* Tiêu đề Modal */}
         <div className="sticky top-0 bg-white px-6 py-4 border-b border-slate-100 flex items-center justify-between z-10">
           <div>
             <h2 className="text-lg font-bold text-[#181C22]">{t('profileEditModal.title', 'Chỉnh sửa hồ sơ cá nhân')}</h2>
@@ -404,7 +417,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
           </button>
         </div>
 
-        {/* Success Toast */}
+        {/* Thông báo lưu thành công */}
         {showSuccessToast && (
           <div className="mx-6 mt-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-2.5 text-emerald-800 text-xs font-semibold">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
@@ -412,7 +425,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
           </div>
         )}
 
-        {/* Error Toast */}
+        {/* Thông báo lỗi */}
         {errorMessage && (
           <div className="mx-6 mt-4 p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-center gap-2.5 text-rose-800 text-xs font-semibold">
             <X className="w-4 h-4 text-rose-600 shrink-0" />
@@ -421,7 +434,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
         )}
 
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
-          {/* Cover Photo Section */}
+          {/* Khu vực ảnh bìa (Cover Image) */}
           <div className="pb-4 border-b border-slate-100 space-y-2">
             <div className="flex items-center justify-between">
               <div>
@@ -450,7 +463,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
               </div>
             </div>
 
-            {/* Cover Preview Container */}
+            {/* Khung xem trước ảnh bìa */}
             <div className="relative w-full h-28 sm:h-36 rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
               {coverPreview ? (
                 <img src={normalizeMediaUrl(coverPreview)} alt="Cover preview" className="w-full h-full object-cover" />
@@ -467,7 +480,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             </div>
           </div>
 
-          {/* Profile Photo Section (Avatar) */}
+          {/* Khu vực ảnh đại diện (Avatar) */}
           <div className="flex items-start gap-4 pb-4 border-b border-slate-100">
             <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-tr from-[#0076D1] to-sky-400 flex items-center justify-center text-white font-bold text-xl overflow-hidden shadow-xs shrink-0">
               {photoPreview ? (
@@ -504,7 +517,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             </div>
           </div>
 
-          {/* Full Name */}
+          {/* Họ và tên */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
               {t('profileEditModal.fullNameLabel', 'HỌ VÀ TÊN')} <span className="text-red-500">*</span>
@@ -521,7 +534,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             </p>
           </div>
 
-          {/* Academic Email (SSO Locked) */}
+          {/* Email học thuật (khóa theo tài khoản FPT SSO) */}
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="text-xs font-semibold text-slate-700">
@@ -543,9 +556,9 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             </p>
           </div>
 
-          {/* Academic Info: Campus, Major, Specialization Dropdowns */}
+          {/* Thông tin học thuật: Cơ sở, Ngành học và Chuyên ngành hẹp */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {/* Campus Select */}
+            {/* Chọn cơ sở / phân hiệu */}
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 {t('profileEditModal.campusLabel', 'CƠ SỞ / PHÂN HIỆU')} <span className="text-red-500">*</span>
@@ -566,7 +579,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
               </div>
             </div>
 
-            {/* Major Select */}
+            {/* Chọn ngành học */}
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 {t('profileEditModal.majorLabel', 'NGÀNH HỌC')} <span className="text-red-500">*</span>
@@ -587,7 +600,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
               </div>
             </div>
 
-            {/* Specialization Select */}
+            {/* Chọn chuyên ngành hẹp */}
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 {t('profileEditModal.specializationLabel', 'CHUYÊN NGÀNH HẸP')}
@@ -609,7 +622,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             </div>
           </div>
 
-          {/* Bio (About Me) with character limit */}
+          {/* Tiểu sử bản thân (giới hạn 300 ký tự) */}
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="text-xs font-semibold text-slate-700">
@@ -632,7 +645,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             </p>
           </div>
 
-          {/* Academic & Tech Interests */}
+          {/* Danh sách chủ đề & kỹ năng quan tâm */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
               {t('profileEditModal.interestsLabel', 'CHỦ ĐỀ & KỸ NĂNG QUAN TÂM')}
@@ -671,7 +684,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             </div>
           </div>
 
-          {/* Action Buttons */}
+          {/* Nút hành động Hủy / Lưu */}
           <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
             <button
               type="button"

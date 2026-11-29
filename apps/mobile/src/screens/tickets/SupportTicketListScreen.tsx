@@ -26,6 +26,7 @@ import { extractApiError, formatRelativeTime } from '../../utils/formatters';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 
+// Danh sách tab lọc phiếu hỗ trợ theo trạng thái xử lý
 const STATUS_TABS = [
   { id: 'ALL', label: 'Tất cả' },
   { id: 'OPEN', label: 'Đang mở' },
@@ -34,6 +35,7 @@ const STATUS_TABS = [
   { id: 'CLOSED', label: 'Đã đóng' },
 ];
 
+// Màn hình danh sách phiếu hỗ trợ của người dùng, hỗ trợ lọc theo trạng thái và tạo phiếu mới
 export const SupportTicketListScreen: React.FC = () => {
   const navigation = useNavigation<NavProp>();
   const { colors } = useTheme();
@@ -50,6 +52,7 @@ export const SupportTicketListScreen: React.FC = () => {
 
   const tickets = ticketsQuery.data?.items || [];
 
+  // Ánh xạ trạng thái phiếu sang màu hiển thị của Badge
   const getStatusVariant = (status: string) => {
     const s = status.toUpperCase();
     if (s === 'RESOLVED') return 'success' as const;

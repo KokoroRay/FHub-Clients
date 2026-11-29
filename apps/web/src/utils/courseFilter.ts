@@ -1,30 +1,24 @@
 import { User } from '../types';
 
+// Khóa lưu tùy chọn ẩn môn học ngoài chuyên ngành trong các danh sách rút gọn
 export const HIDE_OUT_OF_MAJOR_STORAGE_KEY = 'fhub_hide_out_of_major_compact';
 
-/**
- * Get the current user preference for hiding out-of-major courses in compact/small list views.
- * Default is true (enabled).
- */
+// Lấy tùy chọn ẩn môn ngoài chuyên ngành từ localStorage (mặc định là true)
 export function getHideOutOfMajorCompactSetting(): boolean {
   if (typeof window === 'undefined') return true;
   const stored = localStorage.getItem(HIDE_OUT_OF_MAJOR_STORAGE_KEY);
-  if (stored === null) return true; // Default enabled
+  if (stored === null) return true; // Mặc định bật
   return stored === 'true';
 }
 
-/**
- * Update the user preference and notify listening components.
- */
+// Cập nhật tùy chọn ẩn môn ngoài chuyên ngành và phát sự kiện cho các component lắng nghe
 export function setHideOutOfMajorCompactSetting(enabled: boolean): void {
   if (typeof window === 'undefined') return;
   localStorage.setItem(HIDE_OUT_OF_MAJOR_STORAGE_KEY, String(enabled));
   window.dispatchEvent(new CustomEvent('fhub_preferences_changed', { detail: { hideOutOfMajorCompact: enabled } }));
 }
 
-/**
- * Get user's major code from currentUser or localStorage or fallback to SE.
- */
+// Xác định mã chuyên ngành của người dùng từ đối tượng user hoặc localStorage (mặc định SE)
 export function resolveUserMajorCode(currentUser?: User | null | string): string {
   let raw = typeof currentUser === 'string' ? currentUser : currentUser?.major;
   if (!raw && typeof window !== 'undefined') {
@@ -39,10 +33,7 @@ export function resolveUserMajorCode(currentUser?: User | null | string): string
   return getMajorCodeFromUser(raw || 'SE');
 }
 
-/**
- * Filter a compact list of courses (e.g. dropdown, widget, quick selector without filter toolbar)
- * according to user's major preference.
- */
+// Lọc danh sách môn học rút gọn (dropdown, widget) theo chuyên ngành của người dùng
 export function filterCompactCourses<T>(
   courses: T[],
   currentUser?: User | null | string,
@@ -50,7 +41,7 @@ export function filterCompactCourses<T>(
 ): T[] {
   if (!Array.isArray(courses) || courses.length === 0) return courses;
   
-  // If forceFilter is not specified, respect user's preference in Preferences & Privacy
+  // Nếu không truyền forceFilter thì áp dụng theo tùy chọn đã lưu của người dùng
   const shouldFilter = forceFilter !== undefined ? forceFilter : getHideOutOfMajorCompactSetting();
   if (!shouldFilter) return courses;
 
@@ -60,7 +51,7 @@ export function filterCompactCourses<T>(
     const cAny = c as any;
     const cMajor = (cAny.majorCode || '').trim().toUpperCase();
     if (cMajor && (cMajor === 'GENERAL' || cMajor === 'COMMON' || cMajor === 'ALL')) {
-      return true; // General university requirement
+      return true; // Môn đại cương bắt buộc chung toàn trường
     }
     if (cMajor && (cMajor === majorPrefix || cMajor.includes(majorPrefix) || majorPrefix.includes(cMajor))) {
       return true;
@@ -69,7 +60,7 @@ export function filterCompactCourses<T>(
     const cCode = (cAny.code || cAny.courseCode || '').toUpperCase();
     const cTags: string[] = Array.isArray(cAny.tags) ? cAny.tags : [];
 
-    // General university foundational requirements (VOV, SSL, LUK, OJT, soft skills)
+    // Các môn đại cương, kỹ năng mềm, LUK, OJT áp dụng cho mọi ngành
     const isGeneralCourse =
       cTags.some((t) => [
         'Đại cương, Kỹ năng mềm & Thể chất',
@@ -145,15 +136,16 @@ export function filterCompactCourses<T>(
       return isGeneralCourse;
     }
 
-    // Fallback prefix check
+    // Kiểm tra dự phòng theo tiền tố mã môn học
     if (isCourseRelevantToMajor(cCode, majorPrefix)) return true;
     return isGeneralCourse;
   });
 
-  // If filter is too aggressive and yields 0 courses, return original to avoid empty dropdown
+  // Nếu bộ lọc trả về rỗng thì giữ nguyên danh sách gốc để tránh dropdown trống
   return filtered.length > 0 ? filtered : courses;
 }
 
+// Chuẩn hóa chuỗi tên/mã chuyên ngành của người dùng về mã ngắn chuẩn (SE, IA, AI, GD...)
 export function getMajorCodeFromUser(majorStr: string): string {
   const m = majorStr.toUpperCase();
   if (m === 'SE' || m.includes('SOFTWARE') || m.includes('PHẦN MỀM')) return 'SE';
@@ -169,6 +161,7 @@ export function getMajorCodeFromUser(majorStr: string): string {
   return m;
 }
 
+// Kiểm tra mã môn học có liên quan tới mã chuyên ngành dựa trên tiền tố môn
 function isCourseRelevantToMajor(courseCode: string, majorPrefix: string): boolean {
   if (majorPrefix === 'SE') {
     return ['PRN', 'SWP', 'SWE', 'PRJ', 'PRM', 'PRO', 'CSD', 'DBI', 'LAB', 'WED', 'MAS', 'MAD'].some((p) => courseCode.startsWith(p));

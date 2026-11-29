@@ -8,6 +8,7 @@ import { authApi } from '../../services/api/adminApi';
 import { validateFptEmail } from '../../utils/fptEmailValidator';
 import { User } from '../../types';
 
+// Trang đăng nhập nhanh qua cổng Google SSO dành cho tài khoản Đại học FPT
 export const FPTSSOPage: React.FC = () => {
   const { t } = useLanguage();
   const navigate = useNavigate();
@@ -16,11 +17,12 @@ export const FPTSSOPage: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
 
+  // Xử lý đăng nhập Google SSO: kiểm tra email FPT từ JWT và lưu phiên người dùng
   const handleGoogleSuccess = async (idToken: string) => {
     setIsLoading(true);
     setErrorMessage(null);
 
-    // Validate email from JWT payload
+    // Kiểm tra định dạng email FPT từ payload của JWT
     try {
       const payloadBase64 = idToken.split('.')[1];
       if (payloadBase64) {
@@ -36,7 +38,7 @@ export const FPTSSOPage: React.FC = () => {
         }
       }
     } catch {
-      // Proceed gracefully
+      // Bỏ qua nếu không giải mã được payload client, để backend xác thực
     }
 
     try {
@@ -80,7 +82,7 @@ export const FPTSSOPage: React.FC = () => {
   return (
     <div className="w-full max-w-lg mx-auto space-y-6">
       <div className="bg-white rounded-2xl shadow-xl border border-slate-200/80 p-8 sm:p-10 space-y-6">
-        {/* Brand Banner */}
+        {/* Biểu trưng cổng đăng nhập Google SSO */}
         <div className="text-center space-y-3">
           <div className="w-14 h-14 rounded-2xl bg-blue-50 text-[#0076D1] font-black text-xl flex items-center justify-center mx-auto shadow-md border border-blue-200">
             <ShieldCheck className="w-8 h-8" />
@@ -93,7 +95,7 @@ export const FPTSSOPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Informational Guidance Box */}
+        {/* Hộp hướng dẫn chính sách email FPT */}
         <div className="bg-orange-50/60 border border-orange-200/80 rounded-xl p-4 text-xs text-orange-950 space-y-2">
           <div className="flex items-center gap-2 font-bold text-[#F26522]">
             <Sparkles className="w-4 h-4 shrink-0" />
@@ -111,7 +113,7 @@ export const FPTSSOPage: React.FC = () => {
           </div>
         )}
 
-        {/* Buttons Matching Diagram */}
+        {/* Nút đăng nhập Google và quay lại */}
         <div className="space-y-3 pt-2">
           <GoogleSignInButton onSuccess={handleGoogleSuccess} disabled={isLoading} />
 

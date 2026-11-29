@@ -8,6 +8,7 @@ import { authApi } from '../../services/api/adminApi';
 import { validateFptEmail } from '../../utils/fptEmailValidator';
 import { User } from '../../types';
 
+// Trang chọn phương thức xác thực (Google SSO hoặc Email/mật khẩu) sau bước chọn cơ sở
 export const AuthOptionsPage: React.FC = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
@@ -16,17 +17,19 @@ export const AuthOptionsPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  // Đọc mã cơ sở đã chọn từ localStorage khi tải trang
   useEffect(() => {
     const campus = localStorage.getItem('fhub_selected_campus') || 'HN';
     setSelectedCampus(campus);
   }, []);
 
 
+  // Xử lý đăng nhập Google SSO: kiểm tra email FPT từ JWT và lưu phiên đăng nhập
   const handleGoogleSuccess = async (idToken: string) => {
     setIsLoading(true);
     setErrorMessage(null);
 
-    // Validate email from JWT payload
+    // Kiểm tra định dạng email FPT từ payload của JWT
     try {
       const payloadBase64 = idToken.split('.')[1];
       if (payloadBase64) {
@@ -42,7 +45,7 @@ export const AuthOptionsPage: React.FC = () => {
         }
       }
     } catch {
-      // Proceed gracefully
+      // Bỏ qua nếu không giải mã được payload client, để backend xác thực
     }
 
     try {
@@ -86,7 +89,7 @@ export const AuthOptionsPage: React.FC = () => {
   return (
     <div className="w-full max-w-lg mx-auto space-y-6">
       <div className="bg-white rounded-2xl shadow-xl border border-slate-200/80 p-8 sm:p-10 space-y-6">
-        {/* Header */}
+        {/* Tiêu đề và cơ sở đã chọn */}
         <div className="space-y-2 text-center">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200/60 text-[#0076D1] text-xs font-bold mx-auto">
             <ShieldCheck className="w-3.5 h-3.5" />
@@ -112,12 +115,12 @@ export const AuthOptionsPage: React.FC = () => {
           </div>
         )}
 
-        {/* Main Authentication Buttons */}
+        {/* Các nút phương thức xác thực chính */}
         <div className="space-y-3.5">
-          {/* Button 1: Continue with Google SSO */}
+          {/* Đăng nhập bằng Google SSO */}
           <GoogleSignInButton onSuccess={handleGoogleSuccess} disabled={isLoading} />
 
-          {/* Button 2: Continue with Email */}
+          {/* Đăng nhập bằng Email và mật khẩu */}
           <button
             type="button"
             onClick={() => navigate('/email-auth')}
@@ -139,7 +142,7 @@ export const AuthOptionsPage: React.FC = () => {
           </button>
         </div>
 
-        {/* Back Button */}
+        {/* Nút quay lại bước chọn cơ sở */}
         <div className="pt-2">
           <button
             type="button"

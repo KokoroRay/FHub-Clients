@@ -39,6 +39,7 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { useRealtime } from '../../../context/RealtimeContext';
 import { fetchAdminDashboardStats, AdminDashboardData } from '../../../services/adminDashboardService';
 
+// Trang tổng quan quản trị hệ thống (hiển thị thống kê, biểu đồ hoạt động, hàng đợi ticket và trạng thái hệ thống)
 export const AdminDashboardPage: React.FC = () => {
   const { currentUser } = useAuth();
   const { formatTime, locale, t, language } = useLanguage();
@@ -58,6 +59,7 @@ export const AdminDashboardPage: React.FC = () => {
     year: 'numeric'
   });
 
+  // Tải dữ liệu thống kê tổng quan từ API theo khung thời gian đã chọn
   useEffect(() => {
     let isMounted = true;
     setIsLoading(true);
@@ -79,7 +81,7 @@ export const AdminDashboardPage: React.FC = () => {
     };
   }, [activityTimeframe, dashboardData?.userActivity]);
 
-  // Real-time telemetry synchronization for Admin Dashboard
+  // Đồng bộ dữ liệu thống kê thời gian thực qua WebSocket cho bảng điều khiển Admin
   useEffect(() => {
     const unsubPulse = on('ADMIN_DASHBOARD_PULSE', () => {
       fetchAdminDashboardStats(activityTimeframe).then((data) => setDashboardData(data)).catch(() => {});
@@ -98,6 +100,7 @@ export const AdminDashboardPage: React.FC = () => {
     };
   }, [on, activityTimeframe]);
 
+  // Xuất báo cáo tổng hợp số liệu quản trị ra tệp CSV
   const handleExportReport = () => {
     if (!dashboardData) return;
     const d = dashboardData;
@@ -130,12 +133,12 @@ export const AdminDashboardPage: React.FC = () => {
   const discussionsAvg = dashboardData?.userActivity.discussionsDailyAvg ?? 0;
   const recentLogs = dashboardData?.recentAuditLogs ?? [];
 
+  // Tính toán nhãn trục X, tọa độ điểm và đường cong SVG cho biểu đồ hoạt động
   const activityData = React.useMemo(() => {
     let labels: string[] = [];
     let values: number[] = [];
 
-    // No time-series endpoint exists yet: never fabricate a curve from totals.
-    // The chart shows its empty state until GET /api/admin/dashboard/activity is available.
+    // Chưa có API time-series: không tự tạo dữ liệu giả từ tổng số; hiển thị trạng thái trống cho đến khi có GET /api/admin/dashboard/activity
     if (activityTimeframe === 'Today') {
       labels = ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00', 'Now'];
     } else if (activityTimeframe === '7 Days') {
@@ -181,7 +184,7 @@ export const AdminDashboardPage: React.FC = () => {
           {loadError}
         </div>
       )}
-      {/* Top Greeting & Action Header (Figma 55:2) */}
+      {/* Thanh tiêu đề chào mừng và các nút thao tác nhanh */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
@@ -196,18 +199,18 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {/* Live Telemetry Pill */}
+          {/* Trạng thái trực tuyến thời gian thực */}
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-700 dark:text-emerald-400 shadow-2xs">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             <span>Real-time: {onlineCount} online</span>
           </div>
-          {/* Date pill */}
+          {/* Hiển thị ngày hiện tại */}
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-600 shadow-2xs">
             <Calendar className="w-3.5 h-3.5 text-slate-400" />
             <span>{formattedDate}</span>
           </div>
 
-          {/* Export Report Button */}
+          {/* Nút xuất báo cáo */}
           <button
             onClick={handleExportReport}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 shadow-2xs transition-colors cursor-pointer"
@@ -216,7 +219,7 @@ export const AdminDashboardPage: React.FC = () => {
             <span>{t("Export Report")}</span>
           </button>
 
-          {/* Quick Actions Button */}
+          {/* Menu thao tác nhanh */}
           <div className="relative">
             <button
               onClick={() => setShowQuickActions(!showQuickActions)}
@@ -269,9 +272,9 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
       )}
 
-      {/* Top 5 Stat Cards (Figma 55:2) */}
+      {/* 5 thẻ thống kê tổng quan */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-        {/* Card 1: TOTAL USERS */}
+        {/* Thẻ 1: Tổng người dùng */}
         <Link
           to="/users"
           className="p-4 bg-white rounded-xl border border-slate-200/90 shadow-2xs hover:border-blue-400 transition-all group"
@@ -288,7 +291,7 @@ export const AdminDashboardPage: React.FC = () => {
           <p className="text-[11px] text-slate-400 mt-1">{t("Registered + staff accounts")}</p>
         </Link>
 
-        {/* Card 2: SUPPORT TICKETS */}
+        {/* Thẻ 2: Yêu cầu hỗ trợ */}
         <Link
           to="/tickets"
           className="p-4 bg-white rounded-xl border border-slate-200/90 shadow-2xs hover:border-amber-400 transition-all group"
@@ -305,7 +308,7 @@ export const AdminDashboardPage: React.FC = () => {
           <p className="text-[11px] text-slate-400 mt-1">{dashboardData?.topStats.urgentTicketsCount ?? 0}  {t("urgent priority")}</p>
         </Link>
 
-        {/* Card 3: COURSES */}
+        {/* Thẻ 3: Môn học */}
         <Link
           to="/courses"
           className="p-4 bg-white rounded-xl border border-slate-200/90 shadow-2xs hover:border-blue-400 transition-all group"
@@ -321,7 +324,7 @@ export const AdminDashboardPage: React.FC = () => {
           <p className="text-[11px] text-slate-400 mt-1">{t("Across")} {dashboardData?.academicOverview.majorsCount ?? 0}  {t("majors")}</p>
         </Link>
 
-        {/* Card 4: ACTIVE CAMPUSES */}
+        {/* Thẻ 4: Phân hiệu đang hoạt động */}
         <Link
           to="/campuses"
           className="p-4 bg-white rounded-xl border border-slate-200/90 shadow-2xs hover:border-emerald-400 transition-all group"
@@ -340,7 +343,7 @@ export const AdminDashboardPage: React.FC = () => {
           </p>
         </Link>
 
-        {/* Card 5: SYSTEM ALERTS */}
+        {/* Thẻ 5: Cảnh báo hệ thống */}
         <Link
           to="/health"
           className="p-4 bg-white rounded-xl border border-slate-200/90 shadow-2xs hover:border-rose-400 transition-all group"
@@ -360,11 +363,11 @@ export const AdminDashboardPage: React.FC = () => {
         </Link>
       </div>
 
-      {/* Main Grid Split: 2/3 Left (Activity + Content) & 1/3 Right (Status + Tasks + Distribution) */}
+      {/* Bố cục lưới chính: Cột trái (Hoạt động & nội dung) và Cột phải (Trạng thái, tác vụ & phân bổ) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column (8 cols / 65%) */}
+        {/* Cột trái (8 cột) */}
         <div className="lg:col-span-8 space-y-6">
-          {/* User Activity Chart Card (Figma 55:2) */}
+          {/* Thẻ biểu đồ hoạt động người dùng */}
           <div className="p-5 bg-white rounded-xl border border-slate-200/90 shadow-2xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
@@ -372,7 +375,7 @@ export const AdminDashboardPage: React.FC = () => {
                 <p className="text-[11px] text-slate-400">{t("Daily active users, discussions, and interactions.")}</p>
               </div>
 
-              {/* Timeframe Segmented Control */}
+              {/* Bộ chọn khung thời gian */}
               <div className="flex items-center bg-slate-100 p-0.5 rounded-lg text-xs font-semibold">
                 {(['Today', '7 Days', '30 Days'] as const).map((timeframe) => (
                   <button
@@ -390,7 +393,7 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Stat Counters Row */}
+            {/* Hàng chỉ số thống kê hoạt động */}
             <div className="flex items-center gap-6 pt-1">
               <div>
                 <span className="text-[10px] text-slate-400 uppercase font-semibold">{t("Active Users")}</span>
@@ -425,7 +428,7 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
             </div>
 
-            {/* SVG Dynamic Curved Area Chart */}
+            {/* Biểu đồ vùng đường cong SVG */}
             <div className="pt-2">
               <div className="h-44 w-full relative">
                 <svg className="w-full h-full overflow-visible" viewBox="0 0 500 120" preserveAspectRatio="none">
@@ -435,15 +438,15 @@ export const AdminDashboardPage: React.FC = () => {
                       <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.0" />
                     </linearGradient>
                   </defs>
-                  {/* Grid Lines */}
+                  {/* Đường lưới ngang */}
                   <line x1="0" y1="30" x2="500" y2="30" stroke="#f1f5f9" strokeWidth="1" />
                   <line x1="0" y1="60" x2="500" y2="60" stroke="#f1f5f9" strokeWidth="1" />
                   <line x1="0" y1="90" x2="500" y2="90" stroke="#f1f5f9" strokeWidth="1" />
 
-                  {/* Area Fill */}
+                  {/* Vùng tô màu dưới đường biểu đồ */}
                   <path d={activityData.areaPath} fill="url(#blueGradient)" />
 
-                  {/* Curved Stroke */}
+                  {/* Đường cong biểu đồ */}
                   <path
                     d={activityData.strokePath}
                     fill="none"
@@ -452,7 +455,7 @@ export const AdminDashboardPage: React.FC = () => {
                     strokeLinecap="round"
                   />
 
-                  {/* Data Points */}
+                  {/* Các điểm dữ liệu */}
                   {!activityData.isZero &&
                     activityData.points.map((pt, idx) => (
                       <g key={idx} className="group/pt">
@@ -478,7 +481,7 @@ export const AdminDashboardPage: React.FC = () => {
                 )}
               </div>
 
-              {/* X Axis Timestamps */}
+              {/* Nhãn mốc thời gian trục X */}
               <div className="flex justify-between text-[10px] text-slate-400 pt-2 border-t border-slate-100">
                 {activityData.labels.map((lbl, idx) => (
                   <span
@@ -492,9 +495,9 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
           </div>
 
-          {/* 2-Card Row: Support Tickets + Recent User Activity (Figma 55:2) */}
+          {/* Hàng 2 thẻ: Yêu cầu hỗ trợ và Hoạt động người dùng gần đây */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Support Tickets Queue Card */}
+            {/* Thẻ hàng đợi yêu cầu hỗ trợ */}
             <div className="p-5 bg-white rounded-xl border border-slate-200/90 shadow-2xs space-y-3.5 flex flex-col justify-between">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
@@ -551,7 +554,7 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Recent User Activity Card */}
+            {/* Thẻ hoạt động người dùng gần đây */}
             <div className="p-5 bg-white rounded-xl border border-slate-200/90 shadow-2xs space-y-3.5 flex flex-col justify-between">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
@@ -594,7 +597,7 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Academic Platform Overview Card (Figma 55:2) */}
+          {/* Thẻ tổng quan nền tảng học thuật */}
           <div className="p-5 bg-white rounded-xl border border-slate-200/90 shadow-2xs space-y-4">
             <div>
               <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wider">{t("Academic Platform Overview")}</h3>
@@ -640,7 +643,7 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Recent Audit Logs Card (Figma 55:2) */}
+          {/* Thẻ nhật ký kiểm toán gần đây */}
           <div className="p-5 bg-white rounded-xl border border-slate-200/90 shadow-2xs space-y-3.5">
             <div className="flex items-center justify-between">
               <div>
@@ -695,9 +698,9 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Right Column (4 cols / 35%) */}
+        {/* Cột phải (4 cột) */}
         <div className="lg:col-span-4 space-y-6">
-          {/* System Status Card (Figma 55:2) */}
+          {/* Thẻ trạng thái hệ thống */}
           <div className="p-5 bg-white rounded-xl border border-slate-200/90 shadow-2xs space-y-3.5">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wider">{t("System Status")}</h3>
@@ -769,7 +772,7 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Pending Tasks Card (Figma 55:2) */}
+          {/* Thẻ tác vụ đang chờ xử lý */}
           <div className="p-5 bg-white rounded-xl border border-slate-200/90 shadow-2xs space-y-3.5">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wider">{t("Pending Tasks")}</h3>
@@ -797,7 +800,7 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Campus Distribution Card (Figma 55:2) */}
+          {/* Thẻ phân bổ sinh viên theo phân hiệu */}
           <div className="p-5 bg-white rounded-xl border border-slate-200/90 shadow-2xs space-y-3.5">
             <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wider">{t("Campus Distribution")}</h3>
 

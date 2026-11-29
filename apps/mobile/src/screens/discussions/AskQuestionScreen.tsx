@@ -24,12 +24,14 @@ import { extractApiError } from '../../utils/formatters';
 
 type RouteP = RouteProp<RootStackParamList, 'AskQuestion'>;
 
+// Màn hình tạo và đăng câu hỏi thảo luận mới
 export const AskQuestionScreen: React.FC = () => {
   const navigation = useNavigation();
   const route = useRoute<RouteP>();
   const queryClient = useQueryClient();
   const { colors } = useTheme();
 
+  // State biểu mẫu câu hỏi, môn học đính kèm và chế độ ẩn danh
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [courseSearch, setCourseSearch] = useState(route.params?.courseCode || '');
@@ -38,6 +40,7 @@ export const AskQuestionScreen: React.FC = () => {
   );
   const [isAnonymous, setIsAnonymous] = useState(false);
 
+  // Truy vấn danh sách môn học gợi ý để gắn vào câu hỏi
   const coursesQuery = useQuery({
     queryKey: ['courses-picker', courseSearch],
     queryFn: () =>
@@ -47,6 +50,7 @@ export const AskQuestionScreen: React.FC = () => {
       }),
   });
 
+  // Gửi yêu cầu tạo câu hỏi mới và làm mới cache danh sách liên quan
   const createMutation = useMutation({
     mutationFn: () =>
       questionApi.createQuestion({
@@ -70,6 +74,7 @@ export const AskQuestionScreen: React.FC = () => {
     },
   });
 
+  // Kiểm tra độ dài tiêu đề, nội dung trước khi gửi câu hỏi
   const handleSubmit = () => {
     if (title.trim().length < 5) {
       Alert.alert('Thiếu thông tin', 'Tiêu đề câu hỏi cần tối thiểu 5 ký tự.');

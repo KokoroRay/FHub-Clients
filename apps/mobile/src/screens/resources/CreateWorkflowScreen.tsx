@@ -21,11 +21,13 @@ import { taxonomyApi } from '../../services/api/taxonomyApi';
 import { BorderRadius, FontSize, Spacing } from '../../constants/theme';
 import { extractApiError } from '../../utils/formatters';
 
+// Màn hình tạo và chia sẻ quy trình học tập (Workflow) theo từng bước
 export const CreateWorkflowScreen: React.FC = () => {
   const navigation = useNavigation();
   const queryClient = useQueryClient();
   const { colors } = useTheme();
 
+  // State lưu thông tin Workflow, môn học gắn kèm và danh sách các bước
   const [title, setTitle] = useState('');
   const [summary, setSummary] = useState('');
   const [courseSearch, setCourseSearch] = useState('');
@@ -35,12 +37,14 @@ export const CreateWorkflowScreen: React.FC = () => {
     { title: '', content: '' },
   ]);
 
+  // Truy vấn danh sách môn học theo từ khóa tìm kiếm
   const coursesQuery = useQuery({
     queryKey: ['wf-course-picker', courseSearch],
     queryFn: () =>
       taxonomyApi.getCourses({ search: courseSearch.trim() || undefined, pageSize: 12 }),
   });
 
+  // Gọi API tạo Workflow với các bước đã nhập và làm mới cache liên quan
   const createMutation = useMutation({
     mutationFn: () =>
       workflowApi.createWorkflow({
@@ -66,6 +70,7 @@ export const CreateWorkflowScreen: React.FC = () => {
     onError: (err) => Alert.alert('Không thể tạo Workflow', extractApiError(err)),
   });
 
+  // Kiểm tra tiêu đề và đảm bảo có ít nhất một bước hợp lệ trước khi xuất bản
   const handleSubmit = () => {
     if (title.trim().length < 5) {
       Alert.alert('Thiếu thông tin', 'Tiêu đề Workflow cần tối thiểu 5 ký tự.');
@@ -86,6 +91,7 @@ export const CreateWorkflowScreen: React.FC = () => {
     >
       <HeaderBar title="Chia sẻ Workflow" showBack showSearch={false} showNotifications={false} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {/* Thông tin chung của Workflow và bộ chọn môn học */}
         <Input
           label="Tiêu đề Workflow *"
           placeholder="Ví dụ: Quy trình Setup CI/CD Docker + GitHub Actions cho .NET"
@@ -135,6 +141,7 @@ export const CreateWorkflowScreen: React.FC = () => {
           })}
         </ScrollView>
 
+        {/* Danh sách các bước thực hiện có thể thêm hoặc xóa */}
         <View style={styles.stepsHeader}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>
             Các bước thực hiện ({steps.length})

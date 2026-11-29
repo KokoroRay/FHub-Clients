@@ -29,6 +29,7 @@ import { extractApiError, stripHtmlAndMarkdown } from '../../utils/formatters';
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 type RouteP = RouteProp<RootStackParamList, 'Search'>;
 
+// Danh sách tab lọc theo loại thực thể tìm kiếm ngữ nghĩa
 const ENTITY_TABS: Array<{ id: 'ALL' | SemanticEntityType; label: string }> = [
   { id: 'ALL', label: 'Tất cả' },
   { id: 'COURSE', label: 'Môn học' },
@@ -38,6 +39,7 @@ const ENTITY_TABS: Array<{ id: 'ALL' | SemanticEntityType; label: string }> = [
   { id: 'USER', label: 'Thành viên' },
 ];
 
+// Màn hình tìm kiếm thông minh (Semantic Search) với gợi ý tức thì và lọc theo loại nội dung
 export const SearchScreen: React.FC = () => {
   const navigation = useNavigation<NavProp>();
   const route = useRoute<RouteP>();
@@ -47,7 +49,7 @@ export const SearchScreen: React.FC = () => {
   const [debouncedQuery, setDebouncedQuery] = useState(route.params?.initialQuery || '');
   const [entityTab, setEntityTab] = useState<'ALL' | SemanticEntityType>('ALL');
 
-  // Auto-suggest live as the user types (300ms debounce, matching Web FE GlobalSearchDropdown)
+  // Tự động trì hoãn 300ms (debounce) khi người dùng nhập từ khóa trước khi gọi API tìm kiếm
   useEffect(() => {
     const trimmed = queryText.trim();
     if (trimmed.length < 2) {
@@ -72,6 +74,7 @@ export const SearchScreen: React.FC = () => {
     enabled: debouncedQuery.length >= 2,
   });
 
+  // Điều hướng tới màn hình chi tiết tương ứng với loại thực thể tìm thấy
   const handleOpenResult = (item: SemanticSearchResultItem) => {
     const type = String(item.entity_type).toUpperCase();
     if (type === 'COURSE') {

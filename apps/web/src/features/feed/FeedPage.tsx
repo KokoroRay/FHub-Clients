@@ -38,7 +38,7 @@ import { normalizeMediaUrl } from '../../utils/mediaUtils';
 import { resolveUserMajorName } from '../../utils/taxonomyUtils';
 import { extractStudentIdFromEmail, formatDisplayDate, calculateReadingTime, isUserAlumni } from '../../utils/fptEmailValidator';
 
-// Clean Article Cover Preview component: if loading errors, cleanly renders nothing (no empty gray box)
+// Component hiển thị ảnh bìa bài viết trên bảng tin (tự ẩn nếu ảnh lỗi)
 const ArticleFeedCover: React.FC<{ url: string; title: string; onClick: () => void }> = ({ url, title, onClick }) => {
   const [hasError, setHasError] = useState(false);
   if (hasError || !url) return null;
@@ -57,7 +57,7 @@ const ArticleFeedCover: React.FC<{ url: string; title: string; onClick: () => vo
   );
 };
 
-// Helper to extract media and clean text from markdown body
+// Hàm tách danh sách URL ảnh và lọc văn bản thuần từ nội dung Markdown
 const parseBodyMedia = (rawBody: string = '') => {
   if (!rawBody) return { cleanText: '', mediaUrls: [] };
   const mediaUrls: string[] = [];
@@ -72,14 +72,16 @@ const parseBodyMedia = (rawBody: string = '') => {
   return { cleanText, mediaUrls };
 };
 
-// Module-level in-memory cache to eliminate duplicate author profile fetches across tab changes
+// Bộ đệm lưu hồ sơ tác giả trong bộ nhớ để tránh gọi trùng API khi chuyển tab
 const globalAuthorProfileCache: Record<number, { fullName: string; avatarUrl?: string }> = {};
 
+// Loại nội dung hỗ trợ lọc trên bảng tin tổng hợp
 export type FeedContentType = 'ALL' | 'QUESTION' | 'ARTICLE' | 'WORKFLOW';
 
+// Cấu trúc dữ liệu thống nhất cho mỗi mục hiển thị trên bảng tin (Hỏi đáp, Bài viết, Quy trình)
 export interface UnifiedFeedItem {
   type: 'QUESTION' | 'ARTICLE' | 'WORKFLOW';
-  id: string; // e.g. "q-12", "art-34", "wf-56"
+  id: string; // Ví dụ: "q-12", "art-34", "wf-56"
   numericId: number;
   title: string;
   summary: string;
@@ -93,53 +95,54 @@ export interface UnifiedFeedItem {
   courseCode?: string;
   status: string;
   isPinned?: boolean;
-  // Question specifics
+  // Thuộc tính riêng cho Câu hỏi
   answerCount?: number;
   upvoteCount?: number;
   downvoteCount?: number;
   mediaUrls?: string[];
-  // Article specifics
+  // Thuộc tính riêng cho Bài viết
   coverImageUrl?: string;
   readTimeMinutes?: number;
   tags?: string[];
-  // Workflow specifics
+  // Thuộc tính riêng cho Quy trình
   stepCount?: number;
 }
 
+// Trang bảng tin tổng hợp (Feed) hiển thị câu hỏi, bài viết và quy trình học tập
 export const FeedPage: React.FC = () => {
   const { currentUser, currentCampus } = useAuth();
   const { t, locale } = useLanguage();
   const { on } = useRealtime();
   const navigate = useNavigate();
 
-  // Feed Filter State
+  // State bộ lọc nguồn nội dung và chế độ sắp xếp bảng tin
   const [contentTypeFilter, setContentTypeFilter] = useState<FeedContentType>('ALL');
   const [feedSort, setFeedSort] = useState<'forYou' | 'newest' | 'votes' | 'unanswered'>('forYou');
 
-  // Items and Pagination State
+  // State danh sách mục bảng tin và phân trang (Pagination)
   const [feedItems, setFeedItems] = useState<UnifiedFeedItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [loadingMore, setLoadingMore] = useState<boolean>(false);
   const [page, setPage] = useState<number>(1);
   const [hasMore, setHasMore] = useState<boolean>(true);
 
-  // Modals & Interactivity
+  // State điều khiển Modal đặt câu hỏi, chia sẻ và xác nhận xóa
   const [isAskModalOpen, setIsAskModalOpen] = useState<boolean>(false);
   const [shareModalData, setShareModalData] = useState<{ isOpen: boolean; title: string; url: string; description?: string } | null>(null);
   const [deletingItem, setDeletingItem] = useState<{ id: string; numericId: number; title: string; type: 'QUESTION' | 'ARTICLE' | 'WORKFLOW' } | null>(null);
 
-  // Author Profiles Cache (id -> { fullName, avatarUrl })
+  // Bộ đệm hồ sơ tác giả (id -> { fullName, avatarUrl })
   const [authorProfiles, setAuthorProfiles] = useState<Record<number, { fullName: string; avatarUrl?: string }>>(() => ({ ...globalAuthorProfileCache }));
 
-  // Votes & Bookmarks local state
+  // State cục bộ lưu trạng thái bình chọn (vote) và đánh dấu lưu (bookmark)
   const [votes, setVotes] = useState<Record<string, { count: number; userVote: 'UP' | 'DOWN' | null }>>({});
   const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(new Set());
   const [bookmarkMap, setBookmarkMap] = useState<Map<string, number | string>>(new Map());
 
-  // Infinite Scroll Sentinel ref
+  // Ref phần tử đánh dấu cuối danh sách phục vụ cuộn vô hạn (Infinite Scroll)
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
-  // Campus Info
+  // Thông tin hiển thị theo mã cơ sở (Campus)
   const campusMap: Record<string, { shortName: string; fullName: string; address?: string }> = {
     ALL: { shortName: 'Global', fullName: 'FPT University - Toàn hệ thống (Global)', address: 'Tất cả các phân hiệu FPT trên toàn quốc' },
     GLOBAL: { shortName: 'Global', fullName: 'FPT University - Toàn hệ thống (Global)', address: 'Tất cả các phân hiệu FPT trên toàn quốc' },
@@ -157,7 +160,7 @@ export const FeedPage: React.FC = () => {
   const currentUserMajor = resolveUserMajorName(currentUser);
   const studentIdDisplay = currentUser?.studentId || extractStudentIdFromEmail(currentUser?.email) || '';
 
-  // ─── Fetch 3 Sources Unified Feed ───────────────────────────────────────────
+  // Tải và hợp nhất dữ liệu bảng tin từ 3 nguồn API (Câu hỏi, Bài viết, Quy trình)
   const loadFeed = async (targetPage: number = 1, append: boolean = false) => {
     try {
       if (targetPage === 1) setLoading(true);
@@ -186,7 +189,7 @@ export const FeedPage: React.FC = () => {
       const newUnifiedItems: UnifiedFeedItem[] = [];
       let sourceHadMore = false;
 
-      // 1. Process Questions
+      // 1. Xử lý và chuẩn hóa danh sách Câu hỏi
       if (questionsRes.status === 'fulfilled' && questionsRes.value?.items) {
         let qItems = questionsRes.value.items.filter((q: any) =>
           q.status === 'OPEN' || q.status === 'RESOLVED' || q.status === 'CLOSED'
@@ -227,7 +230,7 @@ export const FeedPage: React.FC = () => {
         });
       }
 
-      // 2. Process Articles
+      // 2. Xử lý và chuẩn hóa danh sách Bài viết
       if (articlesRes.status === 'fulfilled' && articlesRes.value?.items) {
         const aItems = articlesRes.value.items.filter((a: any) =>
           !a.status || a.status === 'PUBLISHED'
@@ -262,7 +265,7 @@ export const FeedPage: React.FC = () => {
         });
       }
 
-      // 3. Process Workflows
+      // 3. Xử lý và chuẩn hóa danh sách Quy trình
       if (workflowsRes.status === 'fulfilled' && workflowsRes.value?.items) {
         const wItems = workflowsRes.value.items.filter((w: any) =>
           !w.status || w.status === 'PUBLISHED'
@@ -287,7 +290,7 @@ export const FeedPage: React.FC = () => {
         });
       }
 
-      // Sort items based on feedSort
+      // Sắp xếp danh sách tổng hợp theo tiêu chí đang chọn (ghim luôn lên đầu)
       newUnifiedItems.sort((a, b) => {
         if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
         if (feedSort === 'votes') {
@@ -316,7 +319,7 @@ export const FeedPage: React.FC = () => {
       setHasMore(sourceHadMore && newUnifiedItems.length > 0);
       setPage(targetPage);
 
-      // Initialize votes state
+      // Khởi tạo state bình chọn mặc định cho các mục vừa tải
       const newVotes: Record<string, { count: number; userVote: 'UP' | 'DOWN' | null }> = {};
       newUnifiedItems.forEach((item) => {
         const fallbackCount = (item.upvoteCount || 0) - (item.downvoteCount || 0);
@@ -324,7 +327,7 @@ export const FeedPage: React.FC = () => {
       });
       setVotes((prev) => ({ ...prev, ...newVotes }));
 
-      // Batch load missing author profiles asynchronously
+      // Tải bất đồng bộ hồ sơ các tác giả chưa có trong bộ đệm
       const missingAuthorIds = Array.from(
         new Set(
           newUnifiedItems
@@ -356,7 +359,7 @@ export const FeedPage: React.FC = () => {
           .catch(() => {});
       }
 
-      // Synchronize real vote stats (total score + caller vote) for all loaded items
+      // Đồng bộ điểm bình chọn thực tế và lựa chọn của người dùng từ API
       if (newUnifiedItems.length > 0) {
         Promise.allSettled(
           newUnifiedItems
@@ -396,7 +399,7 @@ export const FeedPage: React.FC = () => {
     loadFeed(1, false);
   }, [contentTypeFilter, feedSort]);
 
-  // Synchronize user bookmarks across Question, Article, and Workflow
+  // Đồng bộ danh sách đánh dấu lưu (Bookmark) của người dùng trên cả 3 loại nội dung
   useEffect(() => {
     if (!currentUser) return;
     Promise.allSettled([
@@ -434,7 +437,7 @@ export const FeedPage: React.FC = () => {
     }).catch(() => {});
   }, [currentUser]);
 
-  // ─── Facebook-like Infinite Scroll (IntersectionObserver) ──────────────────
+  // Theo dõi phần tử cuối danh sách để tự động tải thêm bài (Infinite Scroll)
   useEffect(() => {
     if (!sentinelRef.current) return;
 
@@ -452,7 +455,7 @@ export const FeedPage: React.FC = () => {
     return () => observer.disconnect();
   }, [hasMore, loading, loadingMore, page, contentTypeFilter, feedSort]);
 
-  // ─── Handlers (Vote, Bookmark, Share, Delete) ──────────────────────────────
+  // Xử lý bình chọn (Upvote/Downvote) với cập nhật optimistic và gửi thông báo cho tác giả
   const handleVote = async (item: UnifiedFeedItem, direction: 'UP' | 'DOWN') => {
     const current = votes[item.id] || { count: 0, userVote: null };
     const voteValue = direction === 'UP' ? 1 : -1;
@@ -521,6 +524,7 @@ export const FeedPage: React.FC = () => {
     }
   };
 
+  // Bật/tắt lưu (Bookmark) một mục trên bảng tin
   const toggleBookmark = async (item: UnifiedFeedItem) => {
     const isBookmarked = bookmarkedIds.has(item.id);
     const existingBookmarkId = bookmarkMap.get(item.id);
@@ -554,6 +558,7 @@ export const FeedPage: React.FC = () => {
     }
   };
 
+  // Xóa bài viết/câu hỏi/quy trình qua API và gỡ khỏi danh sách hiển thị
   const handleDeleteItem = async (item: { id: string; numericId: number; type: 'QUESTION' | 'ARTICLE' | 'WORKFLOW' }) => {
     try {
       if (item.type === 'QUESTION') {
@@ -569,7 +574,7 @@ export const FeedPage: React.FC = () => {
     setFeedItems((prev) => prev.filter((i) => i.id !== item.id));
   };
 
-  // Helper to resolve accurate author name without "Sinh viên [id]"
+  // Xác định tên hiển thị chính xác của tác giả (ưu tiên hồ sơ thực, tránh tên giữ chỗ)
   const getAuthorName = (item: UnifiedFeedItem) => {
     if (item.isAnonymous) return t('common.anonymous', 'Ẩn danh FPTer');
     const authorId = Number(item.authorUserId);
@@ -609,6 +614,7 @@ export const FeedPage: React.FC = () => {
     return t('common.fhubMember', 'Thành viên FHub');
   };
 
+  // Lấy đường dẫn ảnh đại diện của tác giả từ hồ sơ hiện tại hoặc bộ đệm
   const getAuthorAvatar = (item: UnifiedFeedItem) => {
     if (item.isAnonymous) return '';
     const authorId = Number(item.authorUserId);
@@ -622,6 +628,7 @@ export const FeedPage: React.FC = () => {
     return '';
   };
 
+  // Tạo đường dẫn trang chi tiết tương ứng với loại nội dung
   const getItemUrl = (item: UnifiedFeedItem) => {
     if (item.type === 'ARTICLE') return `/articles/${item.numericId}`;
     if (item.type === 'WORKFLOW') return `/workflows/${item.numericId}`;
@@ -630,7 +637,7 @@ export const FeedPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* 3.A Welcome Header (Figma #86:118) */}
+      {/* Thẻ chào mừng và thông tin sinh viên */}
       <div className="rainbow-glow-card bg-white dark:bg-[#272727] rounded-2xl p-6 border border-slate-200/90 dark:border-transparent shadow-2xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="space-y-1.5">
           <div
@@ -648,7 +655,7 @@ export const FeedPage: React.FC = () => {
           </p>
         </div>
 
-        {/* Right user badge */}
+        {/* Huy hiệu thông tin người dùng hiện tại */}
         <div className="flex items-center gap-3 bg-slate-50 dark:bg-[#333333] p-2.5 px-4 rounded-xl border border-slate-100 dark:border-[#272727] shrink-0">
           <div className="w-10 h-10 rounded-full bg-[#0076D1] text-white flex items-center justify-center font-bold text-xs ring-2 ring-blue-100 dark:ring-blue-900 shrink-0 overflow-hidden">
             {currentUser?.avatarUrl ? (
@@ -688,7 +695,7 @@ export const FeedPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 3.B Quick Navigation Shortcuts (8 Core Modules from Figma #86:137) */}
+      {/* Lối tắt điều hướng nhanh đến 8 phân hệ cốt lõi */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between px-0.5">
           <h2 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
@@ -726,7 +733,7 @@ export const FeedPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 3.C Academic Resource Banner */}
+      {/* Banner giới thiệu kho tài liệu học tập */}
       <div className="rainbow-glow-card bg-gradient-to-r from-blue-500/10 via-indigo-500/5 to-transparent rounded-2xl p-4 sm:p-5 border border-blue-100 dark:border-blue-900/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <div className="w-10 h-10 rounded-xl bg-[#0076D1] text-white flex items-center justify-center shrink-0 shadow-xs">
@@ -751,9 +758,9 @@ export const FeedPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 3.D Unified Infinite Feed: Questions, Articles & Workflows (Like Facebook) */}
+      {/* Bảng tin tổng hợp cuộn vô hạn: Câu hỏi, Bài viết và Quy trình */}
       <div className="bg-white dark:bg-[#272727] rounded-2xl border border-slate-200/90 dark:border-transparent dark:hover:border-[#444444] shadow-2xs overflow-hidden transition-colors">
-        {/* Section Header */}
+        {/* Tiêu đề mục bảng tin */}
         <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#0076D1] dark:text-blue-400 flex items-center justify-center font-bold">
@@ -769,7 +776,7 @@ export const FeedPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Action: Ask Question Button */}
+          {/* Nút mở Modal đặt câu hỏi nhanh */}
           <div className="flex items-center gap-2 self-start md:self-auto">
             <button
               onClick={() => setIsAskModalOpen(true)}
@@ -781,9 +788,9 @@ export const FeedPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Filter & Sorting Bar */}
+        {/* Thanh bộ lọc loại nội dung và sắp xếp */}
         <div className="px-4 py-3 bg-slate-50/60 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          {/* Content Source Filter Tabs */}
+          {/* Các tab lọc nguồn nội dung */}
           <div className="flex flex-wrap items-center bg-slate-200/70 dark:bg-slate-800 p-1 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 gap-1">
             <button
               onClick={() => setContentTypeFilter('ALL')}
@@ -830,7 +837,7 @@ export const FeedPage: React.FC = () => {
             </button>
           </div>
 
-          {/* Sort Pills */}
+          {/* Nút chọn tiêu chí sắp xếp */}
           <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
             <span className="text-[11px] text-slate-400 mr-1">{t('common.sort', 'Sắp xếp')}:</span>
             <button
@@ -878,7 +885,7 @@ export const FeedPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Feed Content */}
+        {/* Danh sách nội dung bảng tin */}
         {loading ? (
           <div className="p-12 text-center text-slate-400">
             <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#0076D1]" />
@@ -923,7 +930,7 @@ export const FeedPage: React.FC = () => {
                   key={item.id}
                   className="p-4 sm:p-5 flex items-start gap-3 sm:gap-4 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
                 >
-                  {/* Left: Vote Counter (Questions, Articles & Workflows) */}
+                  {/* Cột trái: Bộ đếm bình chọn (Upvote/Downvote) */}
                   <div className="flex flex-col items-center justify-center min-w-[42px] bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-xl p-1 shrink-0 self-start shadow-2xs">
                     <button
                       onClick={() => handleVote(item, 'UP')}
@@ -948,9 +955,9 @@ export const FeedPage: React.FC = () => {
                     </button>
                   </div>
 
-                  {/* Right: Content details */}
+                  {/* Cột phải: Nội dung chi tiết mục bảng tin */}
                   <div className="flex-1 min-w-0 space-y-2">
-                    {/* Header: Author & Metadata */}
+                    {/* Thông tin tác giả và thời gian đăng */}
                     <div className="flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2">
                         {item.isAnonymous ? (
@@ -1001,7 +1008,7 @@ export const FeedPage: React.FC = () => {
                         </span>
                       </div>
 
-                      {/* Right Tag & Action Menu */}
+                      {/* Nhãn phân loại và menu thao tác */}
                       <div className="flex items-center gap-2">
                         {item.type === 'ARTICLE' && (
                           <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-pink-50 text-pink-600 dark:bg-pink-950/60 dark:text-pink-300 border border-pink-200/60 dark:border-pink-800">
@@ -1030,7 +1037,7 @@ export const FeedPage: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Title */}
+                    {/* Tiêu đề bài đăng */}
                     <Link
                       to={itemUrl}
                       className="block text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 hover:text-[#0076D1] dark:hover:text-blue-400 transition-colors leading-snug"
@@ -1038,14 +1045,14 @@ export const FeedPage: React.FC = () => {
                       {item.title}
                     </Link>
 
-                    {/* Excerpt */}
+                    {/* Đoạn tóm tắt nội dung */}
                     {item.summary && (
                       <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed">
                         {item.summary}
                       </p>
                     )}
 
-                    {/* Article Cover Image Thumbnail (if available) */}
+                    {/* Ảnh bìa thu nhỏ cho bài viết */}
                     {item.type === 'ARTICLE' && item.coverImageUrl && (
                       <ArticleFeedCover
                         url={item.coverImageUrl}
@@ -1054,7 +1061,7 @@ export const FeedPage: React.FC = () => {
                       />
                     )}
 
-                    {/* Question Attached Media Grid (Facebook Style) */}
+                    {/* Lưới ảnh đính kèm cho câu hỏi */}
                     {item.type === 'QUESTION' && item.mediaUrls && item.mediaUrls.length > 0 && (
                       <div className="pt-1">
                         {item.mediaUrls.length === 1 ? (
@@ -1083,7 +1090,7 @@ export const FeedPage: React.FC = () => {
                       </div>
                     )}
 
-                    {/* Bottom Metadata & Action Row */}
+                    {/* Hàng thống kê và nút thao tác cuối thẻ */}
                     <div className="pt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                       <div className="flex items-center gap-4">
                         {item.type === 'QUESTION' ? (
@@ -1155,7 +1162,7 @@ export const FeedPage: React.FC = () => {
           </div>
         )}
 
-        {/* Facebook-style Infinite Scroll Sentinel & Loader */}
+        {/* Điểm kích hoạt cuộn vô hạn (Infinite Scroll) và trạng thái tải thêm */}
         <div ref={sentinelRef} className="py-5 text-center bg-slate-50/40 dark:bg-slate-800/20">
           {loadingMore && (
             <div className="flex items-center justify-center gap-2 text-xs text-slate-500">
@@ -1171,7 +1178,7 @@ export const FeedPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Share Modal */}
+      {/* Modal chia sẻ liên kết bài viết */}
       {shareModalData && (
         <SocialShareModal
           isOpen={shareModalData.isOpen}
@@ -1182,7 +1189,7 @@ export const FeedPage: React.FC = () => {
         />
       )}
 
-      {/* Confirm Delete Modal */}
+      {/* Modal xác nhận xóa nội dung */}
       {deletingItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in">
           <div className="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
@@ -1216,7 +1223,7 @@ export const FeedPage: React.FC = () => {
         </div>
       )}
 
-      {/* Ask Question Modal */}
+      {/* Modal đặt câu hỏi mới */}
       <AskQuestionModal
         isOpen={isAskModalOpen}
         onClose={() => setIsAskModalOpen(false)}

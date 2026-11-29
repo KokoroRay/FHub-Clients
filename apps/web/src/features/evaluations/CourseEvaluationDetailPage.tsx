@@ -17,6 +17,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { courseReviewApi } from '../../services/api/contentApi';
 
+// Cấu trúc chi tiết một bài đánh giá môn học
 interface ReviewDetail {
   id: string;
   courseCode: string;
@@ -38,6 +39,7 @@ interface ReviewDetail {
   createdAt: string;
 }
 
+// Cấu trúc bình luận dưới bài đánh giá môn học
 interface ReviewComment {
   id: string;
   author: string;
@@ -46,6 +48,7 @@ interface ReviewComment {
   time: string;
 }
 
+// Trang chi tiết bài đánh giá môn học kèm chỉnh sửa, xóa, bình chọn hữu ích và bình luận
 export const CourseEvaluationDetailPage: React.FC = () => {
   const { t } = useLanguage();
   const { id } = useParams<{ id: string }>();
@@ -67,6 +70,7 @@ export const CourseEvaluationDetailPage: React.FC = () => {
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
 
+  // Tải thông tin chi tiết bài đánh giá theo ID từ API
   useEffect(() => {
     if (!id) {
       setLoading(false);
@@ -118,6 +122,7 @@ export const CourseEvaluationDetailPage: React.FC = () => {
     fetchReview();
     return () => { isMounted = false; };
   }, [id]);
+  // Đảo trạng thái bình chọn hữu ích cho bài đánh giá
   const handleVote = () => {
     setIsUpvoted(!isUpvoted);
     setEvaluation((prev) => {
@@ -129,6 +134,7 @@ export const CourseEvaluationDetailPage: React.FC = () => {
     });
   };
 
+  // Thêm bình luận mới vào danh sách thảo luận bên dưới bài đánh giá
   const handleAddComment = (e: React.FormEvent) => {
     e.preventDefault();
     if (!commentInput.trim()) return;
@@ -187,7 +193,7 @@ export const CourseEvaluationDetailPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Top Navigation */}
+      {/* Thanh điều hướng quay lại */}
       <div className="flex items-center justify-between">
         <Link
           to="/course-evaluations"
@@ -197,7 +203,7 @@ export const CourseEvaluationDetailPage: React.FC = () => {
         </Link>
       </div>
 
-      {/* Main Review Card */}
+      {/* Thẻ nội dung đánh giá chính */}
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-6 space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-100">
           <div className="space-y-2">
@@ -229,7 +235,7 @@ export const CourseEvaluationDetailPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Reviewer Meta Bar */}
+        {/* Thanh thông tin người đánh giá và các chỉ số môn học */}
         <div className="flex items-center justify-between p-3.5 bg-slate-50 rounded-xl border border-slate-100 text-xs">
           <div className="flex items-center gap-3">
             {evaluation.reviewer.avatarUrl ? (
@@ -256,12 +262,12 @@ export const CourseEvaluationDetailPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Content Body */}
+        {/* Nội dung nhận xét chi tiết */}
         <div className="text-xs text-slate-700 leading-relaxed whitespace-pre-line space-y-4">
           {evaluation.comment}
         </div>
 
-        {/* Helpful Action Bar */}
+        {/* Thanh thao tác hữu ích, chỉnh sửa, xóa và chia sẻ */}
         <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
           <button
             onClick={handleVote}
@@ -309,7 +315,7 @@ export const CourseEvaluationDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Edit Evaluation Modal (3.7.4) */}
+      {/* Modal chỉnh sửa bài đánh giá môn học */}
       {showEditModal && (
         <div id="modal-edit-evaluation" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
@@ -349,7 +355,7 @@ export const CourseEvaluationDetailPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Interactive Star Rating */}
+              {/* Khu vực chọn điểm sao, độ khó và khối lượng bài tập */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                   <label className="text-xs font-semibold text-slate-700 block mb-1.5">{t("Đánh giá chung")}</label>
@@ -475,7 +481,7 @@ export const CourseEvaluationDetailPage: React.FC = () => {
         </div>
       )}
 
-      {/* Delete Evaluation Confirmation Modal (3.7.5) */}
+      {/* Modal xác nhận xóa bài đánh giá */}
       {showDeleteModal && (
         <div id="modal-delete-evaluation" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-6 space-y-4 animate-in fade-in">
@@ -514,7 +520,7 @@ export const CourseEvaluationDetailPage: React.FC = () => {
         </div>
       )}
 
-      {/* Discussion & Comments */}
+      {/* Khu vực bình luận và thảo luận */}
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-6 space-y-5">
         <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
           <MessageSquare className="w-4 h-4 text-[#0076D1]" />

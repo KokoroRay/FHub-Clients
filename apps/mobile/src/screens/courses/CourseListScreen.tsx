@@ -29,15 +29,18 @@ import { extractApiError } from '../../utils/formatters';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 
+// Màn hình danh sách môn học (Course Hub) hỗ trợ tìm kiếm và theo dõi môn
 export const CourseListScreen: React.FC = () => {
   const navigation = useNavigation<NavProp>();
   const queryClient = useQueryClient();
   const { colors } = useTheme();
 
+  // State tìm kiếm và số lượng môn hiển thị theo phân trang
   const [searchInput, setSearchInput] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
   const [pageSize, setPageSize] = useState(24);
 
+  // Truy vấn danh sách môn học theo từ khóa tìm kiếm
   const coursesQuery = useQuery({
     queryKey: ['courses', appliedSearch, pageSize],
     queryFn: () =>
@@ -48,6 +51,7 @@ export const CourseListScreen: React.FC = () => {
       }),
   });
 
+  // Bật/tắt theo dõi môn học trực tiếp trên thẻ
   const followMutation = useMutation({
     mutationFn: async (course: CourseNode) => {
       if (course.isFollowing) {

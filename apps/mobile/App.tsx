@@ -10,6 +10,7 @@ import { RealtimeProvider } from './src/context/RealtimeContext';
 import { QuickPeekProvider } from './src/context/QuickPeekContext';
 import { AppNavigator } from './src/navigation/AppNavigator';
 
+// Khởi tạo React Query client với cấu hình cache và retry mặc định
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -20,9 +21,11 @@ const queryClient = new QueryClient({
   },
 });
 
+// Khung ứng dụng chính đồng bộ theme giao diện với React Navigation và StatusBar
 const AppShell: React.FC = () => {
   const { isDark, colors } = useTheme();
 
+  // Cấu hình bảng màu cho NavigationContainer theo chế độ sáng/tối
   const navTheme = isDark
     ? {
         ...DarkTheme,
@@ -57,6 +60,7 @@ const AppShell: React.FC = () => {
   );
 };
 
+// Component gốc bọc toàn bộ các Provider (SafeArea, React Query, Theme, Toast, Auth, Realtime, QuickPeek)
 export default function App() {
   return (
     <SafeAreaProvider>

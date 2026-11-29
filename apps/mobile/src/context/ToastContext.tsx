@@ -5,8 +5,10 @@ import { Feather } from '@expo/vector-icons';
 import { useTheme } from './ThemeContext';
 import { BorderRadius, FontSize, Spacing } from '../constants/theme';
 
+// Phân loại thông báo nhanh (Toast)
 type ToastType = 'success' | 'error' | 'info' | 'warning';
 
+// Trạng thái hiển thị hiện tại của Toast
 interface ToastState {
   visible: boolean;
   type: ToastType;
@@ -14,6 +16,7 @@ interface ToastState {
   message?: string;
 }
 
+// Các phương thức hiển thị Toast cung cấp qua ToastContext
 interface ToastContextType {
   show: (type: ToastType, title: string, message?: string) => void;
   success: (title: string, message?: string) => void;
@@ -30,6 +33,7 @@ const ToastContext = createContext<ToastContextType>({
   warning: () => {},
 });
 
+// Provider quản lý và hiển thị thông báo nổi (Toast) ở đầu màn hình
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const insets = useSafeAreaInsets();
   const { colors, isDark } = useTheme();
@@ -42,6 +46,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const opacity = useRef(new Animated.Value(0)).current;
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Ẩn Toast với hiệu ứng trượt lên và mờ dần
   const hide = useCallback(() => {
     Animated.parallel([
       Animated.timing(translateY, { toValue: -100, duration: 200, useNativeDriver: true }),
@@ -51,6 +56,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     });
   }, [opacity, translateY]);
 
+  // Hiển thị Toast mới, chạy hiệu ứng trượt xuống và hẹn giờ tự động đóng
   const show = useCallback(
     (type: ToastType, title: string, message?: string) => {
       if (timerRef.current) clearTimeout(timerRef.current);
@@ -75,6 +81,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     warning: (t, m) => show('warning', t, m),
   };
 
+  // Bảng màu nhấn và icon tương ứng với từng loại Toast
   const palette: Record<ToastType, { accent: string; bg: string; icon: keyof typeof Feather.glyphMap }> = {
     success: { accent: colors.success, bg: colors.successLight, icon: 'check-circle' },
     error: { accent: colors.danger, bg: colors.dangerLight, icon: 'alert-circle' },
@@ -130,6 +137,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 };
 
+// Hook gọi hiển thị thông báo nhanh (Toast) ở bất kỳ màn hình nào
 export const useToast = () => useContext(ToastContext);
 
 const styles = StyleSheet.create({

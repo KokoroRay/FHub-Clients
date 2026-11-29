@@ -40,6 +40,7 @@ type NavProp = NativeStackNavigationProp<RootStackParamList>;
 type RouteP = RouteProp<RootStackParamList, 'CourseDetail'>;
 type CourseSubTab = 'overview' | 'discussions' | 'materials' | 'workflows' | 'reviews';
 
+// Màn hình chi tiết môn học với 5 tab con (Tổng quan, Hỏi đáp, Tài liệu, Workflows, Đánh giá)
 export const CourseDetailScreen: React.FC = () => {
   const navigation = useNavigation<NavProp>();
   const route = useRoute<RouteP>();
@@ -49,6 +50,7 @@ export const CourseDetailScreen: React.FC = () => {
   const { courseId: paramId, courseCode } = route.params;
   const [activeTab, setActiveTab] = useState<CourseSubTab>('overview');
 
+  // Tải thông tin chi tiết môn học theo ID hoặc mã môn
   const courseQuery = useQuery({
     queryKey: ['course-detail', paramId || courseCode],
     queryFn: () => taxonomyApi.getCourseByIdOrCode(paramId || courseCode),
@@ -56,6 +58,7 @@ export const CourseDetailScreen: React.FC = () => {
 
   const resolvedCourseId = courseQuery.data?.courseId ?? paramId;
 
+  // Tải danh sách hỏi đáp, tài liệu, workflow và đánh giá thuộc môn học
   const questionsQuery = useQuery({
     queryKey: ['course-questions', resolvedCourseId],
     queryFn: () => questionApi.getQuestions({ courseId: resolvedCourseId, pageSize: 20 }),
@@ -80,6 +83,7 @@ export const CourseDetailScreen: React.FC = () => {
     enabled: Boolean(resolvedCourseId),
   });
 
+  // Bật/tắt trạng thái theo dõi môn học và làm mới cache liên quan
   const followMutation = useMutation({
     mutationFn: async () => {
       if (!courseQuery.data) return;
@@ -102,6 +106,7 @@ export const CourseDetailScreen: React.FC = () => {
   const workflows = workflowsQuery.data?.items || [];
   const reviews = reviewsQuery.data?.items || [];
 
+  // Tính điểm đánh giá trung bình từ danh sách review hoặc dùng giá trị từ API môn học
   const avgRating =
     reviews.length > 0
       ? (reviews.reduce((s, r) => s + r.overallRating, 0) / reviews.length).toFixed(1)
@@ -109,6 +114,7 @@ export const CourseDetailScreen: React.FC = () => {
       ? course.averageRating.toFixed(1)
       : null;
 
+  // Làm mới toàn bộ dữ liệu môn học và các tab con khi kéo xuống
   const onRefresh = () => {
     courseQuery.refetch();
     questionsQuery.refetch();
@@ -142,7 +148,7 @@ export const CourseDetailScreen: React.FC = () => {
           />
         ) : (
           <>
-            {/* Course Hero Card matching Web FE F16_3.17.2 */}
+            {/* Thẻ giới thiệu môn học (Hero Card) */}
             <Card style={styles.heroCard}>
               <View style={styles.heroTopRow}>
                 <Text style={[styles.codeBig, { color: colors.primary }]}>{course.code}</Text>
@@ -204,7 +210,7 @@ export const CourseDetailScreen: React.FC = () => {
               </View>
             </Card>
 
-            {/* 5 Sub-Tabs matching Web FE */}
+            {/* Thanh chuyển đổi 5 tab nội dung của môn học */}
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -244,7 +250,7 @@ export const CourseDetailScreen: React.FC = () => {
               })}
             </ScrollView>
 
-            {/* Tab Content */}
+            {/* Nội dung tương ứng với tab đang chọn */}
             {activeTab === 'overview' && (
               <View style={styles.tabBody}>
                 <Card>

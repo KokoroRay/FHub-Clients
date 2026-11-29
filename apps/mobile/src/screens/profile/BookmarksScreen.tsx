@@ -28,6 +28,7 @@ import { extractApiError, formatRelativeTime } from '../../utils/formatters';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 
+// Danh sách tab lọc theo loại nội dung đã đánh dấu
 const FILTER_TABS = [
   { id: 'ALL', label: 'Tất cả' },
   { id: 'QUESTION', label: 'Hỏi đáp' },
@@ -36,6 +37,7 @@ const FILTER_TABS = [
   { id: 'STUDY_MATERIAL', label: 'Tài liệu' },
 ];
 
+// Màn hình quản lý các mục đã đánh dấu (Bookmarks) theo phân loại
 export const BookmarksScreen: React.FC = () => {
   const navigation = useNavigation<NavProp>();
   const queryClient = useQueryClient();
@@ -55,6 +57,7 @@ export const BookmarksScreen: React.FC = () => {
     onError: (err) => Alert.alert('Lỗi', extractApiError(err)),
   });
 
+  // Điều hướng sang màn hình chi tiết tương ứng với loại bookmark
   const openBookmark = (b: BookmarkItem) => {
     const t = b.targetType.toUpperCase();
     if (t.includes('QUESTION')) navigation.navigate('QuestionDetail', { questionId: b.targetId });

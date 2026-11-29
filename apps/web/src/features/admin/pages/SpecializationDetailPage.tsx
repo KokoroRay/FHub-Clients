@@ -22,6 +22,7 @@ import {
   useDeleteSpecialization
 } from '../../../services/api';
 
+// Trang chi tiết chuyên ngành (Specialization) và danh sách khung chương trình liên kết
 export const SpecializationDetailPage: React.FC = () => {
   const { locale, t } = useLanguage();
   const { id } = useParams<{ id: string }>();
@@ -38,6 +39,7 @@ export const SpecializationDetailPage: React.FC = () => {
   const [formIsActive, setFormIsActive] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
 
+  // Mở Modal chỉnh sửa và nạp dữ liệu hiện tại của chuyên ngành
   const handleOpenEdit = () => {
     if (!spec) return;
     setFormName(spec.specializationName);
@@ -47,6 +49,7 @@ export const SpecializationDetailPage: React.FC = () => {
     setIsEditing(true);
   };
 
+  // Gửi yêu cầu cập nhật thông tin chuyên ngành
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!spec) return;
@@ -68,6 +71,7 @@ export const SpecializationDetailPage: React.FC = () => {
     }
   };
 
+  // Xác nhận xóa chuyên ngành và quay về trang danh sách
   const handleDelete = async () => {
     if (!spec) return;
 
@@ -106,7 +110,7 @@ export const SpecializationDetailPage: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Top breadcrumb & back */}
+      {/* Thanh điều hướng quay lại và nút thao tác */}
       <div className="flex items-center justify-between">
         <Link
           to="/specializations"
@@ -127,7 +131,7 @@ export const SpecializationDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Header Card */}
+      {/* Thẻ thông tin tổng quan chuyên ngành */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
@@ -166,9 +170,9 @@ export const SpecializationDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Grid: Curricula & Audit Info */}
+      {/* Lưới khung chương trình và thông tin quản trị */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Curricula list (2 cols) */}
+        {/* Danh sách khung chương trình (2 cột) */}
         <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
@@ -219,7 +223,7 @@ export const SpecializationDetailPage: React.FC = () => {
           )}
         </div>
 
-        {/* Audit & Metadata (1 col) */}
+        {/* Thông tin quản trị và lịch sử (1 cột) */}
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
           <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
             <Clock className="w-5 h-5 text-slate-600" />  {t("Thông Tin Quản Trị")}</h2>
@@ -261,7 +265,7 @@ export const SpecializationDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Edit Modal */}
+      {/* Modal chỉnh sửa chuyên ngành */}
       {isEditing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100">
@@ -332,7 +336,7 @@ export const SpecializationDetailPage: React.FC = () => {
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
+      {/* Modal xác nhận xóa chuyên ngành */}
       {showDeleteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">

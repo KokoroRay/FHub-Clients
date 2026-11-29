@@ -17,6 +17,7 @@ import {
 import { ReputationRule } from '../../../types';
 import { useReputationRules, useCreateReputationRule, useUpdateReputationRule } from '../../../services/api';
 
+// Trang cấu hình quy tắc cộng/trừ điểm uy tín (Reputation Rules)
 export const ReputationRulesPage: React.FC = () => {
   const { t } = useLanguage();
   const { data: rulesData, isLoading, refetch } = useReputationRules();
@@ -30,7 +31,7 @@ export const ReputationRulesPage: React.FC = () => {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
 
-  // Form State
+  // State dữ liệu form tạo quy tắc mới
   const [newActionCode, setNewActionCode] = useState('');
   const [newActionName, setNewActionName] = useState('');
   const [newCategory, setNewCategory] = useState<'CONTENT' | 'DISCUSSION' | 'ACADEMIC' | 'COMMUNITY' | 'PENALTY'>('DISCUSSION');
@@ -38,12 +39,14 @@ export const ReputationRulesPage: React.FC = () => {
   const [newDailyCap, setNewDailyCap] = useState(100);
   const [newDesc, setNewDesc] = useState('');
 
+  // Đồng bộ danh sách quy tắc từ API vào State
   useEffect(() => {
     if (Array.isArray(rulesData)) {
       setRules(rulesData);
     }
   }, [rulesData]);
 
+  // Lọc quy tắc theo từ khóa và danh mục
   const filteredRules = rules.filter((r) => {
     const actionName = (r?.actionName || (r as any)?.rule_name || '').toLowerCase();
     const actionCode = (r?.actionCode || (r as any)?.rule_code || '').toLowerCase();
@@ -53,6 +56,7 @@ export const ReputationRulesPage: React.FC = () => {
     return matchesSearch && matchesCat;
   });
 
+  // Bật/tắt trạng thái kích hoạt của quy tắc điểm uy tín
   const handleToggleRule = async (ruleId: string) => {
     const target = rules.find((r) => r.id === ruleId);
     if (target) {
@@ -73,6 +77,7 @@ export const ReputationRulesPage: React.FC = () => {
     setTimeout(() => setSuccessNotice(null), 3000);
   };
 
+  // Tạo mới quy tắc điểm uy tín và cập nhật danh sách
   const handleCreateRule = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newActionCode.trim() || !newActionName.trim()) return;
@@ -111,6 +116,7 @@ export const ReputationRulesPage: React.FC = () => {
     setTimeout(() => setSuccessNotice(null), 3500);
   };
 
+  // Lưu chỉnh sửa cấu hình quy tắc đang chọn
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingRule) return;
@@ -135,7 +141,7 @@ export const ReputationRulesPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Header */}
+      {/* Tiêu đề trang */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
@@ -165,7 +171,7 @@ export const ReputationRulesPage: React.FC = () => {
         </div>
       )}
 
-      {/* Filter Bar */}
+      {/* Thanh tìm kiếm và lọc danh mục */}
       <div className="p-4 bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col md:flex-row items-center gap-3">
         <div className="relative flex-1 w-full">
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -191,7 +197,7 @@ export const ReputationRulesPage: React.FC = () => {
         </select>
       </div>
 
-      {/* Rules Table (Figma 56:5629) */}
+      {/* Bảng danh sách quy tắc điểm uy tín */}
       <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -268,7 +274,7 @@ export const ReputationRulesPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Modal: Edit Rule */}
+      {/* Modal chỉnh sửa quy tắc */}
       {editingRule && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4">
@@ -334,7 +340,7 @@ export const ReputationRulesPage: React.FC = () => {
         </div>
       )}
 
-      {/* Modal: Create Rule */}
+      {/* Modal tạo quy tắc mới */}
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4">

@@ -27,6 +27,7 @@ import {
 } from '../../../services/api/adminApi';
 import { useAuth } from '../../../context/AuthContext';
 
+// Trang quản trị thẻ ngữ nghĩa (Semantic Tags) và gộp thẻ theo BR-56
 export const SemanticTagsPage: React.FC = () => {
   const { confirm, confirmationDialog } = useConfirmDialog();
   const { t } = useLanguage();
@@ -37,12 +38,12 @@ export const SemanticTagsPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
-  // Modal states
+  // State đóng mở các Modal
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isMergeModalOpen, setIsMergeModalOpen] = useState(false);
 
-  // Form states
+  // State dữ liệu các form tạo, sửa và gộp thẻ
   const [createForm, setCreateForm] = useState<CreateSemanticTagPayload>({
     tagName: '',
     description: '',
@@ -60,6 +61,7 @@ export const SemanticTagsPage: React.FC = () => {
   const [mergeDestinationId, setMergeDestinationId] = useState<number>(0);
   const [mergeSourceIds, setMergeSourceIds] = useState<number[]>([]);
 
+  // Tải danh sách thẻ ngữ nghĩa từ API theo bộ lọc hiện tại
   const fetchTags = async () => {
     setIsLoading(true);
     try {
@@ -78,15 +80,18 @@ export const SemanticTagsPage: React.FC = () => {
     }
   };
 
+  // Tải lại danh sách khi bộ lọc trạng thái thay đổi
   useEffect(() => {
     fetchTags();
   }, [statusFilter]);
 
+  // Gửi yêu cầu tìm kiếm thẻ theo từ khóa
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     fetchTags();
   };
 
+  // Tạo thẻ ngữ nghĩa mới
   const handleCreateTag = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!createForm.tagName.trim()) return;
@@ -102,6 +107,7 @@ export const SemanticTagsPage: React.FC = () => {
     }
   };
 
+  // Mở Modal chỉnh sửa và nạp thông tin thẻ được chọn
   const openEditModal = (tag: SemanticTagItemDto) => {
     setEditingTag(tag);
     setEditForm({
@@ -112,6 +118,7 @@ export const SemanticTagsPage: React.FC = () => {
     setIsEditModalOpen(true);
   };
 
+  // Lưu thay đổi thông tin thẻ ngữ nghĩa
   const handleUpdateTag = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingTag || !editForm.tagName.trim()) return;
@@ -126,6 +133,7 @@ export const SemanticTagsPage: React.FC = () => {
     }
   };
 
+  // Thực hiện gộp các thẻ nguồn vào thẻ đích theo quy tắc BR-56
   const handleMergeTags = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!mergeDestinationId || mergeSourceIds.length === 0) {
@@ -148,6 +156,7 @@ export const SemanticTagsPage: React.FC = () => {
     }
   };
 
+  // Xác nhận và vô hiệu hóa hoặc xóa thẻ ngữ nghĩa
   const handleDeleteTag = async (tag: SemanticTagItemDto) => {
     if (!await confirm(t("Bạn có chắc muốn vô hiệu hóa / xóa thẻ \"{p0}\"?", undefined, { p0: tag.tagName }))) return;
 
@@ -163,7 +172,7 @@ export const SemanticTagsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {confirmationDialog}
-      {/* Page Header */}
+      {/* Tiêu đề trang */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs">
         <div>
           <div className="flex items-center gap-2">
@@ -196,7 +205,7 @@ export const SemanticTagsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Feedback Banner */}
+      {/* Thông báo kết quả thao tác */}
       {feedback && (
         <div
           className={`p-3.5 rounded-xl border flex items-center justify-between text-xs animate-fadeIn ${
@@ -221,7 +230,7 @@ export const SemanticTagsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Filter & Search Bar */}
+      {/* Thanh tìm kiếm và bộ lọc */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200">
         <form onSubmit={handleSearchSubmit} className="relative flex-1 w-full max-w-md">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -257,7 +266,7 @@ export const SemanticTagsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Tags Data Table */}
+      {/* Bảng danh sách thẻ ngữ nghĩa */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
@@ -341,7 +350,7 @@ export const SemanticTagsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* CREATE MODAL */}
+      {/* Modal tạo thẻ mới */}
       {isCreateModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
@@ -411,7 +420,7 @@ export const SemanticTagsPage: React.FC = () => {
         </div>
       )}
 
-      {/* EDIT MODAL */}
+      {/* Modal chỉnh sửa thẻ */}
       {isEditModalOpen && editingTag && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
@@ -480,7 +489,7 @@ export const SemanticTagsPage: React.FC = () => {
         </div>
       )}
 
-      {/* MERGE MODAL */}
+      {/* Modal gộp thẻ (BR-56) */}
       {isMergeModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4">
