@@ -10,6 +10,7 @@ import {
   ManualVerificationRecord,
 } from '../../services/api/studentApi';
 import { contentMediaApi } from '../../services/api/contentApi';
+import { isUserAlumni, extractCohortFromStudent } from '../../utils/fptEmailValidator';
 
 // Thẻ gửi và theo dõi trạng thái yêu cầu xác minh thủ công (thẻ SV, cựu sinh viên, tổ chức)
 export const ManualVerificationCard: React.FC = () => {
@@ -104,6 +105,9 @@ export const ManualVerificationCard: React.FC = () => {
     }
   };
 
+  const isAlreadyAlumni = isUserAlumni(currentUser);
+  const alumniCohort = extractCohortFromStudent(currentUser?.studentId || currentUser?.email);
+
   // Render huy hiệu trạng thái duyệt yêu cầu xác minh
   const statusBadge = () => {
     const st = (existingReq?.status || '').toUpperCase();
@@ -128,6 +132,13 @@ export const ManualVerificationCard: React.FC = () => {
         </span>
       );
     }
+    if (isAlreadyAlumni) {
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+          <BadgeCheck className="w-3 h-3" /> {t('Đã xác minh (Alumni)')}
+        </span>
+      );
+    }
     return (
       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
         {t('Chưa gửi')}
@@ -135,7 +146,7 @@ export const ManualVerificationCard: React.FC = () => {
     );
   };
 
-  const canSubmitNew = !existingReq || existingReq.status?.toUpperCase() === 'REJECTED';
+  const canSubmitNew = !isAlreadyAlumni && (!existingReq || existingReq.status?.toUpperCase() === 'REJECTED');
 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-100 dark:border-slate-800 shadow-xs space-y-4">
@@ -187,6 +198,24 @@ export const ManualVerificationCard: React.FC = () => {
               {t('Ghi chú duyệt:')} {(existingReq as any).reviewNote || existingReq.decisionNote}
             </p>
           )}
+        </div>
+      ) : isAlreadyAlumni ? (
+        <div className="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-[11px] space-y-1.5">
+          <div className="flex justify-between">
+            <span className="text-slate-500 dark:text-slate-400">{t('Vai trò đã xác minh:')}</span>
+            <strong className="text-emerald-700 dark:text-emerald-300">{t('Cựu sinh viên (Alumni)')}</strong>
+          </div>
+          {currentUser?.studentId && (
+            <div className="flex justify-between">
+              <span className="text-slate-500 dark:text-slate-400">{t('MSSV:')}</span>
+              <strong className="text-slate-800 dark:text-slate-200">
+                {currentUser.studentId}{alumniCohort ? ` (K${alumniCohort})` : ''}
+              </strong>
+            </div>
+          )}
+          <p className="text-emerald-700/90 dark:text-emerald-300/90 pt-1">
+            {t('Tài khoản của bạn đã được xác minh là Cựu sinh viên (Alumni) và đã mở khóa đầy đủ chức năng Alumni Desk.')}
+          </p>
         </div>
       ) : null}
 

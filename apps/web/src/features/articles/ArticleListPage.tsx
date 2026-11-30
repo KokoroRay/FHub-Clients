@@ -127,7 +127,11 @@ export const ArticleListPage: React.FC = () => {
                   : (item.authorUserId && currentUser?.id && String(item.authorUserId) === String(currentUser.id)
                       ? (currentUser.fullName || 'Bạn')
                       : (item as any).authorDisplayName || (item as any).authorName || `Sinh viên FHub (#${item.authorUserId || ''})`),
-                role: item.authorStaffId ? 'Staff' : 'Student',
+                role: item.authorStaffId
+                  ? 'Staff'
+                  : (item.authorUserId && currentUser?.id && String(item.authorUserId) === String(currentUser.id)
+                      ? (currentUser.role || 'Student')
+                      : 'Student'),
                 avatarUrl: (item as any).authorAvatarUrl || '',
               },
               likesCount: 0,
@@ -148,14 +152,21 @@ export const ArticleListPage: React.FC = () => {
             )
           );
           if (authorIds.length > 0) {
-            Promise.allSettled(authorIds.map((id) => profileApi.getProfile(id))).then((results) => {
-              const profileMap: Record<number, { fullName: string; avatarUrl?: string }> = {};
-              results.forEach((r, idx) => {
-                if (r.status === 'fulfilled' && r.value) {
-                  const val = r.value;
-                  profileMap[authorIds[idx]] = {
-                    fullName: val.displayName || val.fullName || `Sinh viên FHub (#${authorIds[idx]})`,
-                    avatarUrl: normalizeMediaUrl(val.avatarUrl || ''),
+            Promise.all([
+              Promise.allSettled(authorIds.map((id) => profileApi.getProfile(id))),
+              Promise.allSettled(authorIds.map((id) => profileApi.getUserRoleInfo(id))),
+            ]).then(([profileResults, roleResults]) => {
+              const profileMap: Record<number, { fullName?: string; avatarUrl?: string; role?: TechArticle['author']['role'] }> = {};
+              authorIds.forEach((uid, idx) => {
+                const pRes = profileResults[idx];
+                const rRes = roleResults[idx];
+                const val = pRes?.status === 'fulfilled' ? pRes.value : null;
+                const roleInfo = rRes?.status === 'fulfilled' ? rRes.value : null;
+                if (val || roleInfo) {
+                  profileMap[uid] = {
+                    fullName: val?.displayName || val?.fullName || undefined,
+                    avatarUrl: val?.avatarUrl ? normalizeMediaUrl(val.avatarUrl) : undefined,
+                    role: roleInfo?.role,
                   };
                 }
               });
@@ -168,8 +179,9 @@ export const ArticleListPage: React.FC = () => {
                         ...art,
                         author: {
                           ...art.author,
-                          fullName: profileMap[aId].fullName,
+                          fullName: profileMap[aId].fullName || art.author.fullName,
                           avatarUrl: profileMap[aId].avatarUrl || art.author.avatarUrl,
+                          role: art.authorStaffId ? 'Staff' : (profileMap[aId].role || art.author.role),
                         },
                       };
                     }

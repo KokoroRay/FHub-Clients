@@ -90,9 +90,12 @@ export const ArticleDetailPage: React.FC = () => {
               fullName: data.authorStaffId
                 ? 'FPT Faculty Staff'
                 : (data.authorUserId && currentUser?.id && String(data.authorUserId) === String(currentUser.id) ? (currentUser.fullName || null) : null) || (data as any).authorDisplayName || (data as any).authorName || (data.authorUserId ? `Sinh viên FPT (#${data.authorUserId})` : 'Thành viên FHub'),
-              role: data.authorStaffId ? 'Staff' : 'Student',
+              role: data.authorStaffId
+                ? 'Staff'
+                : (data.authorUserId && currentUser?.id && String(data.authorUserId) === String(currentUser.id) ? (currentUser.role || 'Student') : 'Student'),
               campus: (data.authorUserId && currentUser?.id && String(data.authorUserId) === String(currentUser.id) ? resolveUserCampus(currentUser) : resolveUserCampus(data)),
               major: (data.authorUserId && currentUser?.id && String(data.authorUserId) === String(currentUser.id) ? (currentUser.major || '') : ''),
+              studentId: (data.authorUserId && currentUser?.id && String(data.authorUserId) === String(currentUser.id) ? (currentUser.studentId || '') : ''),
               avatarUrl: '',
               bio: '',
             },
@@ -103,25 +106,35 @@ export const ArticleDetailPage: React.FC = () => {
           if (data.authorUserId) {
             const authorId = Number(data.authorUserId);
 
-            // 1. Tải hồ sơ tác giả thực từ DB
-            profileApi.getProfile(authorId).then((p: any) => {
-              if (!isMounted || !p) return;
-              const realName = p.displayName || p.fullName || (data as any).authorDisplayName || (data as any).authorName;
+            // 1. Tải hồ sơ tác giả & vai trò thực từ DB (Profile + Identity)
+            Promise.allSettled([
+              profileApi.getProfile(authorId),
+              profileApi.getUserRoleInfo(authorId),
+            ]).then(([profileRes, roleRes]) => {
+              if (!isMounted) return;
+              const p: any = profileRes.status === 'fulfilled' ? profileRes.value : null;
+              const roleInfo = roleRes.status === 'fulfilled' ? roleRes.value : null;
+              if (!p && !roleInfo) return;
+              const realName = p?.displayName || p?.fullName || (data as any).authorDisplayName || (data as any).authorName;
               setArticle((prev: any) => prev ? {
                 ...prev,
                 author: {
                   ...prev.author,
                   fullName: realName || prev.author.fullName,
-                  avatarUrl: p.avatarUrl || prev.author.avatarUrl,
-                  campus: resolveUserCampus(p) || prev.author.campus || '',
-                  major: p.majorCode || p.major || prev.author.major || '',
-                  bio: p.bio || '',
+                  role: data.authorStaffId ? 'Staff' : (roleInfo?.role || prev.author.role),
+                  studentId: roleInfo?.studentCode || prev.author.studentId || '',
+                  avatarUrl: p?.avatarUrl || prev.author.avatarUrl,
+                  campus: resolveUserCampus(p) || roleInfo?.campus || prev.author.campus || '',
+                  major: p?.majorCode || p?.major || prev.author.major || '',
+                  bio: p?.bio || prev.author.bio || '',
                 }
               } : prev);
-              setAuthorStats((prev) => ({
-                ...prev,
-                bio: p.bio || '',
-              }));
+              if (p?.bio) {
+                setAuthorStats((prev) => ({
+                  ...prev,
+                  bio: p.bio || '',
+                }));
+              }
             }).catch(() => {});
 
             // 2. Tải thống kê theo dõi, trạng thái follow, karma và số bài viết của tác giả
@@ -487,8 +500,8 @@ export const ArticleDetailPage: React.FC = () => {
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-sm text-slate-900 dark:text-slate-100 group-hover:text-[#0076D1] dark:group-hover:text-blue-400 group-hover:underline transition-colors">{article.author.fullName}</span>
-                          <Badge variant="neutral" size="sm">{t(article.author.role)}</Badge>
-                          {isUserAlumni(article.author) && (
+                          <Badge variant={article.author.role === 'Alumni' ? 'warning' : 'neutral'} size="sm">{t(article.author.role)}</Badge>
+                          {article.author.role !== 'Alumni' && isUserAlumni(article.author) && (
                             <Badge variant="warning" size="sm" icon={<Award className="w-3 h-3" />}>
                               Alumni
                             </Badge>
@@ -738,7 +751,7 @@ export const ArticleDetailPage: React.FC = () => {
                 <h4 className="font-extrabold text-sm text-slate-900 dark:text-slate-100">{article.author.fullName}</h4>
                 <p className="text-xs text-slate-400 font-medium">
                   {t(article.author.role)}{article.author.campus ? ` • ${article.author.campus}` : ""}
-                  {isUserAlumni(article.author) ? " • Alumni" : ""}
+                  {article.author.role !== 'Alumni' && isUserAlumni(article.author) ? " • Alumni" : ""}
                 </p>
               </div>
               <p className="text-xs text-slate-500 leading-relaxed">

@@ -24,6 +24,7 @@ interface VerificationRequest {
   reviewNote: string;
   submittedAt: string;
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  requesterHasAlumniRole?: boolean;
 }
 
 const formatVerificationType = (type: string, t: (k: string, d?: string) => string): string => {
@@ -53,15 +54,17 @@ export const VerificationQueuePage: React.FC = () => {
         userManagementApi.getAccounts({ pageSize: 200 }).catch(() => ({ items: [] })),
       ]);
 
-      const userMap = new Map<number, { fullName?: string; email?: string; campus?: string; studentCode?: string }>();
+      const userMap = new Map<number, { fullName?: string; email?: string; campus?: string; studentCode?: string; hasAlumniRole?: boolean }>();
       (accountsRes?.items || []).forEach((u: any) => {
         const uid = Number(u.userId || u.id);
         if (uid > 0) {
+          const rList: string[] = Array.isArray(u.roles) ? u.roles : u.role ? [u.role] : [];
           userMap.set(uid, {
             fullName: u.fullName || u.displayName || '',
             email: u.email || '',
             campus: u.campus || u.campusCode || '',
             studentCode: u.studentId || u.studentCode || '',
+            hasAlumniRole: rList.some((r) => String(r).toLowerCase() === 'alumni'),
           });
         }
       });
@@ -85,6 +88,7 @@ export const VerificationQueuePage: React.FC = () => {
           reviewNote: it.reviewNote || it.decisionNote || '',
           submittedAt: it.submittedAt ? String(it.submittedAt).slice(0, 16).replace('T', ' ') : 'Gần đây',
           status: ((it.status || 'PENDING').toUpperCase() as 'PENDING' | 'APPROVED' | 'REJECTED'),
+          requesterHasAlumniRole: uInfo?.hasAlumniRole,
         };
       });
 
@@ -158,22 +162,25 @@ export const VerificationQueuePage: React.FC = () => {
       const note = reviewNote.trim() || 'Approved by Administrator';
       await userManagementApi.processVerification(numId, { status: 'APPROVED', reviewNote: note });
 
-      // Nếu sinh viên yêu cầu xác minh Cựu sinh viên (PROFESSIONAL) -> tự động gán vai trò Alumni bên Identity Service
+      // Nếu sinh viên yêu cầu xác minh Cựu sinh viên (PROFESSIONAL / ALUMNI) -> tự động gán vai trò Alumni bên Identity Service
       let roleNotice = '';
+      let grantedAlumni = req.requesterHasAlumniRole;
       if (req.requesterUserId > 0) {
         const vType = (req.verificationType || '').toUpperCase();
-        if (vType === 'PROFESSIONAL') {
+        if (vType === 'PROFESSIONAL' || vType === 'ALUMNI') {
           try {
             await userManagementApi.assignRole(req.requesterUserId, 'Alumni');
+            grantedAlumni = true;
             roleNotice = ' Đã tự động cấp vai trò Cựu sinh viên (Alumni).';
-          } catch (roleErr) {
-            console.warn('Could not auto-assign Alumni role:', roleErr);
+          } catch (roleErr: any) {
+            const roleErrMsg = roleErr?.response?.data?.message || roleErr?.message || 'Lỗi không xác định';
+            roleNotice = ` (Lưu ý: Chưa thể tự động gán vai trò Alumni: ${roleErrMsg})`;
           }
         }
       }
 
       setRequests((prev) =>
-        prev.map((r) => (r.id === req.id ? { ...r, status: 'APPROVED', reviewNote: note } : r))
+        prev.map((r) => (r.id === req.id ? { ...r, status: 'APPROVED', reviewNote: note, requesterHasAlumniRole: grantedAlumni } : r))
       );
       setSelectedReq(null);
       setReviewNote('');
@@ -183,6 +190,29 @@ export const VerificationQueuePage: React.FC = () => {
       });
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.message || 'Không thể phê duyệt hồ sơ xác minh.';
+      setActionNotice({ type: 'error', text: msg });
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  // Cấp bổ sung vai trò Cựu sinh viên (Alumni) cho hồ sơ đã duyệt trước đó
+  const handleGrantAlumniRole = async (req: VerificationRequest) => {
+    if (!req.requesterUserId) return;
+    setProcessingId(req.id);
+    setActionNotice(null);
+    try {
+      await userManagementApi.assignRole(req.requesterUserId, 'Alumni');
+      setRequests((prev) =>
+        prev.map((r) => (r.id === req.id ? { ...r, requesterHasAlumniRole: true } : r))
+      );
+      setSelectedReq((prev) => (prev ? { ...prev, requesterHasAlumniRole: true } : prev));
+      setActionNotice({
+        type: 'success',
+        text: `Đã cấp vai trò Cựu sinh viên (Alumni) cho ${req.fullName}. Người dùng chỉ cần tải lại trang để kích hoạt Alumni Desk.`,
+      });
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || err?.message || 'Không thể cấp vai trò Alumni.';
       setActionNotice({ type: 'error', text: msg });
     } finally {
       setProcessingId(null);
@@ -367,9 +397,23 @@ export const VerificationQueuePage: React.FC = () => {
               </Button>
             </>
           ) : (
-            <Button variant="outline" onClick={() => setSelectedReq(null)}>
-              {t('Đóng')}
-            </Button>
+            <div className="flex items-center gap-2">
+              {selectedReq?.status === 'APPROVED' &&
+                selectedReq.requesterUserId > 0 &&
+                !selectedReq.requesterHasAlumniRole && (
+                  <Button
+                    variant="primary"
+                    disabled={processingId === selectedReq.id}
+                    onClick={() => handleGrantAlumniRole(selectedReq)}
+                    leftIcon={<CheckCircle2 className="w-4 h-4" />}
+                  >
+                    {t('Cấp vai trò Cựu sinh viên (Alumni)')}
+                  </Button>
+                )}
+              <Button variant="outline" onClick={() => setSelectedReq(null)}>
+                {t('Đóng')}
+              </Button>
+            </div>
           )
         }
       >

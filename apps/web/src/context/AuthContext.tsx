@@ -254,6 +254,41 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       })
       .catch(() => {});
+
+    // Đồng bộ vai trò mới nhất từ Identity Service (ví dụ sau khi Admin/Mod duyệt nâng cấp lên Alumni)
+    profileApi.getUserRoleInfo(cleanId, true)
+      .then(async (roleInfo) => {
+        if (!roleInfo) return;
+        const roleUpdates: Partial<User> = {};
+        if (roleInfo.role && roleInfo.role !== currentUser.role) {
+          roleUpdates.role = roleInfo.role;
+        }
+        if (roleInfo.studentCode && roleInfo.studentCode !== currentUser.studentId) {
+          roleUpdates.studentId = roleInfo.studentCode;
+        }
+        if (Object.keys(roleUpdates).length > 0) {
+          updateUser(roleUpdates);
+          // Nếu vai trò vừa thay đổi (VD Student -> Alumni), chủ động làm mới JWT để backend nhận ngay claim mới
+          if (roleUpdates.role) {
+            const refreshToken = localStorage.getItem('fhub_refresh_token') || sessionStorage.getItem('fhub_refresh_token');
+            if (refreshToken) {
+              try {
+                const refreshed = await authApi.refreshToken(refreshToken);
+                if (refreshed?.accessToken) {
+                  const storage = localStorage.getItem('fhub_token') ? localStorage : sessionStorage;
+                  storage.setItem('fhub_token', refreshed.accessToken);
+                  if (refreshed.refreshToken) {
+                    storage.setItem('fhub_refresh_token', refreshed.refreshToken);
+                  }
+                }
+              } catch {
+                // Bỏ qua nếu refresh token không còn hợp lệ
+              }
+            }
+          }
+        }
+      })
+      .catch(() => {});
   }, [currentUser?.id]);
 
   const isAuthenticated = !!(currentUser && (localStorage.getItem('fhub_token') || sessionStorage.getItem('fhub_token')));

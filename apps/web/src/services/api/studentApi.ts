@@ -1,5 +1,7 @@
 import { apiClient } from './client';
 import type { ApiResponse, PagedResult } from './adminApi';
+import type { UserRole } from '../../types';
+import { isUserAlumni } from '../../utils/fptEmailValidator';
 
 
 // ─── 1. Bookmark API (Go Interaction Service) ─────────────────────────────────
@@ -367,6 +369,36 @@ export interface UserPreferencesDto {
   [key: string]: any;
 }
 
+export interface UserRoleInfo {
+  role: UserRole;
+  roles: string[];
+  studentCode?: string;
+  email?: string;
+  campus?: string;
+}
+
+export function resolvePrimaryRoleFromRoles(roles?: string[] | null, singleRole?: string | null, studentCode?: string | null, email?: string | null): UserRole {
+  const list = Array.isArray(roles) ? roles : [];
+  const all = singleRole ? [...list, singleRole] : list;
+  const upper = all.map((r) => String(r || '').trim().toLowerCase());
+
+  if (upper.includes('admin')) return 'Admin';
+  if (upper.includes('communitymoderator') || upper.includes('community moderator') || upper.includes('moderator')) {
+    return 'Community Moderator';
+  }
+  if (upper.includes('staff')) return 'Staff';
+  if (upper.includes('schoolrepresentative') || upper.includes('school representative')) {
+    return 'School Representative';
+  }
+  if (upper.includes('alumni')) return 'Alumni';
+  if (isUserAlumni({ studentId: studentCode || undefined, email: email || undefined })) return 'Alumni';
+  return 'Student';
+}
+
+const userRoleInfoCache = new Map<number, { value: UserRoleInfo | null; expiresAt: number }>();
+const userRoleInfoInFlight = new Map<number, Promise<UserRoleInfo | null>>();
+const USER_ROLE_CACHE_TTL_MS = 5 * 60 * 1000;
+
 export const profileApi = {
   getProfile: async (userId: number | string): Promise<any> => {
     const res = await apiClient.get<any>(`/api/profiles/${userId}`);
@@ -378,6 +410,48 @@ export const profileApi = {
       }
     }
     return data;
+  },
+
+  // Tra cứu vai trò thật từ Identity Service (có cache 5 phút) để hiển thị đúng badge Cựu sinh viên / Admin / Mod
+  getUserRoleInfo: async (userId: number | string, forceRefresh = false): Promise<UserRoleInfo | null> => {
+    const numId = Number(String(userId).replace(/\D/g, ''));
+    if (!numId || Number.isNaN(numId)) return null;
+
+    if (!forceRefresh) {
+      const cached = userRoleInfoCache.get(numId);
+      if (cached && cached.expiresAt > Date.now()) {
+        return cached.value;
+      }
+      const pending = userRoleInfoInFlight.get(numId);
+      if (pending) return pending;
+    }
+
+    const req = apiClient
+      .get<any>(`/api/users/${numId}`)
+      .then((res) => {
+        const u = res.data?.data ?? res.data;
+        if (!u) return null;
+        const roles: string[] = Array.isArray(u.roles) ? u.roles : u.role ? [u.role] : [];
+        const info: UserRoleInfo = {
+          role: resolvePrimaryRoleFromRoles(roles, u.role, u.studentCode || u.studentId, u.email),
+          roles,
+          studentCode: u.studentCode || u.studentId || undefined,
+          email: u.email || undefined,
+          campus: u.campus || u.campusCode || undefined,
+        };
+        userRoleInfoCache.set(numId, { value: info, expiresAt: Date.now() + USER_ROLE_CACHE_TTL_MS });
+        return info;
+      })
+      .catch(() => {
+        userRoleInfoCache.set(numId, { value: null, expiresAt: Date.now() + 60 * 1000 });
+        return null;
+      })
+      .finally(() => {
+        userRoleInfoInFlight.delete(numId);
+      });
+
+    userRoleInfoInFlight.set(numId, req);
+    return req;
   },
 
   getMyPreferences: async (): Promise<UserPreferencesDto> => {

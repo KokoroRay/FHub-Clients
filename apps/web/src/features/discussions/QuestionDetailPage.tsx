@@ -116,7 +116,7 @@ export const QuestionDetailPage: React.FC = () => {
   const [editComposerTab, setEditComposerTab] = useState<'write' | 'preview'>('write');
   const [isSavingEditQuestion, setIsSavingEditQuestion] = useState(false);
   const [editQuestionError, setEditQuestionError] = useState<string | null>(null);
-  const [authorProfiles, setAuthorProfiles] = useState<Record<number, { fullName: string; avatarUrl?: string; campus?: string }>>({});
+  const [authorProfiles, setAuthorProfiles] = useState<Record<number, { fullName: string; avatarUrl?: string; campus?: string; role?: string }>>({});
 
   const KNOWN_SEED_USERS: Record<number, string> = {
     1: 'Nguyễn Văn An',
@@ -188,6 +188,22 @@ export const QuestionDetailPage: React.FC = () => {
       return resolveUserCampus({ campus: authorCampus.trim() });
     }
     return '';
+  };
+
+  const getAuthorRole = (
+    authorId?: string | number,
+    fallbackRole?: string | null,
+    isAnon?: boolean
+  ) => {
+    if (isAnon) return 'Student';
+    const numId = Number(authorId);
+    if (numId && currentUser?.id && String(numId) === String(currentUser.id) && currentUser.role) {
+      return currentUser.role;
+    }
+    if (numId && authorProfiles[numId]?.role) {
+      return authorProfiles[numId].role!;
+    }
+    return fallbackRole || 'Student';
   };
 
   useEffect(() => {
@@ -357,22 +373,26 @@ export const QuestionDetailPage: React.FC = () => {
           ])).filter((uid): uid is number => typeof uid === 'number' && uid > 0 && uid !== Number(currentUser?.id));
 
           if (authorIdsToFetch.length > 0) {
-            Promise.allSettled(authorIdsToFetch.map(uid => profileApi.getProfile(uid)))
-              .then(results => {
+            Promise.all([
+              Promise.allSettled(authorIdsToFetch.map(uid => profileApi.getProfile(uid))),
+              Promise.allSettled(authorIdsToFetch.map(uid => profileApi.getUserRoleInfo(uid))),
+            ])
+              .then(([profileResults, roleResults]) => {
                 if (!isMounted) return;
-                const mapped: Record<number, { fullName: string; avatarUrl?: string; campus?: string }> = {};
-                results.forEach((r, idx) => {
-                  if (r.status === 'fulfilled' && r.value) {
-                    const p = r.value;
-                    const uid = authorIdsToFetch[idx];
-                    const name = p.fullName || p.displayName || p.name;
-                    if (name) {
-                      mapped[uid] = {
-                        fullName: name,
-                        avatarUrl: p.avatarUrl || '',
-                        campus: resolveUserCampus(p),
-                      };
-                    }
+                const mapped: Record<number, { fullName: string; avatarUrl?: string; campus?: string; role?: string }> = {};
+                authorIdsToFetch.forEach((uid, idx) => {
+                  const pRes = profileResults[idx];
+                  const rRes = roleResults[idx];
+                  const p = pRes?.status === 'fulfilled' ? pRes.value : null;
+                  const roleInfo = rRes?.status === 'fulfilled' ? rRes.value : null;
+                  const name = p?.fullName || p?.displayName || p?.name || '';
+                  if (name || roleInfo?.role) {
+                    mapped[uid] = {
+                      fullName: name,
+                      avatarUrl: p?.avatarUrl || '',
+                      campus: resolveUserCampus(p) || roleInfo?.campus || '',
+                      role: roleInfo?.role,
+                    };
                   }
                 });
                 if (Object.keys(mapped).length > 0) {
@@ -1143,7 +1163,14 @@ export const QuestionDetailPage: React.FC = () => {
                             <span className="font-bold text-xs sm:text-sm text-slate-900 dark:text-slate-100 group-hover:text-[#0076D1] dark:group-hover:text-blue-400 group-hover:underline transition-colors">
                               {getAuthorDisplayName(ans.author.id, ans.author.fullName, ans.author.isAnonymous)}
                             </span>
-                            <Badge variant="purple" size="sm">{t(ans.author.role)}</Badge>
+                            {(() => {
+                              const ansRole = getAuthorRole(ans.author.id, ans.author.role, ans.author.isAnonymous);
+                              return (
+                                <Badge variant={ansRole === 'Alumni' ? 'warning' : 'purple'} size="sm">
+                                  {t(ansRole)}
+                                </Badge>
+                              );
+                            })()}
                             {getAuthorCampus(ans.author.id, ans.author.campus, ans.author.isAnonymous) ? (
                               <Badge variant="neutral" size="sm">{getAuthorCampus(ans.author.id, ans.author.campus, ans.author.isAnonymous)}</Badge>
                             ) : null}
