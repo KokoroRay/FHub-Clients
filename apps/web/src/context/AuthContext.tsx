@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, UserRole, CampusCode } from '../types';
 import { authApi } from '../services/api/adminApi';
-import { profileApi, studentReputationApi } from '../services/api/studentApi';
+import { profileApi, studentReputationApi, manualVerificationStudentApi, resolvePrimaryRoleFromRoles } from '../services/api/studentApi';
 import { resolveUserMajorName, resolveUserCampus } from '../utils/taxonomyUtils';
 import { extractStudentIdFromEmail } from '../utils/fptEmailValidator';
 import {
@@ -255,34 +255,81 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       })
       .catch(() => {});
 
-    // Đồng bộ vai trò mới nhất từ Identity Service (chỉ áp dụng khi email khớp chính chủ để tránh lệch ID giữa các bảng)
-    profileApi.getUserRoleInfo(cleanId, true)
-      .then(async (roleInfo) => {
-        if (!roleInfo) return;
-        const currEmail = (currentUser.email || '').trim().toLowerCase();
-        const remoteEmail = (roleInfo.email || '').trim().toLowerCase();
-        if (currEmail && remoteEmail && currEmail !== remoteEmail) {
-          console.warn(`[AuthContext] Bỏ qua đồng bộ role từ /api/users/${cleanId} vì email không khớp (${remoteEmail} !== ${currEmail}).`);
-          return;
+    // Đồng bộ vai trò mới nhất từ Identity Service + JWT + kết quả duyệt KYC (tự chữa lỗi role cũ trong localStorage)
+    const activeToken = localStorage.getItem('fhub_token') || sessionStorage.getItem('fhub_token') || '';
+    const jwtPayload = (() => {
+      try {
+        const part = activeToken.split('.')[1];
+        return part ? JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/'))) : null;
+      } catch {
+        return null;
+      }
+    })();
+    const jwtRawRoles = jwtPayload?.role;
+    const jwtRoles: string[] = Array.isArray(jwtRawRoles)
+      ? jwtRawRoles.map((r: any) => String(r))
+      : jwtRawRoles
+      ? [String(jwtRawRoles)]
+      : [];
+    const jwtEmail = String(jwtPayload?.email || currentUser.email || '').trim().toLowerCase();
+    const jwtStudentCode = String(jwtPayload?.student_code || currentUser.studentId || '').trim();
+
+    Promise.allSettled([
+      profileApi.getUserRoleInfo(cleanId, true),
+      manualVerificationStudentApi.getByUserId(Number(cleanId)),
+    ])
+      .then(async ([roleRes, verifRes]) => {
+        const roleInfo = roleRes.status === 'fulfilled' ? roleRes.value : null;
+        const verif = verifRes.status === 'fulfilled' ? verifRes.value : null;
+
+        const isApprovedAlumniKyc =
+          verif &&
+          String(verif.status || '').toUpperCase() === 'APPROVED' &&
+          ['PROFESSIONAL', 'ALUMNI'].includes(String(verif.verificationType || '').toUpperCase());
+
+        const remoteEmail = String(roleInfo?.email || '').trim().toLowerCase();
+        const emailMatches = !jwtEmail || !remoteEmail || jwtEmail === remoteEmail;
+
+        let resolvedRole: UserRole = currentUser.role;
+        let resolvedRoles: string[] = Array.isArray((currentUser as any).roles) ? (currentUser as any).roles : [];
+        let resolvedStudentCode: string | undefined;
+
+        if (roleInfo && emailMatches) {
+          resolvedRole = roleInfo.role;
+          resolvedRoles = Array.isArray(roleInfo.roles) ? [...roleInfo.roles] : [];
+          if (roleInfo.studentCode && !/^(ADM|MOD|SCH|STF)\d+/i.test(roleInfo.studentCode)) {
+            resolvedStudentCode = roleInfo.studentCode;
+          }
+        } else if (jwtRoles.length > 0) {
+          // Tự phục hồi role chuẩn từ JWT khi /api/users/{id} bị lệch email hoặc không khả dụng
+          resolvedRole = resolvePrimaryRoleFromRoles(jwtRoles, undefined, jwtStudentCode, jwtEmail);
+          resolvedRoles = [...jwtRoles];
+        }
+
+        // Nếu hồ sơ KYC Cựu sinh viên (Alumni) đã được duyệt -> đảm bảo vai trò Alumni được kích hoạt
+        if (isApprovedAlumniKyc) {
+          if (!resolvedRoles.some((r) => String(r).toLowerCase() === 'alumni')) {
+            resolvedRoles = [...resolvedRoles, 'Alumni'];
+          }
+          if (resolvedRole === 'Student') {
+            resolvedRole = 'Alumni';
+          }
         }
 
         const roleUpdates: Partial<User> & { roles?: string[] } = {};
-        if (roleInfo.role && roleInfo.role !== currentUser.role) {
-          roleUpdates.role = roleInfo.role;
+        if (resolvedRole && resolvedRole !== currentUser.role) {
+          roleUpdates.role = resolvedRole;
         }
-        if (Array.isArray(roleInfo.roles) && roleInfo.roles.length > 0) {
+        if (resolvedRoles.length > 0) {
           const prevRoles = Array.isArray((currentUser as any).roles) ? (currentUser as any).roles : [];
-          if (JSON.stringify(prevRoles) !== JSON.stringify(roleInfo.roles)) {
-            roleUpdates.roles = roleInfo.roles;
+          if (JSON.stringify(prevRoles) !== JSON.stringify(resolvedRoles)) {
+            roleUpdates.roles = resolvedRoles;
           }
         }
-        if (
-          roleInfo.studentCode &&
-          roleInfo.studentCode !== currentUser.studentId &&
-          !/^(ADM|MOD|SCH|STF)\d+/i.test(roleInfo.studentCode)
-        ) {
-          roleUpdates.studentId = roleInfo.studentCode;
+        if (resolvedStudentCode && resolvedStudentCode !== currentUser.studentId) {
+          roleUpdates.studentId = resolvedStudentCode;
         }
+
         if (Object.keys(roleUpdates).length > 0) {
           updateUser(roleUpdates);
           // Nếu vai trò vừa thay đổi (VD Student -> Alumni), chủ động làm mới JWT để backend nhận ngay claim mới

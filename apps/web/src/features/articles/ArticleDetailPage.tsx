@@ -107,9 +107,10 @@ export const ArticleDetailPage: React.FC = () => {
             const authorId = Number(data.authorUserId);
 
             // 1. Tải hồ sơ tác giả & vai trò thực từ DB (Profile + Identity)
+            const isAuthorSelf = Boolean(currentUser?.id && String(authorId) === String(currentUser.id));
             Promise.allSettled([
               profileApi.getProfile(authorId),
-              profileApi.getUserRoleInfo(authorId),
+              isAuthorSelf ? Promise.resolve(null) : profileApi.getUserRoleInfo(authorId),
             ]).then(([profileRes, roleRes]) => {
               if (!isMounted) return;
               const p: any = profileRes.status === 'fulfilled' ? profileRes.value : null;
@@ -121,8 +122,12 @@ export const ArticleDetailPage: React.FC = () => {
                 author: {
                   ...prev.author,
                   fullName: realName || prev.author.fullName,
-                  role: data.authorStaffId ? 'Staff' : (roleInfo?.role || prev.author.role),
-                  studentId: roleInfo?.studentCode || prev.author.studentId || '',
+                  role: data.authorStaffId
+                    ? 'Staff'
+                    : isAuthorSelf
+                    ? (currentUser?.role || prev.author.role)
+                    : (roleInfo?.role || prev.author.role),
+                  studentId: isAuthorSelf ? (currentUser?.studentId || prev.author.studentId || '') : (roleInfo?.studentCode || prev.author.studentId || ''),
                   avatarUrl: p?.avatarUrl || prev.author.avatarUrl,
                   campus: resolveUserCampus(p) || roleInfo?.campus || prev.author.campus || '',
                   major: p?.majorCode || p?.major || prev.author.major || '',
@@ -500,12 +505,19 @@ export const ArticleDetailPage: React.FC = () => {
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-sm text-slate-900 dark:text-slate-100 group-hover:text-[#0076D1] dark:group-hover:text-blue-400 group-hover:underline transition-colors">{article.author.fullName}</span>
-                          <Badge variant={article.author.role === 'Alumni' ? 'warning' : 'neutral'} size="sm">{t(article.author.role)}</Badge>
-                          {article.author.role !== 'Alumni' && isUserAlumni(article.author) && (
-                            <Badge variant="warning" size="sm" icon={<Award className="w-3 h-3" />}>
-                              Alumni
-                            </Badge>
-                          )}
+                          {(() => {
+                            const effectiveRole = isOwnArticle && currentUser?.role ? currentUser.role : article.author.role;
+                            return (
+                              <>
+                                <Badge variant={effectiveRole === 'Alumni' ? 'warning' : 'neutral'} size="sm">{t(effectiveRole)}</Badge>
+                                {effectiveRole !== 'Alumni' && isUserAlumni(article.author) && (
+                                  <Badge variant="warning" size="sm" icon={<Award className="w-3 h-3" />}>
+                                    Alumni
+                                  </Badge>
+                                )}
+                              </>
+                            );
+                          })()}
                         </div>
                         <div className="text-xs text-slate-400">
                           {article.author.campus ? <span>{article.author.campus}</span> : null}{article.author.major ? <span> • {article.author.major}</span> : null}</div>
@@ -750,8 +762,8 @@ export const ArticleDetailPage: React.FC = () => {
               <div>
                 <h4 className="font-extrabold text-sm text-slate-900 dark:text-slate-100">{article.author.fullName}</h4>
                 <p className="text-xs text-slate-400 font-medium">
-                  {t(article.author.role)}{article.author.campus ? ` • ${article.author.campus}` : ""}
-                  {article.author.role !== 'Alumni' && isUserAlumni(article.author) ? " • Alumni" : ""}
+                  {t(isOwnArticle && currentUser?.role ? currentUser.role : article.author.role)}{article.author.campus ? ` • ${article.author.campus}` : ""}
+                  {(isOwnArticle && currentUser?.role ? currentUser.role : article.author.role) !== 'Alumni' && isUserAlumni(article.author) ? " • Alumni" : ""}
                 </p>
               </div>
               <p className="text-xs text-slate-500 leading-relaxed">
