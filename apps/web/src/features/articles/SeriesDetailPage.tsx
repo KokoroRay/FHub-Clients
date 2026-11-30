@@ -5,6 +5,8 @@ import { Layers, ArrowLeft, ArrowRight, Edit3, Trash2, Plus, BookOpen, CheckCirc
 import { SeriesModal } from './SeriesModal';
 import { Series } from '../../types';
 import { seriesApi } from '../../services/api/contentApi';
+import { profileApi } from '../../services/api/studentApi';
+import { normalizeMediaUrl } from '../../utils/mediaUtils';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -50,33 +52,47 @@ export const SeriesDetailPage: React.FC = () => {
       try {
         const data = await seriesApi.getSeriesById(numericId);
         if (isMounted && data) {
-          const authorNames: Record<number, string> = {
-            2: 'Tran Minh Hoang (K14 Alumni)',
-            3: 'Huynh Le Cong Bien (CE181207)',
-            4: 'Pham Duc Anh',
-            5: 'Nguyen Quoc Bao (CE180121)',
-          };
-          const itemTitles: Record<string, string> = {
-            'ARTICLE_21': 'Complete Guide to Scoring 9+ in SWP391 at FPT University: From Team Formation to Defense',
-            'ARTICLE_22': 'Automated CI/CD Pipeline Guide: Building & Deploying Dockerized .NET 8 Apps with GitHub Actions',
-            'ARTICLE_23': 'Applying Clean Architecture and CQRS Pattern in ASP.NET Core 8: Lessons from Production Projects',
-            'ARTICLE_4': 'FPTU Alumni Perspective: Essential Engineering Skills Enterprises Expect from Fresh Software Engineers',
-            'WORKFLOW_5': '5-Step Roadmap to Prepare & Excel in the SEP490 Software Engineering Capstone Project',
-            'WORKFLOW_6': 'Automated CI/CD Pipeline Setup with GitHub Actions & Docker Compose on Linux VPS',
-          };
+          const isMe = Boolean(
+            data.authorUserId &&
+              currentUser?.id &&
+              String(data.authorUserId) === String(currentUser.id)
+          );
+          let resolvedName =
+            (isMe ? currentUser?.fullName : '') ||
+            (data as any).authorDisplayName ||
+            (data as any).authorName ||
+            (data.authorUserId ? `Sinh viên FHub (#${data.authorUserId})` : 'Thành viên FHub');
+          let resolvedAvatar =
+            (isMe ? normalizeMediaUrl(currentUser?.avatarUrl || '') : '') ||
+            normalizeMediaUrl((data as any).authorAvatarUrl || '');
+
+          if (data.authorUserId && Number(data.authorUserId) > 0) {
+            try {
+              const profile = await profileApi.getProfile(Number(data.authorUserId));
+              if (profile) {
+                resolvedName = profile.displayName || profile.fullName || resolvedName;
+                if (profile.avatarUrl) {
+                  resolvedAvatar = normalizeMediaUrl(profile.avatarUrl);
+                }
+              }
+            } catch {
+              // Giữ giá trị fallback nếu không lấy được public profile
+            }
+          }
+
+          if (!isMounted) return;
           setSeries({
             id: String(data.seriesId),
             title: data.title,
             description: data.description || '',
             author: {
               id: String(data.authorUserId),
-              fullName: (data.authorUserId && currentUser?.id && String(data.authorUserId) === String(currentUser.id) ? (currentUser.fullName || null) : null) || (data as any).authorDisplayName || (data as any).authorName || authorNames[data.authorUserId] || (data.authorUserId ? `Sinh viên FPT (#${data.authorUserId})` : 'Thành viên FHub'),
-              avatarUrl: '',
+              fullName: resolvedName,
+              avatarUrl: resolvedAvatar,
             },
             itemCount: data.items ? data.items.length : 0,
             items: (data.items || []).map((it, idx) => {
               const ctype = (it.contentType as 'ARTICLE' | 'WORKFLOW' | 'QUESTION') || 'ARTICLE';
-              const key = `${ctype.toUpperCase()}_${it.contentId}`;
               const baseUrl =
                 ctype === 'WORKFLOW'
                   ? `/workflows/${it.contentId}`
@@ -88,7 +104,7 @@ export const SeriesDetailPage: React.FC = () => {
                 id: String(it.seriesItemId),
                 contentId: it.contentId,
                 type: ctype,
-                title: it.title || itemTitles[key] || `Part ${idx + 1}: #${it.contentId}`,
+                title: it.title || `${t('Phần')} ${idx + 1} (#${it.contentId})`,
                 orderIndex: it.position || (idx + 1),
                 url,
               };

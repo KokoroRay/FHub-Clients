@@ -79,7 +79,7 @@ function extractMediaUrlsFromMarkdown(markdown?: string): { cleanText: string; i
 export const ModeratorToolsPage: React.FC = () => {
   const { locale, t } = useLanguage();
   const { on } = useRealtime();
-  const [activeTab, setActiveTab] = useState<'ai-moderation' | 'reports' | 'moderation' | 'warnings' | 'series' | 'tags'>('ai-moderation');
+  const [activeTab, setActiveTab] = useState<'ai-moderation' | 'reports' | 'moderation' | 'warnings'>('ai-moderation');
 
   // AI Moderation & Appeals Queue State
   const [aiQueue, setAiQueue] = useState<ModerationQueueItemDto[]>([]);
@@ -149,17 +149,10 @@ export const ModeratorToolsPage: React.FC = () => {
   const [warnLoading, setWarnLoading] = useState(false);
   const [warnFeedback, setWarnFeedback] = useState<string | null>(null);
 
-  // Series & Tags State
-
   // Content Moderation List
   const [contentList, setContentList] = useState<ModerationContentItem[]>([]);
   const [contentListLoading, setContentListLoading] = useState(false);
   const [contentDetail, setContentDetail] = useState<{ title: string; fields: import('../../components/common/RecordDialog').RecordField[] } | null>(null);
-
-  // Live Series & Tags State
-  const [liveSeries, setLiveSeries] = useState<any[]>([]);
-  const [liveTags, setLiveTags] = useState<SemanticTagItemDto[]>([]);
-  const [isTagsLoading, setIsTagsLoading] = useState(false);
 
   // Real Users for Issue Warning Picker & Delete Confirmation
   const [warnUsers, setWarnUsers] = useState<AdminUserDto[]>([]);
@@ -197,31 +190,6 @@ export const ModeratorToolsPage: React.FC = () => {
     }
   };
 
-  // Fetch real series
-  const fetchLiveSeries = async () => {
-    try {
-      const res = await seriesApi.getSeriesList({ pageSize: 30 });
-      setLiveSeries(res?.items || []);
-    } catch (err) {
-      console.warn('Failed to load series list:', err);
-      setLiveSeries([]);
-    }
-  };
-
-  // Fetch real semantic tags
-  const fetchLiveTags = async () => {
-    setIsTagsLoading(true);
-    try {
-      const res = await semanticTagsApi.getTags({ pageSize: 50 });
-      setLiveTags(res?.items || []);
-    } catch (err) {
-      console.warn('Failed to load semantic tags:', err);
-      setLiveTags([]);
-    } finally {
-      setIsTagsLoading(false);
-    }
-  };
-
   useEffect(() => {
     if (activeTab === 'ai-moderation') fetchAiQueue();
   }, [activeTab, aiFilterStatus]);
@@ -232,13 +200,7 @@ export const ModeratorToolsPage: React.FC = () => {
       fetchWarnUsers();
       if (contentList.length === 0) fetchContentList();
     }
-    if (activeTab === 'series') fetchLiveSeries();
-    if (activeTab === 'tags') fetchLiveTags();
   }, [activeTab]);
-
-
-  const [isSeriesModalOpen, setIsSeriesModalOpen] = useState(false);
-  const [seriesTitle, setSeriesTitle] = useState('');
 
   // Fetch reports on mount or filter change
   const fetchReports = async () => {
@@ -448,20 +410,6 @@ export const ModeratorToolsPage: React.FC = () => {
     }
   };
 
-  const handleCreateSeries = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!seriesTitle.trim()) return;
-    try {
-      await seriesApi.createSeries({ title: seriesTitle.trim() });
-      setIsSeriesModalOpen(false);
-      setSeriesTitle('');
-      const res = await seriesApi.getSeriesList({ pageSize: 30 });
-      setLiveSeries(res?.items || []);
-    } catch (err: any) {
-      alert(err?.response?.data?.message || err?.message || 'Failed to create series');
-    }
-  };
-
   return (
     <div className="space-y-6">
       {contentDetail && <RecordDialog title={contentDetail.title} fields={contentDetail.fields} onClose={() => setContentDetail(null)} />} 
@@ -491,8 +439,6 @@ export const ModeratorToolsPage: React.FC = () => {
           { id: 'reports', label: t("Báo cáo vi phạm (Queue)"), count: reports.filter(r => r.status === 'PENDING').length, icon: <FileText className="w-4 h-4" /> },
           { id: 'moderation', label: t("Kiểm duyệt nội dung trực tiếp"), icon: <Lock className="w-4 h-4" /> },
           { id: 'warnings', label: t("Phát lệnh cảnh cáo"), icon: <AlertTriangle className="w-4 h-4" /> },
-          { id: 'series', label: t("Quản trị Series bài viết"), count: liveSeries.length, icon: <Layers className="w-4 h-4" /> },
-          { id: 'tags', label: t("Hợp nhất Semantic Tags"), count: liveTags.length, icon: <Tag className="w-4 h-4" /> },
         ]}
         activeTab={activeTab}
         onChange={(t) => setActiveTab(t as any)}
@@ -1155,56 +1101,6 @@ export const ModeratorToolsPage: React.FC = () => {
         </Card>
       )}
 
-      {/* 4. SERIES TAB */}
-      {activeTab === 'series' && (
-        <div className="space-y-4">
-          <div className="flex justify-between items-center">
-            <h3 className="font-bold text-xs text-slate-400 uppercase tracking-wider">{t("Danh sách Series bài viết tuyển chọn")}</h3>
-            <Button variant="primary" size="sm" onClick={() => setIsSeriesModalOpen(true)} leftIcon={<Plus className="w-4 h-4" />}>
-              {t("Tạo Series mới")}</Button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {liveSeries.length === 0 && (
-              <p className="text-xs text-slate-400 col-span-full">No series yet.</p>
-            )}
-            {liveSeries.map((s: any) => (
-              <Card key={s.seriesId}>
-                <CardBody className="p-5 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Badge variant="purple" size="sm">{s.itemCount ?? 0} items</Badge>
-                    <span className="text-xs text-slate-400 font-mono">{s.status}</span>
-                  </div>
-                  <h4 className="font-bold text-sm text-slate-900 dark:text-slate-100">{s.title}</h4>
-                  <p className="text-xs text-slate-400">Author #{s.authorUserId}</p>
-                </CardBody>
-              </Card>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* 5. TAGS TAB */}
-      {activeTab === 'tags' && (
-        <div className="space-y-3">
-          <p className="text-xs text-slate-500">
-            {t("Hợp nhất các Semantic Tag từ đồng nghĩa thành một chuẩn duy nhất để tối ưu hóa tìm kiếm.")}</p>
-          {isTagsLoading && <p className="text-xs text-slate-400">Loading...</p>}
-          {!isTagsLoading && liveTags.length === 0 && <p className="text-xs text-slate-400">No semantic tags.</p>}
-          {liveTags.map((tag) => (
-            <Card key={tag.semanticTagId}>
-              <CardBody className="p-4 flex items-center justify-between">
-                <div>
-                  <span className="font-bold text-xs font-mono text-slate-800 dark:text-slate-200">#{tag.tagName}</span>
-                  <span className="text-xs text-slate-400 font-mono ml-2">{tag.status}</span>
-                  <span className="text-[11px] text-slate-400 block mt-0.5">{tag.usageCount}</span>
-                </div>
-              </CardBody>
-            </Card>
-          ))}
-        </div>
-      )}
-
       {/* PROCESS REPORT MODAL */}
       <Modal
         isOpen={isProcessModalOpen}
@@ -1315,29 +1211,6 @@ export const ModeratorToolsPage: React.FC = () => {
             </p>
           </div>
         )}
-      </Modal>
-
-      {/* Series Modal */}
-      <Modal
-        isOpen={isSeriesModalOpen}
-        onClose={() => setIsSeriesModalOpen(false)}
-        title={t("Tạo tuyển tập series bài viết mới")}
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setIsSeriesModalOpen(false)}>{t("Hủy")}</Button>
-            <Button variant="primary" onClick={handleCreateSeries}>{t("Tạo Series")}</Button>
-          </>
-        }
-      >
-        <form onSubmit={handleCreateSeries} className="space-y-4 text-xs">
-          <Input
-            label={t("Tên tuyển tập series")}
-            placeholder={t("Ví dụ: Lộ trình chinh phục Đồ án Tốt nghiệp Capstone")}
-            value={seriesTitle}
-            onChange={(e) => setSeriesTitle(e.target.value)}
-            required
-          />
-        </form>
       </Modal>
     </div>
   );

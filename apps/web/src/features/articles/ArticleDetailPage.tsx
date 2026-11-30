@@ -612,6 +612,9 @@ export const ArticleDetailPage: React.FC = () => {
             </CardBody>
           </Card>
 
+          {/* Thanh chuyển nhanh Bài trước / Bài tiếp theo nếu bài viết thuộc một Series */}
+          <SeriesSidebarCard currentType="ARTICLE" currentId={article.id} variant="footer" />
+
           {/* Khu vực bình luận và thảo luận */}
           <Card>
             <CardHeader>
@@ -697,8 +700,11 @@ export const ArticleDetailPage: React.FC = () => {
           </Card>
         </div>
 
-        {/* Cột bên phải: Mục lục, hồ sơ tác giả và Series */}
-        <div className="space-y-6 sticky top-20">
+        {/* Cột bên phải: Ưu tiên hiển thị Series lên đầu nếu bài thuộc Series, sau đó đến Mục lục & Hồ sơ tác giả */}
+        <div className="space-y-5 sticky top-20">
+          {/* Điều hướng danh sách bài trong Series (tự động nhận diện ngay cả khi không có ?seriesId=) */}
+          <SeriesSidebarCard currentType="ARTICLE" currentId={article.id} variant="sidebar" />
+
           {/* Mục lục bài viết */}
           <Card>
             <CardHeader className="p-4 pb-2.5">
@@ -754,9 +760,6 @@ export const ArticleDetailPage: React.FC = () => {
               </div>
             </CardBody>
           </Card>
-
-          {/* Điều hướng danh sách bài trong Series */}
-          <SeriesSidebarCard currentType="ARTICLE" currentId={article.id} variant="sidebar" />
         </div>
       </div>
 

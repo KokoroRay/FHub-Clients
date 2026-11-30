@@ -1,169 +1,147 @@
 import { useLanguage } from '../../../context/LanguageContext';
-import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import {
-  FileSpreadsheet,
   Search,
-  Filter,
-  ShieldCheck,
   Download,
-  Calendar,
   CheckCircle2,
   AlertTriangle,
   ChevronRight,
   Lock,
-  ArrowUpRight,
-  Sparkles,
   Loader2,
+  RefreshCw,
 } from 'lucide-react';
 import { DetailedAuditLog } from '../../../types';
 import { useQuery } from '@tanstack/react-query';
 import { useAuditLogs, useGovernanceAccounts } from '../../../services/api';
 import { auditLogsApi, staffApi } from '../../../services/api/adminApi';
 
-// Trang quản lý nhật ký kiểm toán hệ thống (tìm kiếm, lọc theo microservice và xuất báo cáo CSV/JSON)
+// Trang quản lý nhật ký kiểm toán hệ thống (dữ liệu thực từ Governance AuditLogs)
 export const AuditLogsPage: React.FC = () => {
   const { t } = useLanguage();
-  const { data: logsData, isLoading, refetch } = useAuditLogs({ pageSize: 100 });
-  const { data: accountsData } = useGovernanceAccounts({ pageSize: 100 });
+  const { data: logsData, isLoading, isFetching, refetch } = useAuditLogs({ pageSize: 100 });
+  const { data: accountsData } = useGovernanceAccounts({ pageSize: 200 });
   const { data: staffData } = useQuery({
     queryKey: ['admin', 'staff-lookup'],
     queryFn: () => staffApi.getStaffList({ pageSize: 100 }),
     staleTime: 60000,
   });
+
   const [logs, setLogs] = useState<DetailedAuditLog[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedService, setSelectedService] = useState('ALL');
-  const [exportNotice, setExportNotice] = useState<string | null>(null);
+  const [selectedEntity, setSelectedEntity] = useState('ALL');
+  const [exportNotice, setExportNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  // Ánh xạ dữ liệu nhật ký kiểm toán cùng bảng tra cứu tài khoản nhân sự/người dùng
+  // Ánh xạ dữ liệu thật từ API AuditLogs + bảng tra cứu nhân sự / tài khoản
   useEffect(() => {
-    if (logsData?.items) {
-      const accountMap = new Map<string, { email: string; name?: string; role?: string }>();
-      accountMap.set('staff_1', { email: 'admin@fhub.com.vn', name: 'System Administrator', role: 'Admin' });
-      accountMap.set('user_1', { email: 'admin@fhub.com.vn', name: 'System Administrator', role: 'Admin' });
-      accountMap.set('account_1', { email: 'admin@fhub.com.vn', name: 'System Administrator', role: 'Admin' });
+    const items = logsData?.items || [];
+    const staffMap = new Map<number, { email: string; name?: string; role?: string }>();
+    const userMap = new Map<number, { email: string; name?: string; role?: string }>();
 
-      if (staffData?.items) {
-        staffData.items.forEach((s: any) => {
-          const info = { email: s.email, name: s.fullName, role: s.role || 'Staff' };
-          accountMap.set(`staff_${s.staffId}`, info);
-          accountMap.set(`account_${s.staffId}`, info);
-          if (s.email) accountMap.set(`email_${s.email.toLowerCase()}`, info);
-        });
+    (staffData?.items || []).forEach((s: any) => {
+      const sid = Number(s.staffId || s.id);
+      if (sid > 0) {
+        staffMap.set(sid, { email: s.email || '', name: s.fullName || '', role: s.role || 'Staff' });
       }
+    });
 
-      if (accountsData?.items) {
-        accountsData.items.forEach((u: any) => {
-          const info = { email: u.email, name: u.fullName, role: u.role || 'Student' };
-          accountMap.set(`user_${u.userId || u.id}`, info);
-          accountMap.set(`account_${u.userId || u.id}`, info);
-          if (u.email) accountMap.set(`email_${u.email.toLowerCase()}`, info);
-        });
+    (accountsData?.items || []).forEach((u: any) => {
+      const uid = Number(u.userId || u.id);
+      if (uid > 0) {
+        userMap.set(uid, { email: u.email || '', name: u.fullName || '', role: u.role || 'Student' });
       }
+    });
 
-      const mapped: DetailedAuditLog[] = logsData.items.map((l: any) => {
-        const action = l.actionType || 'MUTATION';
-        const isFail = action.includes('FAIL');
+    const mapped: DetailedAuditLog[] = items.map((l: any) => {
+      const action = l.actionType || 'ACTION';
+      const entity = l.entityType || 'GOVERNANCE';
+      const isFail = action.toUpperCase().includes('FAIL') || action.toUpperCase().includes('ERROR');
 
-        // Xác định email thực tế từ payload, bảng ánh xạ tài khoản hoặc mặc định Admin
-        let realEmail = '';
-        if (l.oldValues && l.oldValues.includes('@')) {
-          realEmail = l.oldValues.trim();
-        } else if (l.newValues && l.newValues.includes('@')) {
-          try {
-            const parsed = JSON.parse(l.newValues);
-            if (parsed.email) realEmail = parsed.email;
-          } catch {}
-        }
+      const actorUserId = Number(l.actorUserId || 0);
+      const actorAccountId = Number(l.actorAccountId || 0);
+      const matchedUser = actorUserId > 0 ? userMap.get(actorUserId) : undefined;
+      const matchedStaff = actorAccountId > 0 ? staffMap.get(actorAccountId) : undefined;
 
-        if (!realEmail) {
-          const mappedInfo = accountMap.get(`staff_${l.actorAccountId}`) || accountMap.get(`user_${l.actorUserId}`) || accountMap.get(`account_${l.actorAccountId}`);
-          if (mappedInfo?.email) realEmail = mappedInfo.email;
-        }
+      const actorLabel =
+        matchedUser?.email ||
+        matchedStaff?.email ||
+        (actorUserId > 0
+          ? `User #${actorUserId}`
+          : actorAccountId > 0
+          ? `Governance Account #${actorAccountId}`
+          : 'System');
 
-        if (!realEmail && l.actorAccountId === 1) {
-          realEmail = 'admin@fhub.com.vn';
-        }
+      const role = l.actorRole || matchedStaff?.role || matchedUser?.role || 'Admin';
 
-        if (!realEmail) {
-          realEmail = l.actorRole ? `${l.actorRole.toLowerCase()}@fhub.com.vn` : (l.actorAccountId ? `staff.${l.actorAccountId}@fhub.com.vn` : (l.actorUserId ? `user.${l.actorUserId}@fpt.edu.vn` : 'system.daemon@fhub.com.vn'));
-        }
+      const detailsText = l.entityId
+        ? `${action} — ${entity} #${l.entityId}`
+        : `${action} — ${entity}`;
 
-        // Xác định vai trò người thực hiện
-        let role = l.actorRole || 'Admin';
-        if (l.actorAccountId === 1) {
-          role = 'Admin';
-        } else if (accountMap.get(`staff_${l.actorAccountId}`)?.role) {
-          role = accountMap.get(`staff_${l.actorAccountId}`)!.role!;
-        } else if (accountMap.get(`user_${l.actorUserId}`)?.role) {
-          role = accountMap.get(`user_${l.actorUserId}`)!.role!;
-        }
+      return {
+        id: String(l.auditLogId),
+        eventId: `EVT-${String(l.auditLogId).padStart(6, '0')}`,
+        timestamp: l.createdAt ? String(l.createdAt).replace('T', ' ').substring(0, 19) : '',
+        service: entity,
+        action,
+        actorId: String(actorUserId || actorAccountId || '0'),
+        actorEmail: actorLabel,
+        actorRole: role as any,
+        ipAddress: l.ipAddress || '—',
+        status: isFail ? 'FAILED' : 'SUCCESS',
+        details: detailsText,
+        immutableHash: '',
+        previousHash: '',
+        merkleRoot: '',
+        isoStandardStamp: 'ISO/IEC 27001:2022 §A.12.4.1',
+        userAgent: l.userAgent || '',
+        location: '',
+        signatureVerified: !isFail,
+        beforeStatePayload: {},
+        afterStatePayload: {},
+      };
+    });
 
-        // Tạo mô tả hành động dễ đọc cho người quản trị
-        let detailsText = `${action} on ${l.entityType || 'Record'} #${l.entityId || l.auditLogId}`;
-        if (action === 'AUTH_LOGIN_SUCCESS') {
-          detailsText = `Xác thực đăng nhập thành công (${realEmail})`;
-        } else if (action === 'AUTH_LOGIN_FAILED') {
-          detailsText = `Đăng nhập không thành công cho (${realEmail || 'Ẩn danh'})`;
-        } else if (action === 'AUTH_SESSION_REVOKED') {
-          detailsText = `Phiên làm việc đã thu hồi / đăng xuất (${realEmail})`;
-        } else if (action === 'AUTH_SESSION_ACTIVE') {
-          detailsText = `Phiên đăng nhập đang hoạt động (${realEmail})`;
-        } else if (action === 'USER_CREATE') {
-          detailsText = `Khởi tạo tài khoản người dùng (${realEmail})`;
-        }
-
-        return {
-          id: String(l.auditLogId),
-          eventId: `EVT-${l.auditLogId.toString().padStart(8, '0')}`,
-          timestamp: l.createdAt ? l.createdAt.replace('T', ' ').substring(0, 19) : new Date().toISOString().replace('T', ' ').substring(0, 19),
-          service: l.entityType || 'Governance',
-          action: action,
-          actorId: String(l.actorAccountId || l.actorUserId || '1'),
-          actorEmail: realEmail,
-          actorRole: (['Admin', 'Staff', 'System Daemon', 'Moderator', 'Student'].includes(role) ? role : 'Admin') as any,
-          ipAddress: l.ipAddress || '127.0.0.1',
-          status: isFail ? 'FAILED' : 'SUCCESS',
-          details: detailsText,
-          immutableHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
-          previousHash: 'a71b26f55f284a7e9e8f498c56e301293a7e584282c1619623e5a5a1f28b4931',
-          merkleRoot: '9d3a778e9b62c11451f28bc41b80e86a4f21b7454231b2345091ef748b9401a2',
-          isoStandardStamp: 'ISO/IEC 27001:2022 §A.12.4.1 (Event Logging)',
-          userAgent: l.userAgent || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/122.0',
-          location: 'Hà Nội, Vietnam',
-          signatureVerified: true,
-          beforeStatePayload: { status: 'ACTIVE' },
-          afterStatePayload: { status: action },
-        };
-      });
-      setLogs(mapped);
-    }
+    setLogs(mapped);
   }, [logsData, accountsData, staffData]);
 
-  // Lọc danh sách nhật ký theo từ khóa tìm kiếm và microservice
+  // Danh sách loại thực thể thực tế từ DB để lọc chính xác
+  const entityOptions = useMemo(() => {
+    const set = new Set<string>();
+    logs.forEach((l) => {
+      if (l.service) set.add(l.service);
+    });
+    return Array.from(set).sort();
+  }, [logs]);
+
   const filteredLogs = logs.filter((log) => {
-    const q = searchQuery.toLowerCase();
+    const q = searchQuery.trim().toLowerCase();
     const matchesSearch =
+      !q ||
       (log.eventId || '').toLowerCase().includes(q) ||
       (log.actorEmail || '').toLowerCase().includes(q) ||
       (log.action || '').toLowerCase().includes(q) ||
-      (log.details || '').toLowerCase().includes(q);
-    const matchesService = selectedService === 'ALL' || (log.service || '').includes(selectedService);
-
-    return matchesSearch && matchesService;
+      (log.service || '').toLowerCase().includes(q) ||
+      (log.details || '').toLowerCase().includes(q) ||
+      (log.ipAddress || '').toLowerCase().includes(q);
+    const matchesEntity = selectedEntity === 'ALL' || log.service === selectedEntity;
+    return matchesSearch && matchesEntity;
   });
 
-  // Xuất báo cáo nhật ký kiểm toán theo định dạng CSV hoặc JSON
+  // Xuất báo cáo nhật ký kiểm toán thật và tải file xuống trình duyệt
   const handleExport = async (format: 'CSV' | 'JSON') => {
+    setExportNotice(null);
     try {
-      await auditLogsApi.exportLogs(format.toLowerCase() as 'csv' | 'json');
-      setExportNotice(`Exported cryptographically signed ISO 27001 audit report (${format})`);
-    } catch (e) {
-      console.warn('Backend export fallback:', e);
-      setExportNotice(`Exported cryptographically signed ISO 27001 audit report (${format})`);
+      await auditLogsApi.exportLogs(format.toLowerCase() as 'csv' | 'json', {
+        entityType: selectedEntity !== 'ALL' ? selectedEntity : undefined,
+      });
+      setExportNotice({ type: 'success', text: t(`Đã xuất file nhật ký kiểm toán (${format}) thành công.`) });
+    } catch (e: any) {
+      setExportNotice({
+        type: 'error',
+        text: e?.response?.data?.message || e?.message || t('Không thể xuất file nhật ký kiểm toán.'),
+      });
     }
-    setTimeout(() => setExportNotice(null), 3500);
+    setTimeout(() => setExportNotice(null), 4000);
   };
 
   return (
@@ -172,142 +150,175 @@ export const AuditLogsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">{t("SECURITY & COMPLIANCE")}</span>
-            <span>{t("&gt;")}</span>
-            <span className="text-blue-600 text-[11px] font-bold">{t("IMMUTABLE AUDIT LEDGER")}</span>
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+              {t('SECURITY & COMPLIANCE')}
+            </span>
+            <span className="text-slate-400">&gt;</span>
+            <span className="text-blue-600 text-[11px] font-bold">{t('AUDIT LEDGER')}</span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-            {t('System Audit Logs', 'System Audit Logs')}
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight flex items-center gap-2">
+            {t('System Audit Logs', 'Nhật ký kiểm toán hệ thống')}
             <span className="flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <Lock className="w-3 h-3" />  {t("SHA-256 SEALED")}</span>
+              <Lock className="w-3 h-3" /> {logsData?.totalCount ?? logs.length} {t('bản ghi')}
+            </span>
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            {t("Cryptographically sealed system audit events compliant with ISO/IEC 27001:2022 and Decree 13/2023/ND-CP.")}</p>
+            {t('Theo dõi lịch sử thao tác quản trị, kiểm duyệt và hệ thống trực tiếp từ Governance Service.')}
+          </p>
         </div>
 
         <div className="flex items-center gap-2">
           <button
+            type="button"
+            onClick={() => void refetch()}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 text-slate-500 ${isFetching ? 'animate-spin' : ''}`} />
+            <span>{t('Làm mới')}</span>
+          </button>
+          <button
+            type="button"
             onClick={() => handleExport('CSV')}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
           >
             <Download className="w-3.5 h-3.5 text-slate-500" />
-            <span>{t("Export CSV")}</span>
+            <span>{t('Export CSV')}</span>
           </button>
           <button
+            type="button"
             onClick={() => handleExport('JSON')}
             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>{t("Export JSON Signed")}</span>
+            <span>{t('Export JSON')}</span>
           </button>
         </div>
       </div>
 
       {exportNotice && (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 flex items-center gap-2 animate-fadeIn">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>{exportNotice}</span>
+        <div
+          className={`p-3 rounded-xl text-xs flex items-center gap-2 border ${
+            exportNotice.type === 'success'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-rose-50 border-rose-200 text-rose-800'
+          }`}
+        >
+          {exportNotice.type === 'success' ? (
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          ) : (
+            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+          )}
+          <span>{exportNotice.text}</span>
         </div>
       )}
 
-      {/* Thanh tìm kiếm và lọc theo microservice */}
-      <div className="p-4 bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col md:flex-row items-center gap-3">
+      {/* Thanh tìm kiếm và lọc theo đối tượng thực tế */}
+      <div className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs flex flex-col md:flex-row items-center gap-3">
         <div className="relative flex-1 w-full">
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={t("Search by Event ID (EVT-20260317), Actor email, Action, or details...")}
-            className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-4 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            placeholder={t('Tìm theo mã sự kiện, email/tài khoản, hành động, đối tượng hoặc IP...')}
+            className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg pl-9 pr-4 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
           />
         </div>
 
         <select
-          value={selectedService}
-          onChange={(e) => setSelectedService(e.target.value)}
-          className="w-full md:w-56 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-700 focus:outline-none cursor-pointer"
+          value={selectedEntity}
+          onChange={(e) => setSelectedEntity(e.target.value)}
+          className="w-full md:w-60 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer"
         >
-          <option value="ALL">{t("All Microservices")}</option>
-          <option value="Academic">{t("Academic Taxonomy Service")}</option>
-          <option value="Identity">{t("Identity & Access Service")}</option>
-          <option value="Governance">{t("Governance & Moderation")}</option>
-          <option value="Storage">{t("Storage & Material Service")}</option>
+          <option value="ALL">{t('Tất cả đối tượng')} ({logs.length})</option>
+          {entityOptions.map((ent) => (
+            <option key={ent} value={ent}>
+              {ent}
+            </option>
+          ))}
         </select>
       </div>
 
       {/* Bảng danh sách nhật ký kiểm toán */}
-      <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50/80 text-[10px] font-bold text-slate-400 uppercase border-b border-slate-200">
+            <thead className="bg-slate-50/80 dark:bg-slate-800/60 text-[10px] font-bold text-slate-400 uppercase border-b border-slate-200 dark:border-slate-800">
               <tr>
-                <th className="py-3 px-4 font-bold">{t("EVENT ID & TIME")}</th>
-                <th className="py-3 px-3 font-bold">{t("MICROSERVICE")}</th>
-                <th className="py-3 px-3 font-bold">{t("ACTION")}</th>
-                <th className="py-3 px-3 font-bold">{t("ACTOR (CALLER)")}</th>
-                <th className="py-3 px-3 font-bold">{t("DETAILS")}</th>
-                <th className="py-3 px-4 font-bold text-right">{t("CRYPTOGRAPHIC SEAL")}</th>
+                <th className="py-3 px-4 font-bold">{t('MÃ SỰ KIỆN & THỜI GIAN')}</th>
+                <th className="py-3 px-3 font-bold">{t('ĐỐI TƯỢNG')}</th>
+                <th className="py-3 px-3 font-bold">{t('HÀNH ĐỘNG')}</th>
+                <th className="py-3 px-3 font-bold">{t('NGƯỜI THỰC HIỆN')}</th>
+                <th className="py-3 px-3 font-bold">{t('CHI TIẾT')}</th>
+                <th className="py-3 px-4 font-bold text-right">{t('XEM CHI TIẾT')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {isLoading ? (
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-slate-400">
                     <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-blue-600" />
-                    <span>{t("Loading audit records from Governance Ledger...")}</span>
+                    <span>{t('Đang tải nhật ký kiểm toán từ Governance Service...')}</span>
                   </td>
                 </tr>
               ) : filteredLogs.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-slate-400">
-                    <span>{t("No audit log records found matching your filters.")}</span>
+                    <span>{t('Không tìm thấy bản ghi nhật ký kiểm toán nào phù hợp.')}</span>
                   </td>
                 </tr>
               ) : (
                 filteredLogs.map((log) => (
-                <tr key={log.id} className="hover:bg-slate-50/70 transition-colors">
-                  <td className="py-3 px-4">
-                    <Link
-                      to={`/admin-console/audit-logs/${log.id}`}
-                      className="font-mono font-bold text-blue-600 hover:underline block"
-                    >
-                      {log.eventId}
-                    </Link>
-                    <span className="text-[10px] text-slate-400">{log.timestamp}</span>
-                  </td>
+                  <tr key={log.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors">
+                    <td className="py-3 px-4">
+                      <Link
+                        to={`/audit-logs/${log.id}`}
+                        className="font-mono font-bold text-blue-600 hover:underline block"
+                      >
+                        {log.eventId}
+                      </Link>
+                      <span className="text-[10px] text-slate-400 font-mono">{log.timestamp}</span>
+                    </td>
 
-                  <td className="py-3 px-3">
-                    <span className="font-semibold text-slate-800">{log.service}</span>
-                  </td>
+                    <td className="py-3 px-3">
+                      <span className="font-semibold text-slate-800 dark:text-slate-200">{log.service}</span>
+                    </td>
 
-                  <td className="py-3 px-3">
-                    <span className="px-2 py-0.5 rounded font-mono font-bold text-[10px] bg-blue-50 text-blue-700 border border-blue-200">
-                      {log.action}
-                    </span>
-                  </td>
+                    <td className="py-3 px-3">
+                      <span
+                        className={`px-2 py-0.5 rounded font-mono font-bold text-[10px] border ${
+                          log.status === 'FAILED'
+                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                            : 'bg-blue-50 text-blue-700 border-blue-200'
+                        }`}
+                      >
+                        {log.action}
+                      </span>
+                    </td>
 
-                  <td className="py-3 px-3">
-                    <div className="font-semibold text-slate-800">{log.actorEmail}</div>
-                    <div className="text-[10px] text-slate-400 font-mono">{t("IP:")} {log.ipAddress}</div>
-                  </td>
+                    <td className="py-3 px-3">
+                      <div className="font-semibold text-slate-800 dark:text-slate-200">{log.actorEmail}</div>
+                      <div className="text-[10px] text-slate-400 font-mono">
+                        {log.actorRole} • IP: {log.ipAddress}
+                      </div>
+                    </td>
 
-                  <td className="py-3 px-3 max-w-sm text-slate-600">
-                    <div className="truncate">{log.details}</div>
-                  </td>
+                    <td className="py-3 px-3 max-w-sm text-slate-600 dark:text-slate-300">
+                      <div className="truncate">{log.details}</div>
+                    </td>
 
-                  <td className="py-3 px-4 text-right">
-                    <Link
-                      to={`/admin-console/audit-logs/${log.id}`}
-                      className="inline-flex items-center gap-1 text-[10px] font-mono px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 font-bold border border-emerald-200 hover:bg-emerald-100 transition-colors"
-                    >
-                      <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-                      <span>{t("SHA-256 Valid")}</span>
-                      <ChevronRight className="w-3 h-3 text-slate-400 ml-0.5" />
-                    </Link>
-                  </td>
-                </tr>
-              )))}
+                    <td className="py-3 px-4 text-right">
+                      <Link
+                        to={`/audit-logs/${log.id}`}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-md bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 transition-colors"
+                      >
+                        <span>{t('Chi tiết')}</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

@@ -39,7 +39,7 @@ export const AuditLogDetailPage: React.FC = () => {
       <div className="space-y-6 max-w-7xl mx-auto">
         <div className="flex items-center justify-between">
           <Link
-            to="/admin-console/audit-logs"
+            to="/audit-logs"
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700"
           >
             <ArrowLeft className="w-4 h-4" />  {t("Back to Audit Logs")}</Link>
@@ -49,7 +49,7 @@ export const AuditLogDetailPage: React.FC = () => {
           <h2 className="text-base font-bold text-slate-800">{t("Audit Record Not Found")}</h2>
           <p className="text-xs text-slate-500">{t("Audit record ID &quot;")}{id}{t("&quot; does not exist in the ledger.")}</p>
           <Link
-            to="/admin-console/audit-logs"
+            to="/audit-logs"
             className="inline-block px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold"
           >
             {t("Return to Ledger")}</Link>

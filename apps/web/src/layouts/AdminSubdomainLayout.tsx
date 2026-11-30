@@ -133,7 +133,6 @@ export const AdminSubdomainLayout: React.FC = () => {
             { name: t('nav.supportTickets', 'Support Tickets'), path: '/tickets', icon: LifeBuoy, badge: ticketsCount, badgeColor: 'bg-amber-100 text-amber-700' },
             { name: t('nav.verificationQueue', 'Verification Queue'), path: '/verifications', icon: CheckCircle2, badge: 'KYC', badgeColor: 'bg-blue-100 text-blue-700' },
             { name: t('nav.semanticTags', 'Semantic Tags'), path: '/tags', icon: Tag },
-            { name: t('nav.schoolNews', 'School News'), path: '/news', icon: Newspaper, badge: 'School Rep', badgeColor: 'bg-blue-100 text-blue-700' },
           ],
         },
         {

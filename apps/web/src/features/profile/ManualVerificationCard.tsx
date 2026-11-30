@@ -165,10 +165,16 @@ export const ManualVerificationCard: React.FC = () => {
           <Loader2 className="w-3.5 h-3.5 animate-spin" /> {t('Đang kiểm tra trạng thái...')}
         </div>
       ) : existingReq ? (
-        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700 text-[11px] space-y-1">
+        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700 text-[11px] space-y-1.5">
           <div className="flex justify-between">
             <span className="text-slate-500">{t('Loại xác minh:')}</span>
-            <strong className="text-slate-800 dark:text-slate-200">{existingReq.verificationType}</strong>
+            <strong className="text-slate-800 dark:text-slate-200">
+              {existingReq.verificationType === 'PROFESSIONAL'
+                ? t('Cựu sinh viên (Alumni)')
+                : existingReq.verificationType === 'ORGANIZATION'
+                ? t('Đại diện tổ chức / CLB')
+                : t('Thẻ Sinh viên (Student ID)')}
+            </strong>
           </div>
           {existingReq.studentCode && (
             <div className="flex justify-between">
@@ -176,9 +182,9 @@ export const ManualVerificationCard: React.FC = () => {
               <strong className="text-slate-800 dark:text-slate-200">{existingReq.studentCode}</strong>
             </div>
           )}
-          {existingReq.decisionNote && (
+          {((existingReq as any).reviewNote || existingReq.decisionNote) && (
             <p className="text-slate-600 dark:text-slate-300 pt-1 italic">
-              "{existingReq.decisionNote}"
+              {t('Ghi chú duyệt:')} {(existingReq as any).reviewNote || existingReq.decisionNote}
             </p>
           )}
         </div>

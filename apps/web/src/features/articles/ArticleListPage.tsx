@@ -155,7 +155,7 @@ export const ArticleListPage: React.FC = () => {
                   const val = r.value;
                   profileMap[authorIds[idx]] = {
                     fullName: val.displayName || val.fullName || `Sinh viên FHub (#${authorIds[idx]})`,
-                    avatarUrl: val.avatarUrl || '',
+                    avatarUrl: normalizeMediaUrl(val.avatarUrl || ''),
                   };
                 }
               });
@@ -234,7 +234,7 @@ export const ArticleListPage: React.FC = () => {
 
   const [seriesList, setSeriesList] = useState<Series[]>([]);
 
-  // Tải danh sách bộ sưu tập Series theo từ khóa tìm kiếm
+  // Tải danh sách bộ sưu tập Series theo từ khóa tìm kiếm và đồng bộ tên + avatar tác giả thật
   useEffect(() => {
     let isMounted = true;
     const fetchSeries = async () => {
@@ -245,21 +245,68 @@ export const ArticleListPage: React.FC = () => {
         });
         if (isMounted) {
           const items = res?.items || [];
-          const mapped: Series[] = items.map((item) => ({
-            id: String(item.seriesId),
-            title: item.title,
-            description: item.description || '',
-            author: {
-              id: String(item.authorUserId),
-              fullName: `Author #${item.authorUserId}`,
-              avatarUrl: '',
-            },
-            itemCount: item.itemCount || 0,
-            items: [],
-            createdAt: item.createdAt,
-            updatedAt: item.updatedAt,
-          }));
+          const mapped: Series[] = items.map((item) => {
+            const isMe = currentUser?.id && String(item.authorUserId) === String(currentUser.id);
+            return {
+              id: String(item.seriesId),
+              title: item.title,
+              description: item.description || '',
+              author: {
+                id: String(item.authorUserId),
+                fullName:
+                  (isMe ? currentUser.fullName : '') ||
+                  (item as any).authorDisplayName ||
+                  (item as any).authorName ||
+                  `Sinh viên FHub (#${item.authorUserId})`,
+                avatarUrl: (isMe ? normalizeMediaUrl(currentUser.avatarUrl) : '') || normalizeMediaUrl((item as any).authorAvatarUrl || ''),
+              },
+              itemCount: item.itemCount || 0,
+              items: [],
+              createdAt: item.createdAt,
+              updatedAt: item.updatedAt,
+            };
+          });
           setSeriesList(mapped);
+
+          // Tải thông tin public profile (displayName + avatarUrl) cho tất cả tác giả Series
+          const authorIds = Array.from(
+            new Set(items.map((it) => Number(it.authorUserId)).filter((id) => !isNaN(id) && id > 0))
+          );
+          if (authorIds.length > 0) {
+            Promise.allSettled(authorIds.map((uid) => profileApi.getProfile(uid)))
+              .then((results) => {
+                if (!isMounted) return;
+                const profileMap: Record<number, { fullName: string; avatarUrl: string }> = {};
+                results.forEach((r, idx) => {
+                  if (r.status === 'fulfilled' && r.value) {
+                    const val = r.value;
+                    profileMap[authorIds[idx]] = {
+                      fullName: val.displayName || val.fullName || `Sinh viên FHub (#${authorIds[idx]})`,
+                      avatarUrl: normalizeMediaUrl(val.avatarUrl || ''),
+                    };
+                  }
+                });
+                if (Object.keys(profileMap).length > 0) {
+                  setSeriesList((prev) =>
+                    prev.map((s) => {
+                      const uid = Number(s.author.id);
+                      if (uid && profileMap[uid]) {
+                        return {
+                          ...s,
+                          author: {
+                            ...s.author,
+                            fullName: profileMap[uid].fullName,
+                            avatarUrl: profileMap[uid].avatarUrl || s.author.avatarUrl,
+                          },
+                        };
+                      }
+                      return s;
+                    })
+                  );
+                }
+              })
+              .catch(() => {});
+          }
         }
       } catch (err) {
         if (isMounted) setSeriesList([]);
@@ -267,7 +314,7 @@ export const ArticleListPage: React.FC = () => {
     };
     fetchSeries();
     return () => { isMounted = false; };
-  }, [searchQuery]);
+  }, [searchQuery, currentUser?.id, currentUser?.fullName, currentUser?.avatarUrl]);
 
   // Thêm hoặc gỡ bookmark bài viết với cập nhật lạc quan (optimistic update)
   const toggleBookmark = async (id: string, e: React.MouseEvent) => {
@@ -707,14 +754,23 @@ export const ArticleListPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-slate-100 mt-4 flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2">
-                  <img
-                    src={s.author.avatarUrl}
-                    alt={s.author.fullName}
-                    className="w-7 h-7 rounded-full object-cover"
-                  />
-                  <span className="font-bold text-slate-800">{s.author.fullName}</span>
+              <div className="pt-4 border-t border-slate-100 dark:border-slate-800 mt-4 flex items-center justify-between text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  {s.author.avatarUrl ? (
+                    <img
+                      src={normalizeMediaUrl(s.author.avatarUrl)}
+                      alt={s.author.fullName}
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
+                      className="w-7 h-7 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700 shrink-0"
+                    />
+                  ) : (
+                    <div className="w-7 h-7 rounded-full bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 font-bold text-[11px] flex items-center justify-center ring-1 ring-purple-200/80 dark:ring-purple-800 shrink-0">
+                      {(s.author.fullName || 'F').charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <span className="font-bold text-slate-800 dark:text-slate-200 truncate">{s.author.fullName}</span>
                 </div>
 
                 <Link
