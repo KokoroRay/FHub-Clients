@@ -233,7 +233,9 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
 
   const isSchoolRep =
     currentUser?.role === 'School Representative' || currentUser?.role === 'Admin';
-  const isAlumni = currentUser?.role === 'Alumni';
+  const isAlumni =
+    currentUser?.role === 'Alumni' ||
+    (Array.isArray((currentUser as any)?.roles) && (currentUser as any).roles.includes('Alumni'));
 
   const commNav: NavItemConfig[] = [
     ...(isSchoolRep

@@ -255,15 +255,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       })
       .catch(() => {});
 
-    // Đồng bộ vai trò mới nhất từ Identity Service (ví dụ sau khi Admin/Mod duyệt nâng cấp lên Alumni)
+    // Đồng bộ vai trò mới nhất từ Identity Service (chỉ áp dụng khi email khớp chính chủ để tránh lệch ID giữa các bảng)
     profileApi.getUserRoleInfo(cleanId, true)
       .then(async (roleInfo) => {
         if (!roleInfo) return;
-        const roleUpdates: Partial<User> = {};
+        const currEmail = (currentUser.email || '').trim().toLowerCase();
+        const remoteEmail = (roleInfo.email || '').trim().toLowerCase();
+        if (currEmail && remoteEmail && currEmail !== remoteEmail) {
+          console.warn(`[AuthContext] Bỏ qua đồng bộ role từ /api/users/${cleanId} vì email không khớp (${remoteEmail} !== ${currEmail}).`);
+          return;
+        }
+
+        const roleUpdates: Partial<User> & { roles?: string[] } = {};
         if (roleInfo.role && roleInfo.role !== currentUser.role) {
           roleUpdates.role = roleInfo.role;
         }
-        if (roleInfo.studentCode && roleInfo.studentCode !== currentUser.studentId) {
+        if (Array.isArray(roleInfo.roles) && roleInfo.roles.length > 0) {
+          const prevRoles = Array.isArray((currentUser as any).roles) ? (currentUser as any).roles : [];
+          if (JSON.stringify(prevRoles) !== JSON.stringify(roleInfo.roles)) {
+            roleUpdates.roles = roleInfo.roles;
+          }
+        }
+        if (
+          roleInfo.studentCode &&
+          roleInfo.studentCode !== currentUser.studentId &&
+          !/^(ADM|MOD|SCH|STF)\d+/i.test(roleInfo.studentCode)
+        ) {
           roleUpdates.studentId = roleInfo.studentCode;
         }
         if (Object.keys(roleUpdates).length > 0) {
