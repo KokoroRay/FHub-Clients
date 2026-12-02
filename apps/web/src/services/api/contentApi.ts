@@ -626,6 +626,12 @@ export interface CourseReviewListItem {
   semanticTagIds: number[];
 }
 
+/*
+ * LUỒNG DỮ LIỆU `courseReviewApi` (TỪ TRÊN XUỐNG DƯỚI):
+ * 1. Nhận tham số/payload từ `CourseEvaluationListPage.tsx`, `CourseEvaluationDetailPage.tsx`, hoặc `CreateCourseEvaluationModal.tsx`.
+ * 2. Gắn JWT qua `apiClient` (`client.ts`) -> gửi HTTP request qua Vite Proxy / Ingress tới `content-service` (`/api/content/course-reviews...`).
+ * 3. Nhận `ApiResponse<T>` từ `CourseReviewsController` -> trích xuất `res.data.data` và trả về cho UI.
+ */
 export const courseReviewApi = {
   getReviews: async (params?: {
     courseId?: number;

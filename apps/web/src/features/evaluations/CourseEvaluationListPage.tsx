@@ -20,6 +20,12 @@ import { courseReviewApi, CourseReviewListItem } from '../../services/api/conten
 import { ContentActionMenu } from '../../components/common/ContentActionMenu';
 import { useLanguage } from '../../context/LanguageContext';
 
+/*
+ * LUỒNG DỮ LIỆU COURSE EVALUATION LIST (TỪ TRÊN XUỐNG DƯỚI - PHÍA WEB CLIENT):
+ * 1. Nhận filter/search/sort từ UI & URL query (`course`, `action=create`).
+ * 2. Gọi `courseNodesApi` (lấy danh mục môn học để map mã môn) và `courseReviewApi.getReviews(...)` (`contentApi.ts` -> `/api/content/course-reviews`).
+ * 3. Nhận dữ liệu phân trang từ `content-service` -> lưu vào state `evaluations` & `courses` để render danh sách, hoặc mở `CreateCourseEvaluationModal` khi tạo mới.
+ */
 export const CourseEvaluationListPage: React.FC = () => {
   const { locale, t } = useLanguage();
   const [searchParams] = useSearchParams();

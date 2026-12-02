@@ -1,6 +1,14 @@
-﻿import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from './AuthContext';
+
+/*
+ * LUỒNG DỮ LIỆU REALTIME WEBSOCKET (TỪ TRÊN XUỐNG DƯỚI - PHÍA WEB CLIENT):
+ * 1. Lấy JWT từ `AuthContext` -> mở kết nối WebSocket tới `/api/communication/ws` (proxy sang `communication-service`).
+ * 2. Chiều gửi lên (`send`): nhận payload từ UI (vd: `CHAT_TYPING` từ `DirectMessagesPage.tsx`) -> gửi JSON frame lên `communication-service`.
+ * 3. Chiều nhận về (`handleEventDispatched`): nhận event từ server (vd: `CHAT_MESSAGE_RECEIVED`, `CHAT_MESSAGE_DELETED`, `NOTIFICATION_NEW`)
+ *    -> đẩy tới các subscriber (`on(...)`), tự động invalidate cache TanStack Query (`['conversations']`, `['messages', ...]`) và phát âm báo.
+ */
 
 // Cấu trúc sự kiện thời gian thực nhận qua WebSocket
 export interface RealtimeEvent<T = any> {

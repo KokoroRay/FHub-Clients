@@ -27,6 +27,13 @@ import {
 } from '../../../services/api/adminApi';
 import { useAuth } from '../../../context/AuthContext';
 
+/*
+ * LUỒNG DỮ LIỆU SEMANTIC TAGS ADMIN (TỪ TRÊN XUỐNG DƯỚI - PHÍA WEB CLIENT):
+ * 1. Nhận filter/tìm kiếm và thao tác tạo/sửa/xóa/gộp thẻ (`MergeSemanticTagsPayload`) từ UI.
+ * 2. Gọi `semanticTagsApi` (`adminApi.ts` -> `/api/semantic-tags` tại `taxonomy-service`).
+ * 3. Nhận kết quả từ `taxonomy-service` -> cập nhật state `tags` và hiển thị thông báo thao tác.
+ */
+
 // Trang quản trị thẻ ngữ nghĩa (Semantic Tags) và gộp thẻ theo BR-56
 export const SemanticTagsPage: React.FC = () => {
   const { confirm, confirmationDialog } = useConfirmDialog();

@@ -23,6 +23,12 @@ export interface ReportContentModalProps {
   targetTitle: string;
 }
 
+/*
+ * LUỒNG DỮ LIỆU REPORT CONTENT MODAL (TỪ TRÊN XUỐNG DƯỚI - PHÍA WEB CLIENT):
+ * 1. Nhận `targetType`, `targetId`, `targetTitle` từ trang chi tiết bài viết/câu hỏi/tài liệu và lý do báo cáo từ form.
+ * 2. Khi bấm gửi: gọi `governanceModerationApi.createReport(...)` (`adminApi.ts` -> `POST /api/governance/reports` tại `governance-service`).
+ * 3. Nhận kết quả từ `governance-service` -> hiển thị trạng thái đã gửi thành công (hoặc thông báo lỗi) và đóng modal.
+ */
 export const ReportContentModal: React.FC<ReportContentModalProps> = ({
   isOpen,
   onClose,

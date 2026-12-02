@@ -19,6 +19,13 @@ export interface CreateCourseEvaluationModalProps {
   defaultCourseCode?: string;
 }
 
+/*
+ * LUỒNG DỮ LIỆU CREATE COURSE EVALUATION (TỪ TRÊN XUỐNG DƯỚI - PHÍA WEB CLIENT):
+ * 1. Nhận input từ form (môn học, học kỳ, giảng viên, điểm rating/workload/difficulty, nhận xét) + tải `courseNodesApi` để map `courseCode` -> `courseId`.
+ * 2. Khi submit: validate form -> gọi `courseReviewApi.createReview(...)` (`contentApi.ts` -> `POST /api/content/course-reviews`).
+ * 3. Nhận `CourseReview` vừa tạo từ `content-service` -> gọi callback `onCreated(...)` để cập nhật danh sách ở `CourseEvaluationListPage` và đóng modal.
+ */
+
 // Modal cho phép sinh viên viết và gửi đánh giá chi tiết về một môn học
 export const CreateCourseEvaluationModal: React.FC<CreateCourseEvaluationModalProps> = ({
   isOpen,

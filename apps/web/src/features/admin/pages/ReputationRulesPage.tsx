@@ -17,6 +17,13 @@ import {
 import { ReputationRule } from '../../../types';
 import { useReputationRules, useCreateReputationRule, useUpdateReputationRule } from '../../../services/api';
 
+/*
+ * LUỒNG DỮ LIỆU REPUTATION RULES ADMIN (TỪ TRÊN XUỐNG DƯỚI - PHÍA WEB CLIENT):
+ * 1. Nhận dữ liệu quy tắc từ React Query hooks (`useReputationRules`) + thao tác tạo/sửa từ UI modal.
+ * 2. Gọi `useCreateReputationRule` / `useUpdateReputationRule` (`adminHooks.ts` -> `/api/admin/reputation/rules` tại `interaction-service`).
+ * 3. Nhận kết quả từ `interaction-service` -> refetch lại danh sách và hiển thị thông báo cập nhật trên UI.
+ */
+
 // Trang cấu hình quy tắc cộng/trừ điểm uy tín (Reputation Rules)
 export const ReputationRulesPage: React.FC = () => {
   const { t } = useLanguage();

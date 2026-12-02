@@ -24,6 +24,13 @@ import {
 import { DetailedBadge } from '../../../types';
 import { useBadges, useCreateBadge, useDeleteBadge } from '../../../services/api';
 
+/*
+ * LUỒNG DỮ LIỆU ACHIEVEMENT BADGES ADMIN (TỪ TRÊN XUỐNG DƯỚI - PHÍA WEB CLIENT):
+ * 1. Tải danh sách huy hiệu qua `useBadges()` (`adminHooks.ts` -> `/api/admin/badges` tại `interaction-service`).
+ * 2. Nhận thao tác tạo/sửa/xóa từ UI (`useCreateBadge`, `useDeleteBadge`, `badgesApi`) -> gửi HTTP request tới `interaction-service`.
+ * 3. Nhận phản hồi thành công/lỗi (vd: `ErrBadgeInUse` nếu đã trao cho user) -> refetch cache và cập nhật UI.
+ */
+
 // Trang quản lý danh mục huy hiệu thành tựu (tìm kiếm, lọc, tạo, sửa, xóa)
 export const AchievementBadgesPage: React.FC = () => {
   const { confirm, confirmationDialog } = useConfirmDialog();

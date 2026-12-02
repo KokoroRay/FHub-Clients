@@ -798,6 +798,12 @@ export interface DirectMessageDto {
   isRecalled?: boolean;
 }
 
+/*
+ * LUỒNG DỮ LIỆU `directMessageApi` (TỪ TRÊN XUỐNG DƯỚI):
+ * 1. Nhận tham số/payload từ UI (`DirectMessagesPage.tsx` hoặc modal tạo hội thoại).
+ * 2. Gắn JWT/headers qua `apiClient` (`client.ts`) và gửi HTTP request qua Vite Proxy / Ingress tới `communication-service` (`/api/communication/*`).
+ * 3. Chuẩn hóa dữ liệu JSON từ BE (camelCase / snake_case) thành DTO (`ConversationDto`, `MessageDto`, ...) rồi trả ngược lại cho UI.
+ */
 export const directMessageApi = {
   getConversations: async (): Promise<ConversationDto[]> => {
     try {

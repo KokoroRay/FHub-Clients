@@ -16,6 +16,13 @@ interface ReputationRuleItem {
   eligibility: string;
 }
 
+/*
+ * LUỒNG DỮ LIỆU STUDENT REPUTATION RULES (TỪ TRÊN XUỐNG DƯỚI - PHÍA WEB CLIENT):
+ * 1. Khi mở trang: gọi `studentReputationApi.getRules()` (`studentApi.ts` -> `/api/interactions/rules` tại `interaction-service`).
+ * 2. Nhận danh sách rule từ `interaction-service` -> chuẩn hóa phân loại (`DISCUSSION`, `CONTENT`, `ACADEMIC`, `PENALTY`).
+ * 3. Lọc theo tab danh mục & từ khóa tìm kiếm trên state và hiển thị chi tiết rule khi người dùng chọn.
+ */
+
 // Trang tra cứu danh sách quy tắc cộng/trừ điểm uy tín (Karma) cho sinh viên
 export const StudentReputationRulesPage: React.FC = () => {
   const { t } = useLanguage();

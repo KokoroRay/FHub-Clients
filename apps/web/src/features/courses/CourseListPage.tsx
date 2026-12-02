@@ -16,6 +16,13 @@ import {
 import { courseNodesApi, majorsApi, CourseNodeListItem, MajorListItem } from '../../services/api/adminApi';
 import { useLanguage } from '../../context/LanguageContext';
 
+/*
+ * LUỒNG DỮ LIỆU COURSE LIST (TỪ TRÊN XUỐNG DƯỚI - PHÍA WEB CLIENT):
+ * 1. Nhận filter (tìm kiếm, ngành, học kỳ, sắp xếp, trang) từ state UI.
+ * 2. Gọi `courseNodesApi` và `majorsApi` (`adminApi.ts` -> `/api/courses` & `/api/majors` tại `taxonomy-service`).
+ * 3. Nhận `PagedResult<CourseDto>` từ `taxonomy-service` -> lưu vào `courses`/`majors` để render danh sách & phân trang.
+ */
+
 // Trang danh mục môn học (Course Hub) hỗ trợ tìm kiếm, lọc theo ngành/học kỳ và Pagination
 export const CourseListPage: React.FC = () => {
   const { locale, t } = useLanguage();

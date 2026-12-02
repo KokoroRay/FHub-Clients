@@ -33,6 +33,12 @@ import { Button } from '../../components/common/Button';
 import { Tabs } from '../../components/common/Tabs';
 import { useLanguage } from '../../context/LanguageContext';
 
+/*
+ * LUỒNG DỮ LIỆU COURSE DETAIL (TỪ TRÊN XUỐNG DƯỚI - PHÍA WEB CLIENT):
+ * 1. Lấy `courseCode`/`id` từ URL (`useParams`) và thao tác Follow/Unfollow từ UI.
+ * 2. Gọi `courseNodesApi` (`taxonomy-service`) để lấy chi tiết môn học & Follow/Unfollow; đồng thời gọi `questionApi`, `studyMaterialApi`, `workflowApi`, `courseReviewApi` (`content-service`) để lấy dữ liệu các tab.
+ * 3. Nhận dữ liệu tổng hợp từ 2 service -> cập nhật state & render giao diện chi tiết môn học.
+ */
 export const CourseDetailPage: React.FC = () => {
   const { code } = useParams<{ code: string }>();
   const { locale, t } = useLanguage();

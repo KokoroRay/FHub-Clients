@@ -37,6 +37,12 @@ interface Broadcast {
   createdAt: string;
 }
 
+/*
+ * LUỒNG DỮ LIỆU OFFICIAL BROADCASTS (TỪ TRÊN XUỐNG DƯỚI - PHÍA WEB CLIENT):
+ * 1. Lấy `currentUser` từ `AuthContext` -> phân biệt chế độ Staff (tạo/sửa/xóa) hay Student (chỉ xem).
+ * 2. Gọi `broadcastApi` (`studentApi.ts` -> `/api/communication/broadcasts...`), `newsApi` (`contentApi.ts`) và `campusesApi`/`majorsApi` (`adminApi.ts`).
+ * 3. Nhận danh sách bản tin từ `communication-service` -> cập nhật state & render lên UI (hỗ trợ xem trước Markdown).
+ */
 export const OfficialBroadcastsPage: React.FC = () => {
   const { formatDate, t } = useLanguage();
   const { currentUser } = useAuth();

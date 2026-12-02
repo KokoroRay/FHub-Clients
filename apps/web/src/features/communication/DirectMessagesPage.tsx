@@ -44,6 +44,16 @@ import {
   suggestStickersForText,
 } from '../../constants/stickers';
 
+/*
+ * LUỒNG DỮ LIỆU DIRECT MESSAGE (TỪ TRÊN XUỐNG DƯỚI - PHÍA WEB CLIENT):
+ * 1. Nhận dữ liệu đầu vào từ UI (danh sách hội thoại, nội dung tin nhắn, file/sticker, thao tác chặn/thu hồi)
+ *    + sự kiện realtime từ `RealtimeContext` (`on('CHAT_MESSAGE_RECEIVED')`, `on('CHAT_TYPING')`).
+ * 2. Gọi API REST qua `directMessageApi` (`studentApi.ts` -> `apiClient` -> `/api/communication/*`) để:
+ *    - Tạo/tải cuộc trò chuyện, tải lịch sử tin nhắn, gửi/thu hồi tin nhắn, chặn/bỏ chặn người dùng.
+ *    - Đồng thời gửi trạng thái đang gõ (`CHAT_TYPING`) qua WebSocket `send()` tới `communication-service`.
+ * 3. Nhận kết quả trả về từ BE + event WebSocket từ `RealtimeContext`, sau đó cập nhật lại state `conversations` & `messages` trên UI.
+ */
+
 interface Message {
   id: string;
   senderId: string;
