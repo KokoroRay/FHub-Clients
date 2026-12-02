@@ -226,52 +226,50 @@ export const NotificationsPage: React.FC = () => {
     return true;
   });
 
-  // Đánh dấu một thông báo là đã đọc
+  // Đánh dấu một thông báo là đã đọc (chỉ cập nhật UI khi máy chủ xác nhận)
   const handleMarkAsRead = async (id: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     try {
       await notificationApi.markAsRead(id);
+      setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
     } catch (err) {
       console.warn('Could not mark notification as read on API:', err);
     }
-    setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
   };
 
-  // Đảo trạng thái đã đọc / chưa đọc của thông báo
+  // Đánh dấu đã đọc khi người dùng xác nhận trên thông báo chưa đọc (chỉ cập nhật UI khi máy chủ xác nhận)
   const handleToggleRead = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     const target = notifications.find(n => n.id === id);
-    if (!target) return;
-    
-    if (!target.isRead) {
-      try {
-        await notificationApi.markAsRead(id);
-      } catch (err) {
-        console.warn('Could not mark notification on API:', err);
-      }
+    if (!target || target.isRead) return;
+
+    try {
+      await notificationApi.markAsRead(id);
+      setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
+    } catch (err) {
+      console.warn('Could not mark notification on API:', err);
     }
-    setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: !n.isRead } : n));
   };
 
-  // Xóa thông báo khỏi API và danh sách hiện tại
+  // Xóa thông báo khỏi API và danh sách hiện tại (chỉ cập nhật UI khi máy chủ xác nhận)
   const handleDelete = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     try {
       await notificationApi.deleteNotification(id);
+      setNotifications(prev => prev.filter(n => n.id !== id));
     } catch (err) {
       console.warn('Could not delete notification on API:', err);
     }
-    setNotifications(prev => prev.filter(n => n.id !== id));
   };
 
-  // Đánh dấu tất cả thông báo là đã đọc
+  // Đánh dấu tất cả thông báo là đã đọc (chỉ cập nhật UI khi máy chủ xác nhận)
   const handleMarkAllAsRead = async () => {
     try {
       await notificationApi.markAllAsRead();
+      setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
     } catch (err) {
       console.warn('Could not mark all notifications as read on API:', err);
     }
-    setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
   };
 
   // Tải lại toàn bộ luồng thông báo từ máy chủ

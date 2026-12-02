@@ -214,7 +214,7 @@ export const ProfileSettingsPage: React.FC = () => {
       };
       localStorage.setItem('fhub_user_preferences', JSON.stringify(localPrefs));
 
-      await Promise.allSettled([
+      const results = await Promise.allSettled([
         profileApi.updatePrivacySettings({
           profileVisibility,
           allowSearchEngineIndexing: true,
@@ -232,12 +232,18 @@ export const ProfileSettingsPage: React.FC = () => {
           hideOutOfMajorCompact,
         })
       ]);
+
+      const allSucceeded = results.every(r => r.status === 'fulfilled');
+      if (allSucceeded) {
+        setIsSaved(true);
+        setTimeout(() => setIsSaved(false), 3500);
+      } else {
+        console.warn('Could not save all settings to Profile service:', results);
+      }
     } catch (err) {
       console.warn('Could not save settings to Profile service:', err);
     } finally {
       setIsSaving(false);
-      setIsSaved(true);
-      setTimeout(() => setIsSaved(false), 3500);
     }
   };
 
