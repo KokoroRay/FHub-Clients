@@ -528,8 +528,8 @@ function unescapeMarkdownText(text: string): string {
 // Inline formatting: Bold, Italic, Strikethrough, Inline Code, Links, Images
 function renderInline(text: string): React.ReactNode {
   // Regex tokenization for inline formatting
-  // Matches escaped punctuation first, then ![alt](url), [text](url), `code`, **bold**, *italic*, ~~strike~~
-  const pattern = /(\\[\\`*_[\]~<>!#+\-.(){}]|!\[[^\]]*\]\([^)]+\)|\[[^\]]+\]\([^)]+\)|`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|~~[^~]+~~)/g;
+  // Matches escaped punctuation first, then ![alt](url), @[name](userId), [text](url), `code`, **bold**, *italic*, ~~strike~~
+  const pattern = /(\\[\\`*_[\]~<>!#+\-.(){}]|!\[[^\]]*\]\([^)]+\)|@\[[^\]]+\]\(\d+\)|\[[^\]]+\]\([^)]+\)|`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|~~[^~]+~~)/g;
   const parts = text.split(pattern);
 
   return parts.map((part, index) => {
@@ -538,6 +538,22 @@ function renderInline(text: string): React.ReactNode {
     // Backslash-escaped markdown punctuation (e.g. \\, \_, \*, \[, \], \`)
     if (part.length === 2 && part[0] === '\\') {
       return <span key={index}>{part[1]}</span>;
+    }
+
+    // @Mention: @[DisplayName](userId)
+    if (part.startsWith('@[') && part.includes('](')) {
+      const mMatch = part.match(/@\[([^\]]+)\]\((\d+)\)/);
+      if (mMatch) {
+        return (
+          <a
+            key={index}
+            href={`/profile/${mMatch[2]}`}
+            className="inline-flex items-center rounded bg-blue-100/80 dark:bg-blue-900/50 px-1.5 py-0.2 font-semibold text-blue-700 dark:text-blue-200 hover:underline no-underline"
+          >
+            {mMatch[1]}
+          </a>
+        );
+      }
     }
 
     // Image: ![alt](url)

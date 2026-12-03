@@ -1480,6 +1480,7 @@ export const QuestionDetailPage: React.FC = () => {
                     placeholder={t('Write a reply to the support team...')}
                     value={commentInputs[ans.id] || ''}
                     onChange={(val) => setCommentInputs({ ...commentInputs, [ans.id]: val })}
+                    onSubmit={() => handleAddComment(ans.id)}
                     onTypingChange={(isTyping) => {
                       const numId = Number((id || '').replace(/\D/g, ''));
                       if (numId > 0) sendRealtime('POST_TYPING', { isTyping }, { room: `post:QUESTION:${numId}` });
