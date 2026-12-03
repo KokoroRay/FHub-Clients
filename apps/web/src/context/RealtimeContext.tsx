@@ -1,6 +1,7 @@
 ﻿import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from './AuthContext';
+import { apiClient } from '../services/api/client';
 
 // Cấu trúc sự kiện thời gian thực nhận qua WebSocket
 export interface RealtimeEvent<T = any> {
@@ -22,7 +23,11 @@ export type NotificationSoundType = 'messenger' | 'discord' | 'classic';
 interface RealtimeContextType {
   status: RealtimeStatus;
   onlineCount: number;
-  send: (type: string, payload?: any, extra?: { conversationId?: number | string; recipientId?: number | string }) => void;
+  onlineUsers: Record<number, boolean>;
+  checkOnlineStatus: (userIds: number[]) => Promise<void>;
+  subscribeRoom: (room: string) => void;
+  unsubscribeRoom: (room: string) => void;
+  send: (type: string, payload?: any, extra?: { conversationId?: number | string; recipientId?: number | string; room?: string }) => void;
   on: (eventType: string, handler: (event: RealtimeEvent) => void) => () => void;
   playNotificationSound: (overrideType?: NotificationSoundType) => void;
   isSoundEnabled: boolean;
@@ -243,17 +248,53 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, []);
 
   // Gửi thông điệp qua kết nối WebSocket đang mở
-  const send = useCallback((type: string, payload?: any, extra?: { conversationId?: number | string; recipientId?: number | string }) => {
+  const send = useCallback((type: string, payload?: any, extra?: { conversationId?: number | string; recipientId?: number | string; room?: string }) => {
     if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
       const msg = {
         type,
         conversationId: extra?.conversationId ? Number(extra.conversationId) : undefined,
         recipientId: extra?.recipientId ? Number(extra.recipientId) : undefined,
+        room: extra?.room,
         payload,
       };
       socketRef.current.send(JSON.stringify(msg));
     }
   }, []);
+
+  const [onlineUsers, setOnlineUsers] = useState<Record<number, boolean>>({});
+
+  const checkOnlineStatus = useCallback(async (userIds: number[]) => {
+    const cleanIds = Array.from(new Set(userIds.filter((id) => Number.isFinite(id) && id > 0)));
+    if (cleanIds.length === 0) return;
+    try {
+      const res = await apiClient.post<{ onlineMap?: Record<string, boolean> }>('/api/communication/presence/check', {
+        userIds: cleanIds,
+      });
+      const map = res.data?.onlineMap;
+      if (map) {
+        setOnlineUsers((prev) => {
+          const next = { ...prev };
+          for (const [k, v] of Object.entries(map)) {
+            const uid = Number(k);
+            if (uid > 0) next[uid] = Boolean(v);
+          }
+          return next;
+        });
+      }
+    } catch {
+      // Bỏ qua lỗi mạng tạm thời khi kiểm tra presence
+    }
+  }, []);
+
+  const subscribeRoom = useCallback((room: string) => {
+    if (!room) return;
+    send('ROOM_SUBSCRIBE', undefined, { room });
+  }, [send]);
+
+  const unsubscribeRoom = useCallback((room: string) => {
+    if (!room) return;
+    send('ROOM_UNSUBSCRIBE', undefined, { room });
+  }, [send]);
 
   // Điều phối sự kiện WebSocket đến các listener nội bộ và tự động làm mới cache TanStack Query tương ứng
   const handleEventDispatched = useCallback((event: RealtimeEvent) => {
@@ -283,6 +324,14 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     // 2. Làm mới cache TanStack Query theo từng nhóm sự kiện
     switch (event.type) {
+      case 'PRESENCE_UPDATE': {
+        const uid = Number(event.payload?.userId);
+        if (uid > 0) {
+          setOnlineUsers((prev) => ({ ...prev, [uid]: Boolean(event.payload?.isOnline) }));
+        }
+        break;
+      }
+
       case 'NOTIFICATION_NEW':
       case 'NOTIFICATION_READ':
       case 'NOTIFICATION_ALL_READ':
@@ -400,6 +449,7 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ws.onopen = () => {
         setStatus('connected');
         reconnectAttemptsRef.current = 0;
+        ws.send(JSON.stringify({ type: 'ROOM_SUBSCRIBE', room: 'presence' }));
 
         // Gửi gói ping heartbeat mỗi 25 giây để giữ kết nối không bị ngắt do timeout
         if (pingIntervalRef.current) clearInterval(pingIntervalRef.current);
@@ -489,6 +539,10 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       value={{
         status,
         onlineCount,
+        onlineUsers,
+        checkOnlineStatus,
+        subscribeRoom,
+        unsubscribeRoom,
         send,
         on,
         playNotificationSound,

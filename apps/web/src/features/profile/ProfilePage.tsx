@@ -26,10 +26,11 @@ import {
   CheckCircle
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useRealtime } from '../../context/RealtimeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { EditProfileModal } from './EditProfileModal';
 import { profileApi, badgeApi, voteApi, followApi, directMessageApi, studentReputationApi, FollowStats, FollowUserItem } from '../../services/api/studentApi';
-import { questionApi, contentMediaApi, contentModerationApi, QuarantinedItemDto } from '../../services/api/contentApi';
+import { questionApi, contentMediaApi, contentModerationApi, QuarantinedItemDto, socialFeedApi, TimelineActivityDto } from '../../services/api/contentApi';
 import { apiClient } from '../../services/api/client';
 import { normalizeMediaUrl, validateImage, IMAGE_ACCEPT } from '../../utils/mediaUtils';
 import { resolveUserMajorName, FPT_CAMPUSES } from '../../utils/taxonomyUtils';
@@ -149,7 +150,35 @@ export const ProfilePage: React.FC = () => {
 
   // Quick cover upload state
   const [isUploadingQuickCover, setIsUploadingQuickCover] = useState(false);
-  const [activeTab, setActiveTab] = useState<'overview' | 'questions' | 'answers' | 'badges' | 'votes' | 'quarantine'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'timeline' | 'questions' | 'answers' | 'badges' | 'votes' | 'quarantine'>('overview');
+  const [timelineItems, setTimelineItems] = useState<TimelineActivityDto[]>([]);
+  const [timelineLoading, setTimelineLoading] = useState(false);
+  const { onlineUsers, checkOnlineStatus } = useRealtime();
+
+  useEffect(() => {
+    if (!targetUserId || targetUserId <= 0) return;
+    void checkOnlineStatus([targetUserId]);
+  }, [targetUserId, checkOnlineStatus]);
+
+  useEffect(() => {
+    if (activeTab !== 'timeline' || !targetUserId || targetUserId <= 0) return;
+    let active = true;
+    setTimelineLoading(true);
+    socialFeedApi
+      .getUserTimeline(targetUserId, 1, 25)
+      .then((res) => {
+        if (active) setTimelineItems(res.items || []);
+      })
+      .catch(() => {
+        if (active) setTimelineItems([]);
+      })
+      .finally(() => {
+        if (active) setTimelineLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeTab, targetUserId]);
 
   // Quarantine & Appeals State
   const [quarantinedItems, setQuarantinedItems] = useState<QuarantinedItemDto[]>([]);
@@ -816,6 +845,12 @@ export const ProfilePage: React.FC = () => {
                   <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100">
                     {profileData.fullName}
                   </h2>
+                  {targetUserId > 0 && onlineUsers[targetUserId] && (
+                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                      Đang trực tuyến
+                    </span>
+                  )}
                   <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800">
                     {t(profileData.role) || profileData.role}
                   </span>
@@ -922,6 +957,7 @@ export const ProfilePage: React.FC = () => {
         <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3 overflow-x-auto">
           {[
             { id: 'overview', label: t('Tổng quan') },
+            { id: 'timeline', label: 'Dòng thời gian' },
             { id: 'questions', label: `${t('Câu hỏi')} (${questions.length})` },
             { id: 'answers', label: `${t('Câu trả lời')} (${answers.length})` },
             { id: 'badges', label: `${t('Huy hiệu')} (${userBadges.length})` },
@@ -943,6 +979,63 @@ export const ProfilePage: React.FC = () => {
             </button>
           ))}
         </div>
+
+        {/* Tab: Activity Timeline */}
+        {activeTab === 'timeline' && (
+          <div className="pt-5">
+            {timelineLoading ? (
+              <div className="flex items-center justify-center py-10 text-slate-400">
+                <Loader2 className="w-5 h-5 animate-spin mr-2" />
+                <span className="text-xs">Đang tải dòng thời gian hoạt động...</span>
+              </div>
+            ) : timelineItems.length === 0 ? (
+              <div className="text-center py-10 text-slate-400 text-xs">
+                Chưa có hoạt động công khai nào gần đây.
+              </div>
+            ) : (
+              <div className="relative pl-6 border-l-2 border-slate-200 dark:border-slate-700 space-y-5">
+                {timelineItems.map((act, idx) => {
+                  const linkTo =
+                    act.targetType === 'ARTICLE'
+                      ? `/articles/${act.targetId}`
+                      : act.targetType === 'WORKFLOW'
+                      ? `/workflows/${act.targetId}`
+                      : `/discussions/${act.parentQuestionId || act.targetId}`;
+
+                  const labelMap: Record<string, string> = {
+                    ASKED_QUESTION: 'Đã đặt câu hỏi',
+                    ANSWERED_QUESTION: 'Đã trả lời câu hỏi',
+                    PUBLISHED_ARTICLE: 'Đã đăng bài viết',
+                    PUBLISHED_WORKFLOW: 'Đã chia sẻ quy trình',
+                  };
+
+                  return (
+                    <div key={`${act.activityType}-${act.targetId}-${idx}`} className="relative">
+                      <span className="absolute -left-[31px] top-1.5 w-3.5 h-3.5 rounded-full bg-orange-500 border-2 border-white dark:border-slate-900" />
+                      <div className="rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-4 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                          <span className="font-semibold text-orange-600 dark:text-orange-400">
+                            {labelMap[act.activityType] || act.activityType}
+                          </span>
+                          <span>{formatDate(act.createdAt)}</span>
+                        </div>
+                        <Link
+                          to={linkTo}
+                          className="block text-sm font-bold text-slate-900 dark:text-slate-100 hover:text-blue-600 dark:hover:text-blue-400"
+                        >
+                          {act.title}
+                        </Link>
+                        {act.preview && (
+                          <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2">{act.preview}</p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Tab 1: Overview - Rich Dashboard with contributions, recent questions, answers and achievements */}
         {activeTab === 'overview' && (

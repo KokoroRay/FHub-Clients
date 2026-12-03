@@ -30,6 +30,8 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useRealtime } from '../../context/RealtimeContext';
+import { MentionInput, MentionText } from '../../components/common/MentionInput';
 import { apiClient } from '../../services/api/client';
 import { useLanguage } from '../../context/LanguageContext';
 import { SeriesSidebarCard } from '../../components/common/SeriesSidebarCard';
@@ -117,6 +119,89 @@ export const QuestionDetailPage: React.FC = () => {
   const [isSavingEditQuestion, setIsSavingEditQuestion] = useState(false);
   const [editQuestionError, setEditQuestionError] = useState<string | null>(null);
   const [authorProfiles, setAuthorProfiles] = useState<Record<number, { fullName: string; avatarUrl?: string; campus?: string; role?: string }>>({});
+  const { subscribeRoom, unsubscribeRoom, send: sendRealtime, on: onRealtime } = useRealtime();
+  const [isSomeoneTyping, setIsSomeoneTyping] = useState(false);
+
+  useEffect(() => {
+    if (!id) return;
+    const numId = Number(id.replace(/\D/g, ''));
+    if (!numId) return;
+
+    const room = `post:QUESTION:${numId}`;
+    subscribeRoom(room);
+
+    let typingTimer: number | undefined;
+    const offTyping = onRealtime('POST_TYPING', (evt) => {
+      if (evt.payload?.room !== room) return;
+      const typing = Boolean(evt.payload?.isTyping);
+      setIsSomeoneTyping(typing);
+      if (typingTimer) window.clearTimeout(typingTimer);
+      if (typing) {
+        typingTimer = window.setTimeout(() => setIsSomeoneTyping(false), 3000);
+      }
+    });
+
+    const offLive = onRealtime('POST_LIVE_UPDATE', async (evt) => {
+      const action = evt.payload?.action;
+      if (action === 'ANSWER_CREATED' || action === 'COMMENT_CREATED') {
+        try {
+          const freshAnswers = await questionApi.getAnswers(numId);
+          if (Array.isArray(freshAnswers)) {
+            setAnswers((prev) => {
+              const prevMap = new Map(prev.map((a) => [String(a.id), a]));
+              return freshAnswers.map((fa: any) => {
+                const aid = String(fa.answerId || fa.id);
+                const existing = prevMap.get(aid);
+                return existing
+                  ? { ...existing, content: fa.body || existing.content, comments: fa.comments || existing.comments }
+                  : {
+                      id: aid,
+                      questionId: String(numId),
+                      content: fa.body || '',
+                      author: {
+                        id: String(fa.authorUserId || 0),
+                        fullName: fa.authorDisplayName || `Sinh viên #${fa.authorUserId}`,
+                        avatarUrl: fa.authorAvatarUrl || '',
+                        role: fa.authorRole || 'Student',
+                        karma: 0,
+                      } as any,
+                      createdAt: fa.createdAt || new Date().toISOString(),
+                      upvotes: fa.upvoteCount || 0,
+                      downvotes: fa.downvoteCount || 0,
+                      isBestAnswer: Boolean(fa.isBestAnswer),
+                      isModVerified: Boolean(fa.isModeratorVerified),
+                      comments: fa.comments || [],
+                    };
+              });
+            });
+          }
+        } catch {
+          // Bỏ qua nếu refresh nền thất bại
+        }
+      } else if (action === 'VOTE_UPDATED' && evt.payload?.vote) {
+        const v = evt.payload.vote;
+        const targetId = Number(evt.payload.targetId);
+        if (evt.payload.targetType === 'QUESTION' && targetId === numId) {
+          setQuestion((prev: any) =>
+            prev
+              ? {
+                  ...prev,
+                  upvotes: v.upvotes ?? prev.upvotes,
+                  downvotes: v.downvotes ?? prev.downvotes,
+                }
+              : prev,
+          );
+        }
+      }
+    });
+
+    return () => {
+      if (typingTimer) window.clearTimeout(typingTimer);
+      offTyping();
+      offLive();
+      unsubscribeRoom(room);
+    };
+  }, [id, subscribeRoom, unsubscribeRoom, onRealtime]);
 
   const KNOWN_SEED_USERS: Record<number, string> = {
     1: 'Nguyễn Văn An',
@@ -1362,7 +1447,7 @@ export const QuestionDetailPage: React.FC = () => {
                         <div className="flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-200">
                           <CornerDownRight className="w-3 h-3 text-slate-400 shrink-0" />
                           <span className="shrink-0">{getAuthorDisplayName(cmt.author.id, cmt.author.fullName)}:</span>
-                          <span className="font-normal text-slate-600 dark:text-slate-300 flex-1">{cmt.content}</span>
+                          <MentionText text={cmt.content} className="font-normal text-slate-600 dark:text-slate-300 flex-1" />
                           <span className="text-[10px] text-slate-400 shrink-0 ml-auto">{formatDate(cmt.createdAt)}</span>
                           <ContentActionMenu
                             targetType="OTHER"
@@ -1388,14 +1473,20 @@ export const QuestionDetailPage: React.FC = () => {
               )}
 
               {/* Inline Add Comment Input */}
-              <div className="flex items-center gap-2 pt-2">
-                <input
-                  type="text"
-                  placeholder={t('Write a reply to the support team...')}
-                  value={commentInputs[ans.id] || ''}
-                  onChange={(e) => setCommentInputs({ ...commentInputs, [ans.id]: e.target.value })}
-                  className="flex-1 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-blue-600"
-                />
+              <div className="flex items-start gap-2 pt-2">
+                <div className="flex-1">
+                  <MentionInput
+                    rows={1}
+                    placeholder={t('Write a reply to the support team...')}
+                    value={commentInputs[ans.id] || ''}
+                    onChange={(val) => setCommentInputs({ ...commentInputs, [ans.id]: val })}
+                    onTypingChange={(isTyping) => {
+                      const numId = Number((id || '').replace(/\D/g, ''));
+                      if (numId > 0) sendRealtime('POST_TYPING', { isTyping }, { room: `post:QUESTION:${numId}` });
+                    }}
+                    className="py-1.5 text-xs"
+                  />
+                </div>
                 <Button size="sm" variant="secondary" onClick={() => handleAddComment(ans.id)}>{t('common.send', 'Gửi')}</Button>
               </div>
             </CardBody>
@@ -1485,12 +1576,21 @@ export const QuestionDetailPage: React.FC = () => {
                 </button>
               </div>
 
-              <Textarea
-                placeholder={t('questions.answerPlaceholder', 'Nhập nội dung giải đáp chi tiết, hướng dẫn từng bước và kèm code snippet mẫu...')}
+              <MentionInput
+                placeholder={t('questions.answerPlaceholder', 'Nhập nội dung giải đáp chi tiết, hướng dẫn từng bước và kèm code snippet mẫu... (gõ @ để gắn thẻ)')}
                 rows={6}
                 value={newAnswerContent}
-                onChange={(e) => setNewAnswerContent(e.target.value)}
+                onChange={(val) => setNewAnswerContent(val)}
+                onTypingChange={(isTyping) => {
+                  const numId = Number((id || '').replace(/\D/g, ''));
+                  if (numId > 0) sendRealtime('POST_TYPING', { isTyping }, { room: `post:QUESTION:${numId}` });
+                }}
               />
+              {isSomeoneTyping && (
+                <p className="text-[11px] italic text-emerald-600 dark:text-emerald-400 animate-pulse pt-1">
+                  Đang có người nhập câu trả lời hoặc bình luận...
+                </p>
+              )}
             </div>
           ) : (
             <div className="p-4 bg-slate-50 dark:bg-slate-800/40 rounded-xl min-h-[160px] text-xs sm:text-sm text-slate-700 dark:text-slate-300">

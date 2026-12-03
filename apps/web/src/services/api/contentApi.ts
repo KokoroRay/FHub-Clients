@@ -916,3 +916,64 @@ export const contentModerationApi = {
     return res.data.data;
   },
 };
+
+export interface SocialFeedPostDto {
+  type: 'QUESTION' | 'ARTICLE' | 'WORKFLOW';
+  numericId: number;
+  id: string;
+  title: string;
+  summary: string;
+  createdAt: string;
+  authorUserId?: number;
+  courseId?: number;
+  status: string;
+  isAnonymous: boolean;
+  isPinned: boolean;
+  answerCount: number;
+  commentCount: number;
+  viewCount: number;
+  coverImageUrl?: string;
+  hotScore: number;
+}
+
+export interface TimelineActivityDto {
+  activityType: 'ASKED_QUESTION' | 'ANSWERED_QUESTION' | 'PUBLISHED_ARTICLE' | 'PUBLISHED_WORKFLOW';
+  targetType: 'QUESTION' | 'ARTICLE' | 'WORKFLOW';
+  targetId: number;
+  parentQuestionId?: number;
+  title: string;
+  preview: string;
+  createdAt: string;
+  courseId?: number;
+  status: string;
+}
+
+export const socialFeedApi = {
+  getTrending: async (limit = 20, courseId?: number): Promise<SocialFeedPostDto[]> => {
+    const res = await apiClient.get<ApiResponse<{ items: SocialFeedPostDto[] }>>('/api/content/feed/trending', {
+      params: { limit, courseId },
+    });
+    return res.data.data?.items || [];
+  },
+
+  getFollowing: async (req: {
+    authorUserIds: number[];
+    courseIds: number[];
+    page?: number;
+    pageSize?: number;
+  }): Promise<{ items: SocialFeedPostDto[]; total: number }> => {
+    const res = await apiClient.post<ApiResponse<{ items: SocialFeedPostDto[]; total: number }>>(
+      '/api/content/feed/following',
+      req,
+    );
+    return res.data.data || { items: [], total: 0 };
+  },
+
+  getUserTimeline: async (userId: number, page = 1, pageSize = 20): Promise<{ items: TimelineActivityDto[]; total: number }> => {
+    const res = await apiClient.get<ApiResponse<{ items: TimelineActivityDto[]; total: number }>>(
+      `/api/content/feed/timeline/${userId}`,
+      { params: { page, pageSize } },
+    );
+    return res.data.data || { items: [], total: 0 };
+  },
+};

@@ -28,8 +28,9 @@ import { useAuth } from '../../context/AuthContext';
 import { apiClient } from '../../services/api/client';
 import { useLanguage } from '../../context/LanguageContext';
 import { useRealtime } from '../../context/RealtimeContext';
-import { questionApi, articleApi, workflowApi } from '../../services/api/contentApi';
-import { profileApi, voteApi, bookmarkApi, notificationApi } from '../../services/api/studentApi';
+import { questionApi, articleApi, workflowApi, socialFeedApi } from '../../services/api/contentApi';
+import { profileApi, voteApi, bookmarkApi, notificationApi, followApi } from '../../services/api/studentApi';
+import { PeopleYouMayKnowCard } from './PeopleYouMayKnowCard';
 import { AskQuestionModal } from '../discussions/AskQuestionModal';
 import { ContentActionMenu } from '../../components/common/ContentActionMenu';
 import { SocialShareModal } from '../../components/common/SocialShareModal';
@@ -117,7 +118,8 @@ export const FeedPage: React.FC = () => {
 
   // State bộ lọc nguồn nội dung và chế độ sắp xếp bảng tin
   const [contentTypeFilter, setContentTypeFilter] = useState<FeedContentType>('ALL');
-  const [feedSort, setFeedSort] = useState<'forYou' | 'newest' | 'votes' | 'unanswered'>('forYou');
+  const [feedSort, setFeedSort] = useState<'forYou' | 'following' | 'trending' | 'newest' | 'votes' | 'unanswered'>('forYou');
+  const { onlineUsers, checkOnlineStatus } = useRealtime();
 
   // State danh sách mục bảng tin và phân trang (Pagination)
   const [feedItems, setFeedItems] = useState<UnifiedFeedItem[]>([]);
@@ -166,28 +168,78 @@ export const FeedPage: React.FC = () => {
       if (targetPage === 1) setLoading(true);
       else setLoadingMore(true);
 
-      const fetchQuestions = contentTypeFilter === 'ALL' || contentTypeFilter === 'QUESTION';
-      const fetchArticles = contentTypeFilter === 'ALL' || contentTypeFilter === 'ARTICLE';
-      const fetchWorkflows = contentTypeFilter === 'ALL' || contentTypeFilter === 'WORKFLOW';
-
-      const qPageSize = contentTypeFilter === 'QUESTION' ? 12 : 6;
-      const aPageSize = contentTypeFilter === 'ARTICLE' ? 12 : 4;
-      const wPageSize = contentTypeFilter === 'WORKFLOW' ? 12 : 4;
-
-      const qParams: any = {
-        pageNumber: targetPage,
-        pageSize: qPageSize,
-        sortBy: feedSort === 'votes' ? 'views' : 'newest',
-      };
-
-      const [questionsRes, articlesRes, workflowsRes] = await Promise.allSettled([
-        fetchQuestions ? questionApi.getQuestions(qParams) : Promise.resolve({ items: [] }),
-        fetchArticles ? articleApi.getArticles({ pageNumber: targetPage, pageSize: aPageSize, status: 'PUBLISHED' }) : Promise.resolve({ items: [] }),
-        fetchWorkflows ? workflowApi.getWorkflows({ pageNumber: targetPage, pageSize: wPageSize, status: 'PUBLISHED' }) : Promise.resolve({ items: [] }),
-      ]);
-
       const newUnifiedItems: UnifiedFeedItem[] = [];
       let sourceHadMore = false;
+
+      if (feedSort === 'trending' && targetPage === 1) {
+        const trendingItems = await socialFeedApi.getTrending(20);
+        trendingItems.forEach((tItem) => {
+          newUnifiedItems.push({
+            type: tItem.type,
+            id: tItem.id,
+            numericId: tItem.numericId,
+            title: tItem.title,
+            summary: tItem.summary,
+            createdAt: tItem.createdAt,
+            authorUserId: tItem.authorUserId,
+            courseId: tItem.courseId,
+            status: tItem.status,
+            isAnonymous: tItem.isAnonymous,
+            isPinned: tItem.isPinned,
+            answerCount: tItem.answerCount,
+            coverImageUrl: tItem.coverImageUrl ? normalizeMediaUrl(tItem.coverImageUrl) : undefined,
+          });
+        });
+      } else if (feedSort === 'following') {
+        const myId = Number(currentUser?.id || 0);
+        const followingRes = myId > 0 ? await followApi.getFollowing(myId, 1, 100) : { items: [] };
+        const authorUserIds = (followingRes?.items || [])
+          .map((u: any) => Number(u.user_id || u.userId))
+          .filter((id: number) => id > 0);
+        const res = await socialFeedApi.getFollowing({
+          authorUserIds,
+          courseIds: [],
+          page: targetPage,
+          pageSize: 15,
+        });
+        sourceHadMore = (res.items?.length || 0) >= 15;
+        (res.items || []).forEach((fItem) => {
+          newUnifiedItems.push({
+            type: fItem.type,
+            id: fItem.id,
+            numericId: fItem.numericId,
+            title: fItem.title,
+            summary: fItem.summary,
+            createdAt: fItem.createdAt,
+            authorUserId: fItem.authorUserId,
+            courseId: fItem.courseId,
+            status: fItem.status,
+            isAnonymous: fItem.isAnonymous,
+            isPinned: fItem.isPinned,
+            answerCount: fItem.answerCount,
+            coverImageUrl: fItem.coverImageUrl ? normalizeMediaUrl(fItem.coverImageUrl) : undefined,
+          });
+        });
+      } else {
+        const fetchQuestions = contentTypeFilter === 'ALL' || contentTypeFilter === 'QUESTION';
+        const fetchArticles = contentTypeFilter === 'ALL' || contentTypeFilter === 'ARTICLE';
+        const fetchWorkflows = contentTypeFilter === 'ALL' || contentTypeFilter === 'WORKFLOW';
+
+        const qPageSize = contentTypeFilter === 'QUESTION' ? 12 : 6;
+        const aPageSize = contentTypeFilter === 'ARTICLE' ? 12 : 4;
+        const wPageSize = contentTypeFilter === 'WORKFLOW' ? 12 : 4;
+
+        const qParams: any = {
+          pageNumber: targetPage,
+          pageSize: qPageSize,
+          sortBy: feedSort === 'votes' ? 'views' : 'newest',
+        };
+
+        const [questionsRes, articlesRes, workflowsRes] = await Promise.allSettled([
+          fetchQuestions ? questionApi.getQuestions(qParams) : Promise.resolve({ items: [] }),
+          fetchArticles ? articleApi.getArticles({ pageNumber: targetPage, pageSize: aPageSize, status: 'PUBLISHED' }) : Promise.resolve({ items: [] }),
+          fetchWorkflows ? workflowApi.getWorkflows({ pageNumber: targetPage, pageSize: wPageSize, status: 'PUBLISHED' }) : Promise.resolve({ items: [] }),
+        ]);
 
       // 1. Xử lý và chuẩn hóa danh sách Câu hỏi
       if (questionsRes.status === 'fulfilled' && questionsRes.value?.items) {
@@ -305,6 +357,14 @@ export const FeedPage: React.FC = () => {
         }
         return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       });
+      }
+
+      const authorIdsForPresence = newUnifiedItems
+        .filter((i) => !i.isAnonymous && i.authorUserId && i.authorUserId > 0)
+        .map((i) => Number(i.authorUserId));
+      if (authorIdsForPresence.length > 0) {
+        void checkOnlineStatus(authorIdsForPresence);
+      }
 
       if (append) {
         setFeedItems((prev) => {
@@ -851,6 +911,26 @@ export const FeedPage: React.FC = () => {
               {t('feed.forYou', 'Dành cho bạn')}
             </button>
             <button
+              onClick={() => setFeedSort('following')}
+              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                feedSort === 'following'
+                  ? 'bg-blue-100/70 text-[#0076D1] dark:bg-blue-950/60 dark:text-blue-400 font-bold'
+                  : 'hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              Đang theo dõi
+            </button>
+            <button
+              onClick={() => setFeedSort('trending')}
+              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                feedSort === 'trending'
+                  ? 'bg-blue-100/70 text-[#0076D1] dark:bg-blue-950/60 dark:text-blue-400 font-bold'
+                  : 'hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              Xu hướng
+            </button>
+            <button
               onClick={() => setFeedSort('newest')}
               className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
                 feedSort === 'newest'
@@ -981,11 +1061,19 @@ export const FeedPage: React.FC = () => {
                             }}
                           >
                             <div className="flex items-center gap-2 group cursor-pointer">
-                              <img
-                                src={normalizeMediaUrl(authorAvatar) || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'}
-                                alt={authorName}
-                                className="w-6 h-6 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700 group-hover:ring-2 group-hover:ring-[#0076D1] transition-all"
-                              />
+                              <div className="relative shrink-0">
+                                <img
+                                  src={normalizeMediaUrl(authorAvatar) || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'}
+                                  alt={authorName}
+                                  className="w-6 h-6 rounded-full object-cover border border-slate-200 dark:border-slate-700"
+                                />
+                                {authorId > 0 && onlineUsers[authorId] && (
+                                  <span
+                                    title="Đang trực tuyến"
+                                    className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900"
+                                  />
+                                )}
+                              </div>
                               <span className="font-bold text-slate-800 dark:text-slate-200 group-hover:text-[#0076D1] dark:group-hover:text-blue-400 group-hover:underline transition-colors">
                                 {authorName}
                               </span>
@@ -1177,6 +1265,9 @@ export const FeedPage: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Gợi ý kết nối (People You May Know) */}
+      <PeopleYouMayKnowCard />
 
       {/* Modal chia sẻ liên kết bài viết */}
       {shareModalData && (
