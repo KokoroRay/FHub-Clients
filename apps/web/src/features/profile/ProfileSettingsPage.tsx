@@ -25,6 +25,7 @@ import { useTheme, AppTheme } from '../../context/ThemeContext';
 import { profileApi } from '../../services/api/studentApi';
 import { authApi } from '../../services/api/adminApi';
 import { getHideOutOfMajorCompactSetting, setHideOutOfMajorCompactSetting } from '../../utils/courseFilter';
+import { getFeedVisibilitySettings, setFeedVisibilitySettings, FeedVisibilitySettings } from '../../utils/feedVisibility';
 import { ManualVerificationCard } from './ManualVerificationCard';
 
 export const ProfileSettingsPage: React.FC = () => {
@@ -38,6 +39,7 @@ export const ProfileSettingsPage: React.FC = () => {
   const [emailNotifications, setEmailNotifications] = useState(true);
   const [inAppNotifications, setInAppNotifications] = useState(true);
   const [hideOutOfMajorCompact, setHideOutOfMajorCompact] = useState<boolean>(getHideOutOfMajorCompactSetting);
+  const [feedVisibility, setFeedVisibility] = useState<FeedVisibilitySettings>(getFeedVisibilitySettings);
 
   // Privacy & Visibility
   const [profileVisibility, setProfileVisibility] = useState<'public' | 'community'>('public');
@@ -503,6 +505,57 @@ export const ProfileSettingsPage: React.FC = () => {
                   className="w-4 h-4 rounded text-[#0076D1] focus:ring-blue-200 border-slate-300 dark:border-slate-600 cursor-pointer mt-0.5"
                 />
               </label>
+
+              {/* Tùy chỉnh ẩn các thành phần trên Bảng tin chung */}
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
+                <div className="flex items-center gap-1.5">
+                  <Eye className="w-3.5 h-3.5 text-[#0076D1]" />
+                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    Tùy chỉnh hiển thị Bảng tin chung
+                  </span>
+                </div>
+
+                {[
+                  {
+                    key: 'hideWelcomeBanner' as const,
+                    label: 'Ẩn Banner chào mừng quay lại',
+                    desc: 'Ẩn thẻ "Chào mừng trở lại FHub" và thông tin nhanh ở đầu bảng tin.',
+                  },
+                  {
+                    key: 'hideQuickShortcuts' as const,
+                    label: 'Ẩn Phím tắt truy cập nhanh',
+                    desc: 'Ẩn lưới 8 phân hệ học tập truy cập nhanh trên bảng tin.',
+                  },
+                  {
+                    key: 'hideResourceLibrary' as const,
+                    label: 'Ẩn Kho lưu trữ tài liệu học tập FPT',
+                    desc: 'Ẩn banner giới thiệu Kho lưu trữ tài liệu học tập FPT trên bảng tin.',
+                  },
+                ].map((opt) => (
+                  <label key={opt.key} className="flex items-start justify-between cursor-pointer group pl-5">
+                    <div className="pr-4">
+                      <span className="text-xs font-medium text-slate-700 dark:text-slate-300 group-hover:text-[#0076D1] transition-colors">
+                        {opt.label}
+                      </span>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
+                        {opt.desc}
+                      </p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={feedVisibility[opt.key]}
+                      onChange={(e) => {
+                        const next = { ...feedVisibility, [opt.key]: e.target.checked };
+                        setFeedVisibility(next);
+                        setFeedVisibilitySettings(next);
+                        setIsSaved(true);
+                        setTimeout(() => setIsSaved(false), 2000);
+                      }}
+                      className="w-4 h-4 rounded text-[#0076D1] focus:ring-blue-200 border-slate-300 dark:border-slate-600 cursor-pointer mt-0.5"
+                    />
+                  </label>
+                ))}
+              </div>
             </div>
           </div>
 

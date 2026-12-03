@@ -37,6 +37,7 @@ import { UserHoverCard } from '../../components/common/UserHoverCard';
 import { normalizeMediaUrl } from '../../utils/mediaUtils';
 import { resolveUserMajorName } from '../../utils/taxonomyUtils';
 import { extractStudentIdFromEmail, formatDisplayDate, calculateReadingTime, isUserAlumni } from '../../utils/fptEmailValidator';
+import { getFeedVisibilitySettings, FEED_VISIBILITY_EVENT, FeedVisibilitySettings } from '../../utils/feedVisibility';
 
 // Component hiển thị ảnh bìa bài viết trên bảng tin (tự ẩn nếu ảnh lỗi)
 const ArticleFeedCover: React.FC<{ url: string; title: string; onClick: () => void }> = ({ url, title, onClick }) => {
@@ -118,7 +119,31 @@ export const FeedPage: React.FC = () => {
   // State bộ lọc nguồn nội dung và chế độ sắp xếp bảng tin
   const [contentTypeFilter, setContentTypeFilter] = useState<FeedContentType>('ALL');
   const [feedSort, setFeedSort] = useState<'forYou' | 'following' | 'trending' | 'newest' | 'votes' | 'unanswered'>('forYou');
+  const [openDropdown, setOpenDropdown] = useState<'type' | 'sort' | null>(null);
+  const filterBarRef = useRef<HTMLDivElement | null>(null);
+  const [feedVisibility, setFeedVisibility] = useState<FeedVisibilitySettings>(getFeedVisibilitySettings);
   const { onlineUsers, checkOnlineStatus } = useRealtime();
+
+  useEffect(() => {
+    const syncVisibility = () => setFeedVisibility(getFeedVisibilitySettings());
+    window.addEventListener(FEED_VISIBILITY_EVENT, syncVisibility);
+    window.addEventListener('storage', syncVisibility);
+    return () => {
+      window.removeEventListener(FEED_VISIBILITY_EVENT, syncVisibility);
+      window.removeEventListener('storage', syncVisibility);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!openDropdown) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (filterBarRef.current && !filterBarRef.current.contains(e.target as Node)) {
+        setOpenDropdown(null);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [openDropdown]);
 
   // State danh sách mục bảng tin và phân trang (Pagination)
   const [feedItems, setFeedItems] = useState<UnifiedFeedItem[]>([]);
@@ -697,6 +722,7 @@ export const FeedPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Thẻ chào mừng và thông tin sinh viên */}
+      {!feedVisibility.hideWelcomeBanner && (
       <div className="rainbow-glow-card bg-white dark:bg-[#272727] rounded-2xl p-6 border border-slate-200/90 dark:border-transparent shadow-2xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="space-y-1.5">
           <div
@@ -753,8 +779,10 @@ export const FeedPage: React.FC = () => {
           </div>
         </div>
       </div>
+      )}
 
       {/* Lối tắt điều hướng nhanh đến 8 phân hệ cốt lõi */}
+      {!feedVisibility.hideQuickShortcuts && (
       <div className="space-y-2.5">
         <div className="flex items-center justify-between px-0.5">
           <h2 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
@@ -791,8 +819,10 @@ export const FeedPage: React.FC = () => {
           })}
         </div>
       </div>
+      )}
 
       {/* Banner giới thiệu kho tài liệu học tập */}
+      {!feedVisibility.hideResourceLibrary && (
       <div className="rainbow-glow-card bg-gradient-to-r from-blue-500/10 via-indigo-500/5 to-transparent rounded-2xl p-4 sm:p-5 border border-blue-100 dark:border-blue-900/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <div className="w-10 h-10 rounded-xl bg-[#0076D1] text-white flex items-center justify-center shrink-0 shadow-xs">
@@ -816,6 +846,7 @@ export const FeedPage: React.FC = () => {
           </Link>
         </div>
       </div>
+      )}
 
       {/* Bảng tin tổng hợp cuộn vô hạn: Câu hỏi, Bài viết và Quy trình */}
       <div className="bg-white dark:bg-[#272727] rounded-2xl border border-slate-200/90 dark:border-transparent dark:hover:border-[#444444] shadow-2xs overflow-hidden transition-colors">
@@ -847,119 +878,124 @@ export const FeedPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Thanh bộ lọc loại nội dung và sắp xếp */}
-        <div className="px-4 py-3 bg-slate-50/60 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          {/* Các tab lọc nguồn nội dung */}
-          <div className="flex flex-wrap items-center bg-slate-200/70 dark:bg-slate-800 p-1 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 gap-1">
+        {/* Thanh bộ lọc loại nội dung và sắp xếp (thu gọn dạng dropdown) */}
+        <div
+          ref={filterBarRef}
+          className="px-4 py-2.5 bg-slate-50/60 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2"
+        >
+          {/* Dropdown chọn loại nội dung */}
+          <div className="relative">
             <button
-              onClick={() => setContentTypeFilter('ALL')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                contentTypeFilter === 'ALL'
-                  ? 'bg-white dark:bg-slate-700 text-[#0076D1] dark:text-blue-400 shadow-xs font-bold'
-                  : 'hover:text-slate-900 dark:hover:text-white'
-              }`}
+              type="button"
+              onClick={() => setOpenDropdown((prev) => (prev === 'type' ? null : 'type'))}
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-[#0076D1] transition-colors cursor-pointer shadow-2xs"
             >
-              {t('feed.allSources', 'Tất cả')}
+              <span className="text-slate-400 font-normal">Hiển thị:</span>
+              <span className="text-[#0076D1] dark:text-blue-400 font-bold">
+                {contentTypeFilter === 'ALL'
+                  ? t('feed.allSources', 'Tất cả')
+                  : contentTypeFilter === 'QUESTION'
+                  ? t('nav.questions', 'Hỏi đáp & Thảo luận')
+                  : contentTypeFilter === 'ARTICLE'
+                  ? t('nav.articles', 'Bài viết')
+                  : t('nav.workflows', 'Quy trình')}
+              </span>
+              <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${openDropdown === 'type' ? 'rotate-180' : ''}`} />
             </button>
-            <button
-              onClick={() => setContentTypeFilter('QUESTION')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
-                contentTypeFilter === 'QUESTION'
-                  ? 'bg-white dark:bg-slate-700 text-[#0076D1] dark:text-blue-400 shadow-xs font-bold'
-                  : 'hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <HelpCircle className="w-3.5 h-3.5 text-blue-500" />
-              <span>{t('nav.questions', 'Hỏi đáp')}</span>
-            </button>
-            <button
-              onClick={() => setContentTypeFilter('ARTICLE')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
-                contentTypeFilter === 'ARTICLE'
-                  ? 'bg-white dark:bg-slate-700 text-[#0076D1] dark:text-blue-400 shadow-xs font-bold'
-                  : 'hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <FileCode className="w-3.5 h-3.5 text-pink-500" />
-              <span>{t('nav.articles', 'Bài viết')}</span>
-            </button>
-            <button
-              onClick={() => setContentTypeFilter('WORKFLOW')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
-                contentTypeFilter === 'WORKFLOW'
-                  ? 'bg-white dark:bg-slate-700 text-[#0076D1] dark:text-blue-400 shadow-xs font-bold'
-                  : 'hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <Layers className="w-3.5 h-3.5 text-indigo-500" />
-              <span>{t('nav.workflows', 'Quy trình')}</span>
-            </button>
+
+            {openDropdown === 'type' && (
+              <div className="absolute left-0 mt-1.5 w-52 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg py-1 z-30">
+                {[
+                  { id: 'ALL' as const, label: t('feed.allSources', 'Tất cả'), icon: Compass, color: 'text-slate-500' },
+                  { id: 'QUESTION' as const, label: t('nav.questions', 'Hỏi đáp & Thảo luận'), icon: HelpCircle, color: 'text-blue-500' },
+                  { id: 'ARTICLE' as const, label: t('nav.articles', 'Bài viết'), icon: FileCode, color: 'text-pink-500' },
+                  { id: 'WORKFLOW' as const, label: t('nav.workflows', 'Quy trình'), icon: Layers, color: 'text-indigo-500' },
+                ].map((opt) => {
+                  const Icon = opt.icon;
+                  const active = contentTypeFilter === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        setContentTypeFilter(opt.id);
+                        setOpenDropdown(null);
+                      }}
+                      className={`w-full flex items-center justify-between px-3 py-2 text-xs text-left transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-blue-50/80 dark:bg-blue-950/50 text-[#0076D1] dark:text-blue-400 font-bold'
+                          : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2">
+                        <Icon className={`w-3.5 h-3.5 ${opt.color}`} />
+                        {opt.label}
+                      </span>
+                      {active && <Check className="w-3.5 h-3.5" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
-          {/* Nút chọn tiêu chí sắp xếp */}
-          <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
-            <span className="text-[11px] text-slate-400 mr-1">{t('common.sort', 'Sắp xếp')}:</span>
+          {/* Dropdown chọn tiêu chí sắp xếp */}
+          <div className="relative">
             <button
-              onClick={() => setFeedSort('forYou')}
-              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
-                feedSort === 'forYou'
-                  ? 'bg-blue-100/70 text-[#0076D1] dark:bg-blue-950/60 dark:text-blue-400 font-bold'
-                  : 'hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
+              type="button"
+              onClick={() => setOpenDropdown((prev) => (prev === 'sort' ? null : 'sort'))}
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-[#0076D1] transition-colors cursor-pointer shadow-2xs"
             >
-              {t('feed.forYou', 'Dành cho bạn')}
+              <span className="text-slate-400 font-normal">{t('common.sort', 'Sắp xếp')}:</span>
+              <span className="text-[#0076D1] dark:text-blue-400 font-bold">
+                {feedSort === 'forYou'
+                  ? t('feed.forYou', 'Dành cho bạn')
+                  : feedSort === 'following'
+                  ? 'Đang theo dõi'
+                  : feedSort === 'trending'
+                  ? 'Xu hướng'
+                  : feedSort === 'newest'
+                  ? t('feed.recent', 'Mới nhất')
+                  : feedSort === 'votes'
+                  ? t('feed.topVoted', 'Tương tác nhiều')
+                  : t('feed.unanswered', 'Chưa trả lời')}
+              </span>
+              <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${openDropdown === 'sort' ? 'rotate-180' : ''}`} />
             </button>
-            <button
-              onClick={() => setFeedSort('following')}
-              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
-                feedSort === 'following'
-                  ? 'bg-blue-100/70 text-[#0076D1] dark:bg-blue-950/60 dark:text-blue-400 font-bold'
-                  : 'hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
-            >
-              Đang theo dõi
-            </button>
-            <button
-              onClick={() => setFeedSort('trending')}
-              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
-                feedSort === 'trending'
-                  ? 'bg-blue-100/70 text-[#0076D1] dark:bg-blue-950/60 dark:text-blue-400 font-bold'
-                  : 'hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
-            >
-              Xu hướng
-            </button>
-            <button
-              onClick={() => setFeedSort('newest')}
-              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
-                feedSort === 'newest'
-                  ? 'bg-blue-100/70 text-[#0076D1] dark:bg-blue-950/60 dark:text-blue-400 font-bold'
-                  : 'hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
-            >
-              {t('feed.recent', 'Mới nhất')}
-            </button>
-            <button
-              onClick={() => setFeedSort('votes')}
-              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
-                feedSort === 'votes'
-                  ? 'bg-blue-100/70 text-[#0076D1] dark:bg-blue-950/60 dark:text-blue-400 font-bold'
-                  : 'hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
-            >
-              {t('feed.topVoted', 'Tương tác nhiều')}
-            </button>
-            {(contentTypeFilter === 'ALL' || contentTypeFilter === 'QUESTION') && (
-              <button
-                onClick={() => setFeedSort('unanswered')}
-                className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
-                  feedSort === 'unanswered'
-                    ? 'bg-blue-100/70 text-[#0076D1] dark:bg-blue-950/60 dark:text-blue-400 font-bold'
-                    : 'hover:bg-slate-100 dark:hover:bg-slate-800'
-                }`}
-              >
-                {t('feed.unanswered', 'Chưa trả lời')}
-              </button>
+
+            {openDropdown === 'sort' && (
+              <div className="absolute right-0 mt-1.5 w-48 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg py-1 z-30">
+                {[
+                  { id: 'forYou' as const, label: t('feed.forYou', 'Dành cho bạn') },
+                  { id: 'following' as const, label: 'Đang theo dõi' },
+                  { id: 'trending' as const, label: 'Xu hướng' },
+                  { id: 'newest' as const, label: t('feed.recent', 'Mới nhất') },
+                  { id: 'votes' as const, label: t('feed.topVoted', 'Tương tác nhiều') },
+                  ...((contentTypeFilter === 'ALL' || contentTypeFilter === 'QUESTION')
+                    ? [{ id: 'unanswered' as const, label: t('feed.unanswered', 'Chưa trả lời') }]
+                    : []),
+                ].map((opt) => {
+                  const active = feedSort === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        setFeedSort(opt.id);
+                        setOpenDropdown(null);
+                      }}
+                      className={`w-full flex items-center justify-between px-3 py-2 text-xs text-left transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-blue-50/80 dark:bg-blue-950/50 text-[#0076D1] dark:text-blue-400 font-bold'
+                          : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60'
+                      }`}
+                    >
+                      <span>{opt.label}</span>
+                      {active && <Check className="w-3.5 h-3.5" />}
+                    </button>
+                  );
+                })}
+              </div>
             )}
           </div>
         </div>
