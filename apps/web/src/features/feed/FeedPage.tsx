@@ -30,7 +30,6 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useRealtime } from '../../context/RealtimeContext';
 import { questionApi, articleApi, workflowApi, socialFeedApi } from '../../services/api/contentApi';
 import { profileApi, voteApi, bookmarkApi, notificationApi, followApi } from '../../services/api/studentApi';
-import { PeopleYouMayKnowCard } from './PeopleYouMayKnowCard';
 import { AskQuestionModal } from '../discussions/AskQuestionModal';
 import { ContentActionMenu } from '../../components/common/ContentActionMenu';
 import { SocialShareModal } from '../../components/common/SocialShareModal';
@@ -1265,9 +1264,6 @@ export const FeedPage: React.FC = () => {
           )}
         </div>
       </div>
-
-      {/* Gợi ý kết nối (People You May Know) */}
-      <PeopleYouMayKnowCard />
 
       {/* Modal chia sẻ liên kết bài viết */}
       {shareModalData && (

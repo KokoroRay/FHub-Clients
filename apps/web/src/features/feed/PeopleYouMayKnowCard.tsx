@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { UserPlus, UserCheck, Users, Loader2 } from 'lucide-react';
+import { UserPlus, UserCheck, Users, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useRealtime } from '../../context/RealtimeContext';
 import { searchApi, SemanticSearchResultItem } from '../../services/api/searchApi';
@@ -14,6 +14,7 @@ export const PeopleYouMayKnowCard: React.FC = () => {
   const [candidates, setCandidates] = useState<SemanticSearchResultItem[]>([]);
   const [followedIds, setFollowedIds] = useState<Record<number, boolean>>({});
   const [loading, setLoading] = useState(true);
+  const [isCollapsed, setIsCollapsed] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -81,16 +82,27 @@ export const PeopleYouMayKnowCard: React.FC = () => {
   if (!currentUser) return null;
 
   return (
-    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
-      <div className="mb-3 flex items-center justify-between">
+    <div className="soft-ambient-glow-card bg-white dark:bg-[#272727] rounded-2xl border border-slate-200/90 dark:border-slate-800 p-4 space-y-3">
+      <button
+        type="button"
+        onClick={() => setIsCollapsed((prev) => !prev)}
+        className="w-full flex items-center justify-between gap-2 text-left cursor-pointer group"
+        title={isCollapsed ? 'Mở rộng gợi ý kết nối' : 'Thu gọn gợi ý kết nối'}
+      >
         <div className="flex items-center gap-2">
-          <Users className="h-4 w-4 text-orange-500" />
-          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Gợi ý kết nối</h3>
+          <Users className="h-3.5 w-3.5 text-orange-500" />
+          <h4 className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider group-hover:text-slate-600 dark:group-hover:text-slate-300 transition-colors">
+            GỢI Ý KẾT NỐI
+          </h4>
         </div>
-        <span className="text-[11px] text-slate-400">Cùng hệ sinh thái</span>
-      </div>
+        {isCollapsed ? (
+          <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300" />
+        ) : (
+          <ChevronUp className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300" />
+        )}
+      </button>
 
-      {loading ? (
+      {!isCollapsed && (loading ? (
         <div className="flex items-center justify-center py-6 text-slate-400">
           <Loader2 className="h-4 w-4 animate-spin" />
         </div>
@@ -160,7 +172,7 @@ export const PeopleYouMayKnowCard: React.FC = () => {
             );
           })}
         </div>
-      )}
+      ))}
     </div>
   );
 };

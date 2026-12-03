@@ -2,18 +2,18 @@ import { extractStudentIdFromEmail, formatDisplayDate } from '../../utils/fptEma
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Tag,
-  Award,
   Sparkles,
   ArrowRight,
-  Flame,
   Loader2,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useCampusDetails } from '../../hooks/useCampusDetails';
 import { normalizeMediaUrl } from '../../utils/mediaUtils';
 import { questionApi, articleApi } from '../../services/api/contentApi';
+import { PeopleYouMayKnowCard } from '../../features/feed/PeopleYouMayKnowCard';
 
 export const RightSidebar: React.FC = () => {
   const { currentUser, currentCampus } = useAuth();
@@ -42,6 +42,7 @@ export const RightSidebar: React.FC = () => {
     link: string;
   }>>([]);
   const [loadingActivities, setLoadingActivities] = useState(false);
+  const [isActivityCollapsed, setIsActivityCollapsed] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -110,13 +111,6 @@ export const RightSidebar: React.FC = () => {
     return () => { isMounted = false; };
   }, []);
 
-  const shortcuts = [
-    { name: t('sidebar.bookmarks', 'Bookmarks List'), path: '/bookmarks', icon: Tag },
-    { name: t('sidebar.preferences', 'Preferences & Privacy'), path: '/settings', icon: Sparkles },
-    { name: t('sidebar.notifications', 'Notifications Center'), path: '/notifications', icon: Award },
-    { name: t('sidebar.tickets', 'Support Tickets'), path: '/tickets', icon: Flame },
-  ];
-
   return (
     <aside className="w-[260px] shrink-0 hidden xl:block sticky top-[calc(var(--header-height,64px)+1rem)] max-h-[calc(100vh-var(--header-height,64px)-2.5rem)] overflow-y-auto overflow-x-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden pt-1 pb-4 px-1.5 space-y-4">
       {/* CARD 1: My Academic Profile */}
@@ -168,14 +162,26 @@ export const RightSidebar: React.FC = () => {
 
       {/* CARD 2: Recent Community Activity */}
       <div className="soft-ambient-glow-card bg-white dark:bg-[#272727] rounded-2xl border border-slate-200/90 dark:border-slate-800 p-4 space-y-3">
-        <div className="flex items-center gap-2">
-          <Sparkles className="w-3.5 h-3.5 text-slate-400" />
-          <h4 className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-            {t('sidebar.communityActivity', 'HOẠT ĐỘNG CỘNG ĐỒNG')}
-          </h4>
-        </div>
+        <button
+          type="button"
+          onClick={() => setIsActivityCollapsed((prev) => !prev)}
+          className="w-full flex items-center justify-between gap-2 text-left cursor-pointer group"
+          title={isActivityCollapsed ? 'Mở rộng hoạt động cộng đồng' : 'Thu gọn hoạt động cộng đồng'}
+        >
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-3.5 h-3.5 text-slate-400" />
+            <h4 className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider group-hover:text-slate-600 dark:group-hover:text-slate-300 transition-colors">
+              {t('sidebar.communityActivity', 'HOẠT ĐỘNG CỘNG ĐỒNG')}
+            </h4>
+          </div>
+          {isActivityCollapsed ? (
+            <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300" />
+          ) : (
+            <ChevronUp className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300" />
+          )}
+        </button>
 
-        {loadingActivities ? (
+        {!isActivityCollapsed && (loadingActivities ? (
           <div className="py-4 flex items-center justify-center text-xs text-slate-400 gap-1.5">
             <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0076D1]" />
             <span>{t('common.loading', 'Đang tải...')}</span>
@@ -199,37 +205,11 @@ export const RightSidebar: React.FC = () => {
               </Link>
             ))}
           </div>
-        )}
+        ))}
       </div>
 
-      {/* CARD 3: Personal Shortcuts */}
-      <div className="soft-ambient-glow-card bg-white dark:bg-[#272727] rounded-2xl border border-slate-200/90 dark:border-slate-800 p-4 space-y-2.5">
-        <div className="flex items-center gap-2">
-          <Tag className="w-3.5 h-3.5 text-slate-400" />
-          <h4 className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-            {t('sidebar.personalShortcuts', 'LỐI TẮT CỦA BẠN')}
-          </h4>
-        </div>
-
-        <div className="space-y-1">
-          {shortcuts.map((sc) => {
-            const Icon = sc.icon;
-            return (
-              <Link
-                key={sc.path}
-                to={sc.path}
-                className="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 text-xs font-medium text-slate-700 dark:text-slate-300 transition-colors group"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Icon className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#0076D1] dark:group-hover:text-blue-400 transition-colors" />
-                  <span>{sc.name}</span>
-                </div>
-                <ArrowRight className="w-3 h-3 text-slate-300 group-hover:text-[#0076D1] dark:group-hover:text-blue-400 group-hover:translate-x-0.5 transition-all" />
-              </Link>
-            );
-          })}
-        </div>
-      </div>
+      {/* CARD 3: Gợi ý kết nối (thay thế Lối tắt của bạn) */}
+      <PeopleYouMayKnowCard />
     </aside>
   );
 };
