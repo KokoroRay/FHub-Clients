@@ -1,6 +1,6 @@
 import { apiClient } from './client';
 
-export type SemanticEntityType = 'COURSE' | 'USER' | 'ARTICLE' | 'QUESTION' | 'STUDY_MATERIAL';
+export type SemanticEntityType = 'COURSE' | 'USER' | 'ARTICLE' | 'QUESTION' | 'STUDY_MATERIAL' | 'WORKFLOW';
 
 export interface SemanticSearchRequest {
   query: string;
@@ -54,6 +54,18 @@ export interface SemanticSearchResultItem {
   created_at?: string;
 }
 
+export interface RecommendationRequest {
+  user_id?: number;
+  campus_id?: number;
+  major_id?: number;
+  major_name?: string;
+  course_codes?: string[];
+  interest_keywords?: string[];
+  entity_types?: SemanticEntityType[];
+  limit?: number;
+  score_threshold?: number;
+}
+
 export interface SemanticSearchResponse {
   query: string;
   total: number;
@@ -101,6 +113,24 @@ export const searchApi = {
       major_id: req.major_id,
       limit: req.limit ?? 10,
       score_threshold: req.score_threshold ?? 0.2,
+    });
+    return res.data;
+  },
+
+  /**
+   * Personalized academic recommendations (UC20.2) powered by AI Service & Qdrant
+   */
+  getRecommendations: async (req: RecommendationRequest): Promise<SemanticSearchResponse> => {
+    const res = await apiClient.post<SemanticSearchResponse>('/api/ai/recommendations', {
+      user_id: req.user_id,
+      campus_id: req.campus_id,
+      major_id: req.major_id,
+      major_name: req.major_name,
+      course_codes: req.course_codes,
+      interest_keywords: req.interest_keywords,
+      entity_types: req.entity_types,
+      limit: req.limit ?? 10,
+      score_threshold: req.score_threshold ?? 0.15,
     });
     return res.data;
   },
