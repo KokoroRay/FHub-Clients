@@ -45,7 +45,6 @@ const ProfileSettingsPage = lazyNamed(() => import('../features/profile/ProfileS
 const StudentReputationRulesPage = lazyNamed(() => import('../features/profile/StudentReputationRulesPage'), 'StudentReputationRulesPage');
 const DirectMessagesPage = lazyNamed(() => import('../features/communication/DirectMessagesPage'), 'DirectMessagesPage');
 const NotificationsPage = lazyNamed(() => import('../features/communication/NotificationsPage'), 'NotificationsPage');
-const MentorshipPage = lazyNamed(() => import('../features/communication/MentorshipPage'), 'MentorshipPage');
 const SupportTicketsPage = lazyNamed(() => import('../features/governance/SupportTicketsPage'), 'SupportTicketsPage');
 const BookmarksPage = lazyNamed(() => import('../features/bookmarks/BookmarksPage'), 'BookmarksPage');
 
@@ -180,7 +179,6 @@ const getMainPortalRoutes = () => [
       { path: 'messages', element: <DirectMessagesPage /> },
       { path: 'messages/:id', element: <DirectMessagesPage /> },
       { path: 'notifications', element: <NotificationsPage /> },
-      { path: 'mentorship', element: <MentorshipPage /> },
       { path: 'tickets', element: <SupportTicketsPage /> },
       { path: 'tickets/:id', element: <SupportTicketsPage /> },
       { path: 'bookmarks', element: <BookmarksPage /> },
