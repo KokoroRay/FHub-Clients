@@ -227,6 +227,8 @@ export const QuestionDetailPage: React.FC = () => {
     if (numId && currentUser?.id && String(numId) === String(currentUser.id)) {
       return currentUser.fullName || (currentUser as any)?.displayName || currentUser.email?.split('@')[0] || t('common.you', 'Bạn');
     }
+    // Ưu tiên tên thật vừa fetch từ Profile Service trước fallback cứng
+    if (numId && authorProfiles[numId]?.fullName) return authorProfiles[numId].fullName;
     if (displayName && displayName.trim()) {
       const trimmed = displayName.trim();
       const isPlaceholder =
@@ -234,10 +236,10 @@ export const QuestionDetailPage: React.FC = () => {
         trimmed.startsWith('User #') ||
         trimmed === 'Thành viên FHub' ||
         trimmed === 'FHub Member' ||
-        trimmed === 'Anonymous Student';
+        trimmed === 'Anonymous Student' ||
+        (numId > 0 && KNOWN_SEED_USERS[numId] === trimmed);
       if (!isPlaceholder) return trimmed;
     }
-    if (numId && authorProfiles[numId]?.fullName) return authorProfiles[numId].fullName;
     if (numId && KNOWN_SEED_USERS[numId]) return KNOWN_SEED_USERS[numId];
     return t('common.fhubMember', 'Thành viên FHub');
   };
