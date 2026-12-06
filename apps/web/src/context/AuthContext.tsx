@@ -204,17 +204,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCurrentCampus('ALL');
   };
 
-  // Cập nhật một phần thông tin hồ sơ người dùng trong State và storage
+  // Cập nhật một phần thông tin hồ sơ người dùng trong State và storage (dùng functional updater tránh ghi đè lẫn nhau khi nhiều API chạy song song)
   const updateUser = (fields: Partial<User>) => {
-    if (!currentUser) return;
-    const updated = { ...currentUser, ...fields };
-    if (localStorage.getItem('fhub_user')) {
-      localStorage.setItem('fhub_user', JSON.stringify(updated));
-    }
-    if (sessionStorage.getItem('fhub_user')) {
-      sessionStorage.setItem('fhub_user', JSON.stringify(updated));
-    }
-    setCurrentUser(updated);
+    setCurrentUser((prev) => {
+      if (!prev) return prev;
+      const updated = { ...prev, ...fields };
+      if (localStorage.getItem('fhub_user')) {
+        localStorage.setItem('fhub_user', JSON.stringify(updated));
+      }
+      if (sessionStorage.getItem('fhub_user')) {
+        sessionStorage.setItem('fhub_user', JSON.stringify(updated));
+      }
+      return updated;
+    });
   };
 
   // Tự động đồng bộ hồ sơ mới nhất (ảnh đại diện, họ tên, cơ sở, ngành, điểm uy tín) từ backend khi đã đăng nhập
