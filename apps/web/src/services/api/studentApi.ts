@@ -427,11 +427,17 @@ export const profileApi = {
     }
 
     const req = apiClient
-      .get<any>(`/api/users/${numId}`)
+      .get<any>(`/api/users/${numId}/public-badge`)
       .then((res) => {
         const u = res.data?.data ?? res.data;
         if (!u) return null;
-        const roles: string[] = Array.isArray(u.roles) ? u.roles : u.role ? [u.role] : [];
+        const roles: string[] = Array.isArray(u.roles)
+          ? u.roles
+          : Array.isArray(u.effectiveRoles)
+            ? u.effectiveRoles
+            : u.role
+              ? [u.role]
+              : [];
         const info: UserRoleInfo = {
           role: resolvePrimaryRoleFromRoles(roles, u.role, u.studentCode || u.studentId, u.email),
           roles,
