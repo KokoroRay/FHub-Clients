@@ -34,7 +34,7 @@ import { useRealtime } from '../../context/RealtimeContext';
 import { MentionInput, MentionText } from '../../components/common/MentionInput';
 import { apiClient } from '../../services/api/client';
 import { useLanguage } from '../../context/LanguageContext';
-import { SeriesSidebarCard } from '../../components/common/SeriesSidebarCard';
+import { SeriesSidebarCard, invalidateSeriesCache } from '../../components/common/SeriesSidebarCard';
 import { questionApi, alumniApi } from '../../services/api/contentApi';
 import { voteApi, bookmarkApi, profileApi, notificationApi } from '../../services/api/studentApi';
 import { courseNodesApi, semanticTagsApi, CourseNodeListItem, SemanticTagItemDto } from '../../services/api/adminApi';
@@ -121,6 +121,7 @@ export const QuestionDetailPage: React.FC = () => {
   const [authorProfiles, setAuthorProfiles] = useState<Record<number, { fullName: string; avatarUrl?: string; campus?: string; role?: string }>>({});
   const { subscribeRoom, unsubscribeRoom, send: sendRealtime, on: onRealtime } = useRealtime();
   const [isSomeoneTyping, setIsSomeoneTyping] = useState(false);
+  const [hasSeries, setHasSeries] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -974,9 +975,9 @@ export const QuestionDetailPage: React.FC = () => {
         <span className="text-slate-400 truncate max-w-[200px]">{question.title}</span>
       </div>
 
-      {/* Series Playlist Navigation (when opened from a Series) */}
-      <SeriesSidebarCard currentType="QUESTION" currentId={question.id} variant="banner" />
-
+      <div className={hasSeries ? 'grid grid-cols-1 lg:grid-cols-3 gap-6 items-start' : 'space-y-6'}>
+        {/* Main Question & Answers Column */}
+        <div className={hasSeries ? 'lg:col-span-2 space-y-6 min-w-0' : 'space-y-6'}>
       {/* Main Question Card (Figma Frame 5: Discussions Detail) */}
       <Card>
         <CardBody className="p-6 sm:p-8 space-y-5">
@@ -1617,6 +1618,21 @@ export const QuestionDetailPage: React.FC = () => {
     </CardBody>
       </Card>
 
+          {/* Thanh chuyển nhanh Bài trước / Bài tiếp theo nếu câu hỏi thuộc Series */}
+          <SeriesSidebarCard currentType="QUESTION" currentId={question.id} variant="footer" />
+        </div>
+
+        {/* Cột Sidebar bên phải: Điều hướng danh sách bài trong Series (giống trang Article) */}
+        <div className={hasSeries ? 'space-y-5 lg:sticky lg:top-20' : 'hidden'}>
+          <SeriesSidebarCard
+            currentType="QUESTION"
+            currentId={question.id}
+            variant="sidebar"
+            onSeriesAvailabilityChange={setHasSeries}
+          />
+        </div>
+      </div>
+
       <VotingStatsModal
         isOpen={isVotingStatsOpen}
         onClose={() => setIsVotingStatsOpen(false)}
@@ -1854,6 +1870,7 @@ export const QuestionDetailPage: React.FC = () => {
                   const numId = Number(id.replace(/\D/g, ''));
                   try {
                     await questionApi.deleteQuestion(numId);
+                    invalidateSeriesCache();
                     setShowDeleteQuestionModal(false);
                     navigate('/discussions');
                   } catch (err) {

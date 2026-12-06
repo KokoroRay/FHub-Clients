@@ -20,12 +20,23 @@ interface SeriesSidebarCardProps {
   currentType: SeriesContentType;
   currentId: number | string;
   variant?: 'sidebar' | 'banner' | 'footer';
+  onSeriesAvailabilityChange?: (hasSeries: boolean) => void;
 }
 
 const CACHE_TTL_MS = 60_000;
 let allSeriesCache: { data: SeriesDetailDto[]; fetchedAt: number } | null = null;
 let allSeriesInFlight: Promise<SeriesDetailDto[]> | null = null;
 const seriesByIdCache = new Map<number, { data: SeriesDetailDto; fetchedAt: number }>();
+
+export function invalidateSeriesCache(seriesId?: number): void {
+  allSeriesCache = null;
+  allSeriesInFlight = null;
+  if (typeof seriesId === 'number' && !isNaN(seriesId) && seriesId > 0) {
+    seriesByIdCache.delete(seriesId);
+  } else {
+    seriesByIdCache.clear();
+  }
+}
 
 async function loadSeriesByIdCached(seriesId: number): Promise<SeriesDetailDto | null> {
   const cached = seriesByIdCache.get(seriesId);
@@ -94,6 +105,7 @@ export const SeriesSidebarCard: React.FC<SeriesSidebarCardProps> = ({
   currentType,
   currentId,
   variant = 'sidebar',
+  onSeriesAvailabilityChange,
 }) => {
   const [searchParams] = useSearchParams();
   const { t } = useLanguage();
@@ -155,6 +167,12 @@ export const SeriesSidebarCard: React.FC<SeriesSidebarCardProps> = ({
       isMounted = false;
     };
   }, [seriesIdParam, currentType, numericCurrentId]);
+
+  useEffect(() => {
+    if (!onSeriesAvailabilityChange) return;
+    const hasValidSeries = Boolean(series && series.items && series.items.length > 0);
+    onSeriesAvailabilityChange(hasValidSeries);
+  }, [series, onSeriesAvailabilityChange]);
 
   if (isLoading && !series && seriesIdParam && variant !== 'footer') {
     return (

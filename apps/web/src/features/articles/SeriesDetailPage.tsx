@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Layers, ArrowLeft, ArrowRight, Edit3, Trash2, Plus, BookOpen, CheckCircle2 } from 'lucide-react';
 import { SeriesModal } from './SeriesModal';
+import { invalidateSeriesCache } from '../../components/common/SeriesSidebarCard';
 import { Series } from '../../types';
 import { seriesApi } from '../../services/api/contentApi';
 import { profileApi } from '../../services/api/studentApi';
@@ -129,6 +130,7 @@ export const SeriesDetailPage: React.FC = () => {
     try {
       if (id && !isNaN(Number(id))) {
         await seriesApi.deleteSeries(Number(id));
+        invalidateSeriesCache(Number(id));
       }
     } catch (err) {
       console.warn('Delete series error, redirecting anyway', err);

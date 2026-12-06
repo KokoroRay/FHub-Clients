@@ -37,7 +37,7 @@ import { formatDisplayDate, calculateReadingTime, isUserAlumni } from '../../uti
 import { ContentActionMenu } from '../../components/common/ContentActionMenu';
 import { SocialShareModal } from '../../components/common/SocialShareModal';
 import { UserHoverCard } from '../../components/common/UserHoverCard';
-import { SeriesSidebarCard } from '../../components/common/SeriesSidebarCard';
+import { SeriesSidebarCard, invalidateSeriesCache } from '../../components/common/SeriesSidebarCard';
 import { resolveUserCampus } from '../../utils/taxonomyUtils';
 import {
   loadAllSemanticTags,
@@ -831,6 +831,7 @@ export const ArticleDetailPage: React.FC = () => {
                     const numId = Number((id || '').replace(/\D/g, ''));
                     if (numId) {
                       await articleApi.deleteArticle(numId, article.version);
+                      invalidateSeriesCache();
                     }
                     setShowDeleteArticleModal(false);
                     navigate('/articles');

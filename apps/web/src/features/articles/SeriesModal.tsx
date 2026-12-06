@@ -24,6 +24,7 @@ import {
   workflowApi,
   questionApi,
 } from '../../services/api/contentApi';
+import { invalidateSeriesCache } from '../../components/common/SeriesSidebarCard';
 
 // Props cho Modal tạo mới hoặc chỉnh sửa Series
 export interface SeriesModalProps {
@@ -256,10 +257,11 @@ export const SeriesModal: React.FC<SeriesModalProps> = ({
     setItems(nextItems.map((it, idx) => ({ ...it, orderIndex: idx + 1 })));
   };
 
-  // Trích xuất contentId dạng số từ mục Series hoặc từ URL
+  // Trích xuất contentId dạng số từ mục Series hoặc từ URL (bỏ query ?seriesId=...)
   const resolveContentId = (item: Series['items'][number]): number | undefined => {
     if (item.contentId && item.contentId > 0) return item.contentId;
-    const fromUrl = Number((item.url || '').split('/').pop());
+    const cleanPath = (item.url || '').split('?')[0].split('#')[0];
+    const fromUrl = Number(cleanPath.split('/').pop());
     return !isNaN(fromUrl) && fromUrl > 0 ? fromUrl : undefined;
   };
 
@@ -327,7 +329,8 @@ export const SeriesModal: React.FC<SeriesModalProps> = ({
           }
         }
 
-        // 3. Tải lại Series và cập nhật thứ tự nếu có thay đổi
+        // 3. Xóa cache Series cũ, tải lại Series và cập nhật thứ tự nếu có thay đổi
+        invalidateSeriesCache(seriesId);
         const refreshed = await seriesApi.getSeriesById(seriesId);
         if (refreshed?.items && refreshed.items.length > 1) {
           const keyToItemId = new Map<string, number>();

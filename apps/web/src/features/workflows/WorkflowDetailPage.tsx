@@ -30,7 +30,7 @@ import { Button } from '../../components/common/Button';
 import { CourseSelect } from '../../components/common/CourseSelect';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { SeriesSidebarCard } from '../../components/common/SeriesSidebarCard';
+import { SeriesSidebarCard, invalidateSeriesCache } from '../../components/common/SeriesSidebarCard';
 import { WORKFLOW_CODE_LANGUAGES } from './CreateWorkflowModal';
 
 interface ParsedStep {
@@ -109,6 +109,7 @@ export const WorkflowDetailPage: React.FC = () => {
   // Delete Modal State
   const [showDeleteWorkflowModal, setShowDeleteWorkflowModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [hasSeries, setHasSeries] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -462,6 +463,7 @@ export const WorkflowDetailPage: React.FC = () => {
     setDeleteError(null);
     try {
       await workflowApi.deleteWorkflow(workflow.id);
+      invalidateSeriesCache();
       setShowDeleteWorkflowModal(false);
       navigate('/workflows');
     } catch (err: any) {
@@ -576,9 +578,9 @@ export const WorkflowDetailPage: React.FC = () => {
         <ArrowLeft className="w-4 h-4" /> {t('Back to Workflows')}
       </Link>
 
-      {/* Series Playlist Navigation (when opened from a Series) */}
-      <SeriesSidebarCard currentType="WORKFLOW" currentId={workflow.id} variant="banner" />
-
+      <div className={hasSeries ? 'grid grid-cols-1 lg:grid-cols-3 gap-6 items-start' : 'space-y-6'}>
+        {/* Main Workflow Content Column */}
+        <div className={hasSeries ? 'lg:col-span-2 space-y-6 min-w-0' : 'space-y-6'}>
       {/* Header Info */}
       <Card>
         <CardBody className="p-6 sm:p-8 space-y-4">
@@ -846,6 +848,21 @@ export const WorkflowDetailPage: React.FC = () => {
             );
           })
         )}
+      </div>
+
+          {/* Thanh chuyển nhanh Bài trước / Bài tiếp theo nếu Workflow thuộc Series */}
+          <SeriesSidebarCard currentType="WORKFLOW" currentId={workflow.id} variant="footer" />
+        </div>
+
+        {/* Cột Sidebar bên phải: Điều hướng danh sách bài trong Series (giống trang Article) */}
+        <div className={hasSeries ? 'space-y-5 lg:sticky lg:top-20' : 'hidden'}>
+          <SeriesSidebarCard
+            currentType="WORKFLOW"
+            currentId={workflow.id}
+            variant="sidebar"
+            onSeriesAvailabilityChange={setHasSeries}
+          />
+        </div>
       </div>
 
       {/* ─── Full Edit Workflow Modal ─────────────────────────────────────────── */}
