@@ -422,9 +422,12 @@ export const ProfilePage: React.FC = () => {
     let isMounted = true;
     const fetchProfile = async () => {
       try {
+        const isPrivilegedViewer = currentUser?.role === 'Admin' || currentUser?.role === 'Community Moderator';
         const [live, identityRes] = await Promise.allSettled([
           profileApi.getProfile(targetUserId),
-          apiClient.get<any>(`/api/users/${targetUserId}`).catch(() => null)
+          (isOwnProfile || isPrivilegedViewer)
+            ? apiClient.get<any>(`/api/users/${targetUserId}`).catch(() => null)
+            : Promise.resolve(null)
         ]);
 
         const profileDataLive = live.status === 'fulfilled' ? live.value : null;

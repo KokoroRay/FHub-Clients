@@ -38,6 +38,32 @@ export const CreateCourseEvaluationModal: React.FC<CreateCourseEvaluationModalPr
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [courses, setCourses] = useState<Array<{ id: number; code: string; title: string; majorCode?: string }>>([]);
+  const [reviewedCourseIds, setReviewedCourseIds] = useState<Set<number>>(new Set());
+
+  // Tải danh sách các môn học người dùng hiện tại đã từng đánh giá để chặn đánh giá trùng lặp
+  useEffect(() => {
+    if (!isOpen || !currentUser?.id) return;
+    let isMounted = true;
+    courseReviewApi
+      .getReviews({ mine: true, pageSize: 200 })
+      .then((res) => {
+        if (!isMounted) return;
+        const ids = new Set<number>(
+          (res?.items || [])
+            .map((r: any) => Number(r.courseId))
+            .filter((cid: number) => !isNaN(cid) && cid > 0)
+        );
+        setReviewedCourseIds(ids);
+      })
+      .catch(() => {});
+    return () => {
+      isMounted = false;
+    };
+  }, [isOpen, currentUser?.id]);
+
+  const selectedCourseObj = courses.find((c) => c.code.toLowerCase() === courseCode.toLowerCase());
+  const selectedCourseId = selectedCourseObj ? selectedCourseObj.id : (Number(courseCode.replace(/\D/g, '')) || 0);
+  const hasAlreadyReviewedSelectedCourse = selectedCourseId > 0 && reviewedCourseIds.has(selectedCourseId);
 
   // Đồng bộ mã môn học mặc định khi mở Modal
   useEffect(() => {
@@ -90,9 +116,13 @@ export const CreateCourseEvaluationModal: React.FC<CreateCourseEvaluationModalPr
     return () => { isMounted = false; };
   }, [courseCode, currentUser]);
 
-  // Kiểm tra dữ liệu và gửi bài đánh giá môn học lên API (có fallback cục bộ nếu lỗi mạng)
+  // Kiểm tra dữ liệu và gửi bài đánh giá môn học lên API
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (hasAlreadyReviewedSelectedCourse) {
+      setErrorMessage(t('evaluationModal.alreadyReviewed', 'Bạn đã đánh giá môn học này rồi. Mỗi môn học chỉ được đánh giá 1 lần.'));
+      return;
+    }
     if (comment.trim().length < 20) {
       setErrorMessage(t('evaluationModal.errorCommentMin', 'Nội dung nhận xét đánh giá môn học cần tối thiểu 20 ký tự để cung cấp thông tin hữu ích cho các bạn sinh viên khác.'));
       return;
@@ -136,33 +166,22 @@ export const CreateCourseEvaluationModal: React.FC<CreateCourseEvaluationModalPr
         createdAt: res.createdAt || new Date().toISOString(),
       };
 
+      setReviewedCourseIds((prev) => new Set(prev).add(courseNum));
       onCreated(newReview);
       setComment('');
       setLecturerName('');
       onClose();
     } catch (err: any) {
-      console.warn('API error creating course review, saving locally:', err);
-      const fallbackReview: CourseReview = {
-        id: `rev-${Date.now()}`,
-        courseCode,
-        reviewer: {
-          id: currentUser?.id || 'u-self',
-          fullName: currentUser?.fullName || t("Sinh viên FHub"),
-          avatarUrl: currentUser?.avatarUrl,
-        },
-        rating,
-        workloadRating,
-        difficultyRating,
-        comment: comment.trim(),
-        semesterTaken,
-        lecturerName: lecturerName.trim() || undefined,
-        upvotes: 1,
-        createdAt: new Date().toISOString(),
-      };
-      onCreated(fallbackReview);
-      setComment('');
-      setLecturerName('');
-      onClose();
+      const status = err?.response?.status;
+      const apiMsg = err?.response?.data?.message || err?.response?.data?.error;
+      if (status === 409) {
+        const matched = courses.find((c) => c.code.toLowerCase() === courseCode.toLowerCase());
+        const cid = matched ? matched.id : (Number(courseCode.replace(/\D/g, '')) || 0);
+        if (cid > 0) setReviewedCourseIds((prev) => new Set(prev).add(cid));
+        setErrorMessage(t('evaluationModal.alreadyReviewed', 'Bạn đã đánh giá môn học này rồi. Mỗi môn học chỉ được đánh giá 1 lần.'));
+      } else {
+        setErrorMessage(apiMsg || t('evaluationModal.submitError', 'Không thể gửi đánh giá môn học. Vui lòng thử lại sau.'));
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -177,12 +196,20 @@ export const CreateCourseEvaluationModal: React.FC<CreateCourseEvaluationModalPr
       footer={
         <>
           <Button variant="outline" onClick={onClose} disabled={isSubmitting}>{t('common.cancel', 'Hủy')}</Button>
-          <Button variant="primary" onClick={handleSubmit} isLoading={isSubmitting}>{t('evaluationModal.submit', 'Gửi đánh giá')}</Button>
+          <Button variant="primary" onClick={handleSubmit} isLoading={isSubmitting} disabled={hasAlreadyReviewedSelectedCourse}>
+            {t('evaluationModal.submit', 'Gửi đánh giá')}
+          </Button>
         </>
       }
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        {errorMessage && (
+        {hasAlreadyReviewedSelectedCourse && (
+          <div className="p-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-xs font-semibold flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-amber-500 shrink-0" />
+            <span>{t('evaluationModal.alreadyReviewed', 'Bạn đã đánh giá môn học này rồi. Mỗi môn học chỉ được đánh giá 1 lần.')}</span>
+          </div>
+        )}
+        {errorMessage && !hasAlreadyReviewedSelectedCourse && (
           <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
             <span>{t(errorMessage)}</span>

@@ -171,7 +171,7 @@ export const UserHoverCard: React.FC<UserHoverCardProps> = ({
         : (profile?.campusId ? (FPT_CAMPUSES[profile.campusId] || 'FPT University') : initialData?.campus || 'FPT University');
 
       let resolvedStudentId = profile?.studentCode || extractStudentIdFromEmail(profile?.email) || initialData?.studentId || '';
-      if (!resolvedStudentId) {
+      if (!resolvedStudentId && isOwnProfile) {
         try {
           const userRes = await apiClient.get<any>(`/api/users/${numUserId}`);
           const u = userRes.data?.data || userRes.data;

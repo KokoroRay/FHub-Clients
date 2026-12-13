@@ -203,7 +203,7 @@ export const CourseNodeDetailPage: React.FC = () => {
               <h3 className="font-bold text-xs text-slate-200 uppercase tracking-wider">{t("AI Content Intelligence Insights")}</h3>
             </div>
             <span className="text-[10px] font-mono px-2 py-0.2 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">
-              {t("Vertex AI Gemini 1.5 Pro")}</span>
+              {t("FastEmbed Semantic Engine")}</span>
           </div>
 
           <p className="text-slate-300 leading-relaxed bg-white/5 p-3 rounded-lg border border-white/10">
@@ -220,8 +220,8 @@ export const CourseNodeDetailPage: React.FC = () => {
               <p className="text-sm font-bold text-emerald-400 mt-0.5">{course.aiAnalysis.prerequisiteReadinessScore} / 10.0</p>
             </div>
             <div className="p-2.5 bg-white/5 rounded-lg border border-white/10">
-              <span className="text-slate-400 text-[10px] uppercase">{t("Deduplicated Q&A:")}</span>
-              <p className="text-sm font-bold text-blue-400 mt-0.5">{course.aiAnalysis.duplicateQuestionsFiltered}  {t("filtered")}</p>
+              <span className="text-slate-400 text-[10px] uppercase">{t("Indexed Q&A Discussions:")}</span>
+              <p className="text-sm font-bold text-blue-400 mt-0.5">{course.discussionCount}  {t("threads")}</p>
             </div>
           </div>
 

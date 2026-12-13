@@ -382,7 +382,7 @@ export const NewsManagementPage: React.FC = () => {
                 {t('Chọn hoặc kéo thả ảnh bìa vào đây')}
               </span>
               <span className="text-[11px] text-slate-400">
-                {t('PNG, JPG, WebP hoặc GIF · Tối đa 10MB (Lưu trực tiếp lên R2)')}
+                {t('PNG, JPG, WebP hoặc GIF · Tối đa 10MB (Lưu trực tiếp lên AWS S3)')}
               </span>
             </button>
           )}
@@ -392,7 +392,7 @@ export const NewsManagementPage: React.FC = () => {
               className="absolute inset-0 flex items-center justify-center gap-2 bg-white/85 text-xs text-blue-700 font-semibold"
             >
               <Loader2 className="h-4 w-4 animate-spin" />
-              {t('Đang tải ảnh bìa lên R2…')}
+              {t('Đang tải ảnh bìa lên AWS S3…')}
             </div>
           )}
         </div>

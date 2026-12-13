@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { ReputationRule } from '../../../types';
 import { useReputationRules, useCreateReputationRule, useUpdateReputationRule } from '../../../services/api';
+import { RecordDialog } from '../../../components/common/RecordDialog';
 
 // Trang cấu hình quy tắc cộng/trừ điểm uy tín (Reputation Rules)
 export const ReputationRulesPage: React.FC = () => {
@@ -28,6 +29,7 @@ export const ReputationRulesPage: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [editingRule, setEditingRule] = useState<ReputationRule | null>(null);
+  const [viewingRule, setViewingRule] = useState<ReputationRule | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
 
@@ -262,6 +264,11 @@ export const ReputationRulesPage: React.FC = () => {
 
                   <td className="py-3 px-4 text-right space-x-1.5">
                     <button
+                      onClick={() => setViewingRule(rule)}
+                      className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer"
+                    >
+                      {t("View Details")}</button>
+                    <button
                       onClick={() => setEditingRule(rule)}
                       className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 cursor-pointer"
                     >
@@ -273,6 +280,23 @@ export const ReputationRulesPage: React.FC = () => {
           </table>
         </div>
       </div>
+
+      {/* Modal xem chi tiết quy tắc */}
+      {viewingRule && (
+        <RecordDialog
+          title={t('Reputation Rule Details')}
+          onClose={() => setViewingRule(null)}
+          fields={[
+            { key: 'code', label: 'Action Code', value: viewingRule.actionCode },
+            { key: 'name', label: 'Rule Name', value: viewingRule.actionName },
+            { key: 'category', label: 'Category', value: viewingRule.category },
+            { key: 'delta', label: 'Point Delta', value: `${viewingRule.pointDelta > 0 ? '+' : ''}${viewingRule.pointDelta} pts` },
+            { key: 'cap', label: 'Daily Cap', value: viewingRule.dailyCap ? `${viewingRule.dailyCap} pts/day` : t('Unlimited') },
+            { key: 'status', label: 'Status', value: viewingRule.isActive ? 'ACTIVE' : 'DISABLED' },
+            { key: 'description', label: 'Description', value: viewingRule.description },
+          ]}
+        />
+      )}
 
       {/* Modal chỉnh sửa quy tắc */}
       {editingRule && (
