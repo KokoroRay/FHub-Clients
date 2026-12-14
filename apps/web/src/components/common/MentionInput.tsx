@@ -17,6 +17,24 @@ interface MentionInputProps {
 
 const MENTION_REGEX = /@\[([^\]]+)\]\((\d+)\)/g;
 
+// Trích xuất danh sách UserId duy nhất được gắn thẻ @[Name](userId) trong nội dung
+export function extractMentionedUserIds(text: string): number[] {
+  if (!text) return [];
+  const ids = new Set<number>();
+  const regex = new RegExp(MENTION_REGEX.source, 'g');
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(text)) !== null) {
+    const uid = Number(match[2]);
+    if (uid > 0 && !isNaN(uid)) ids.add(uid);
+  }
+  return Array.from(ids);
+}
+
+// Hiển thị nội dung gọn đẹp cho thông báo (đổi @[Tên](id) -> @Tên)
+export function formatMentionPreview(text: string): string {
+  return (text || '').replace(new RegExp(MENTION_REGEX.source, 'g'), '@$1').trim();
+}
+
 // Chuyển đổi chuỗi @[Name](id) -> DOM HTML có thẻ pill giống Facebook
 function serializeValueToHtml(val: string): string {
   if (!val) return '';

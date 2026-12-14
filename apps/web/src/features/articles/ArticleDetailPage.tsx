@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   FileText,
   Bookmark,
@@ -38,6 +38,7 @@ import { ContentActionMenu } from '../../components/common/ContentActionMenu';
 import { SocialShareModal } from '../../components/common/SocialShareModal';
 import { UserHoverCard } from '../../components/common/UserHoverCard';
 import { SeriesSidebarCard, invalidateSeriesCache } from '../../components/common/SeriesSidebarCard';
+import { MentionInput, MentionText, extractMentionedUserIds, formatMentionPreview } from '../../components/common/MentionInput';
 import { resolveUserCampus } from '../../utils/taxonomyUtils';
 import {
   loadAllSemanticTags,
@@ -52,8 +53,10 @@ export const ArticleDetailPage: React.FC = () => {
   const { formatDate, locale, t } = useLanguage();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const [article, setArticle] = useState<any | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [highlightedCommentId, setHighlightedCommentId] = useState<string | null>(null);
 
   // Tải chi tiết bài viết, thẻ ngữ nghĩa, thông tin tác giả, vote và bookmark
   useEffect(() => {
@@ -384,35 +387,75 @@ export const ArticleDetailPage: React.FC = () => {
     setTimeout(() => setCopiedCode(false), 2000);
   };
 
-  // Gửi bình luận mới và thông báo cho tác giả bài viết
-  const handleAddComment = (e: React.FormEvent) => {
-    e.preventDefault();
+  // Gửi bình luận mới, thông báo cho tác giả bài viết và tất cả người dùng được @mention
+  const handleAddComment = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (!commentText.trim()) return;
     const authorName = currentUser?.fullName || (currentUser as any)?.displayName || 'Bạn (Sinh viên FHub)';
     const textToSend = commentText;
+    const newCmtId = `cmt-${Date.now()}`;
     setComments([
       ...comments,
       {
-        id: `cmt-${Date.now()}`,
-        author: { fullName: authorName, avatarUrl: currentUser?.avatarUrl || '', campus: currentUser?.campus || 'FU' },
+        id: newCmtId,
+        author: { id: currentUser?.id, fullName: authorName, avatarUrl: currentUser?.avatarUrl || '', campus: currentUser?.campus || 'FU' },
         content: textToSend,
         createdAt: t('common.justNow', 'Vừa xong'),
       },
     ]);
     setCommentText('');
 
+    const targetArticleId = Number(id?.replace(/\D/g, '') || 0);
+    const preview = formatMentionPreview(textToSend).slice(0, 100);
+    const notifiedIds = new Set<number>();
+    const myUid = Number(String(currentUser?.id || '').replace(/\D/g, ''));
+    if (myUid > 0) notifiedIds.add(myUid);
+
     if (article?.authorUserId && String(article.authorUserId) !== String(currentUser?.id)) {
+      const artAuthorId = Number(article.authorUserId);
+      if (artAuthorId > 0) notifiedIds.add(artAuthorId);
       notificationApi.createNotification({
-        recipientUserId: Number(article.authorUserId),
+        recipientUserId: artAuthorId,
         type: 'COMMENT',
         title: `${authorName} đã bình luận bài viết của bạn`,
-        message: `"${textToSend.slice(0, 80)}..."`,
-        actionUrl: `/articles/${id}`,
+        message: `"${preview}"`,
+        actionUrl: `/articles/${id}#comment-${newCmtId}`,
         targetType: 'ARTICLE',
-        targetId: Number(id?.replace(/\D/g, '') || 0),
+        targetId: targetArticleId,
+      });
+    }
+
+    const mentionedIds = extractMentionedUserIds(textToSend);
+    for (const mentionedUid of mentionedIds) {
+      if (notifiedIds.has(mentionedUid)) continue;
+      notifiedIds.add(mentionedUid);
+      notificationApi.createNotification({
+        recipientUserId: mentionedUid,
+        type: 'MENTION',
+        title: `${authorName} đã nhắc đến bạn trong một bình luận bài viết`,
+        message: `"${preview}"`,
+        actionUrl: `/articles/${id}#comment-${newCmtId}`,
+        targetType: 'ARTICLE',
+        targetId: targetArticleId,
       });
     }
   };
+
+  // Tự động cuộn và highlight bình luận khi mở từ thông báo (#comment-xxx)
+  useEffect(() => {
+    if (isLoading || !location.hash) return;
+    const domId = location.hash.replace(/^#/, '');
+    if (!domId) return;
+    const timer = window.setTimeout(() => {
+      const el = document.getElementById(domId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setHighlightedCommentId(domId);
+        window.setTimeout(() => setHighlightedCommentId((curr) => (curr === domId ? null : curr)), 3500);
+      }
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [location.hash, isLoading, comments.length]);
 
   const tocItems = [
     { id: 'intro', title: '1. Introduction' },
@@ -649,13 +692,14 @@ export const ArticleDetailPage: React.FC = () => {
               </h3>
             </CardHeader>
             <CardBody className="p-6 space-y-5">
-              {/* Form thêm bình luận mới */}
+              {/* Form thêm bình luận mới (hỗ trợ @Mention gắn thẻ bạn bè) */}
               <form onSubmit={handleAddComment} className="space-y-3">
-                <Textarea
-                  placeholder={t("Viết nhận xét, đặt câu hỏi cho tác giả bài viết...")}
+                <MentionInput
+                  placeholder={t("Viết nhận xét, đặt câu hỏi cho tác giả bài viết... (gõ @ để gắn thẻ bạn bè)")}
                   rows={3}
                   value={commentText}
-                  onChange={(e) => setCommentText(e.target.value)}
+                  onChange={setCommentText}
+                  onSubmit={() => handleAddComment()}
                 />
                 <div className="flex justify-end">
                   <Button
@@ -683,7 +727,13 @@ export const ArticleDetailPage: React.FC = () => {
                     )
                   );
                   return (
-                    <div key={cmt.id} className="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
+                    <div
+                      key={cmt.id}
+                      id={`comment-${cmt.id}`}
+                      className={`scroll-mt-24 flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 transition-all duration-500 ${
+                        highlightedCommentId === `comment-${cmt.id}` ? 'ring-2 ring-[#0076D1] bg-blue-50/70 dark:bg-blue-950/40' : ''
+                      }`}
+                    >
                       <img src={cmt.author.avatarUrl} alt={cmt.author.fullName} className="w-8 h-8 rounded-full object-cover shrink-0" />
                       <div className="flex-1 space-y-1">
                         <div className="flex items-center justify-between">
@@ -714,7 +764,9 @@ export const ArticleDetailPage: React.FC = () => {
                             {t('articles.commentHidden', 'Bình luận này đã bị ẩn bởi chủ bài viết')}
                           </p>
                         ) : (
-                          <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">{cmt.content}</p>
+                          <div className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                            <MentionText text={cmt.content} />
+                          </div>
                         )}
                       </div>
                     </div>

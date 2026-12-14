@@ -123,7 +123,11 @@ export const Header: React.FC = () => {
       }
     }
     setShowNotifDrawer(false);
-    setSelectedNotifForDetail(notif);
+    if (notif.actionUrl) {
+      navigate(notif.actionUrl);
+    } else {
+      setSelectedNotifForDetail(notif);
+    }
   };
 
   React.useEffect(() => {

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   ThumbsUp,
   ThumbsDown,
@@ -31,7 +31,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useRealtime } from '../../context/RealtimeContext';
-import { MentionInput, MentionText } from '../../components/common/MentionInput';
+import { MentionInput, MentionText, extractMentionedUserIds, formatMentionPreview } from '../../components/common/MentionInput';
 import { apiClient } from '../../services/api/client';
 import { useLanguage } from '../../context/LanguageContext';
 import { SeriesSidebarCard, invalidateSeriesCache } from '../../components/common/SeriesSidebarCard';
@@ -56,7 +56,9 @@ export const QuestionDetailPage: React.FC = () => {
   const { formatDate, locale, t, language } = useLanguage();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const { currentUser, currentRole, updateUser } = useAuth();
+  const [highlightedAnchorId, setHighlightedAnchorId] = useState<string | null>(null);
 
   const [question, setQuestion] = useState<QuestionPost | null>(null);
   const [upvotes, setUpvotes] = useState(0);
@@ -531,6 +533,26 @@ export const QuestionDetailPage: React.FC = () => {
     return () => { isMounted = false; };
   }, [id]);
 
+  // Tự động cuộn và highlight đúng câu trả lời / bình luận khi mở từ thông báo (#answer-xxx hoặc #comment-xxx)
+  useEffect(() => {
+    if (isLoading || !location.hash) return;
+    const rawHash = location.hash.replace(/^#/, '');
+    if (!rawHash) return;
+    const candidates = [rawHash, `answer-${rawHash}`, `comment-${rawHash}`];
+    const timer = window.setTimeout(() => {
+      for (const domId of candidates) {
+        const el = document.getElementById(domId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setHighlightedAnchorId(domId);
+          window.setTimeout(() => setHighlightedAnchorId((curr) => (curr === domId ? null : curr)), 3500);
+          break;
+        }
+      }
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [location.hash, isLoading, answers.length]);
+
     // Ownership & Permission Checks
   const isQuestionAuthor = Boolean(
     currentUser && (
@@ -872,14 +894,37 @@ export const QuestionDetailPage: React.FC = () => {
     setAnswers([...answers, newAns]);
     setNewAnswerContent('');
 
+    const senderName = currentUser?.fullName || (currentUser as any)?.displayName || t('common.peerStudent', 'Một bạn học');
+    const notifiedUserIds = new Set<number>();
+    const myNumericId = Number(String(currentUser?.id || '').replace(/\D/g, ''));
+    if (myNumericId > 0) notifiedUserIds.add(myNumericId);
+
     if (question?.author?.id && String(question.author.id) !== String(currentUser?.id)) {
-      const senderName = currentUser?.fullName || (currentUser as any)?.displayName || t('common.peerStudent', 'Một bạn học');
+      const qAuthorId = Number(question.author.id);
+      if (qAuthorId > 0) notifiedUserIds.add(qAuthorId);
       notificationApi.createNotification({
-        recipientUserId: Number(question.author.id),
+        recipientUserId: qAuthorId,
         type: 'ANSWER',
         title: `${senderName} đã trả lời câu hỏi của bạn`,
         message: `"${question.title?.slice(0, 80)}..."`,
-        actionUrl: `/discussions/${id}`,
+        actionUrl: `/discussions/${id}#answer-${createdAnsId}`,
+        targetType: 'QUESTION',
+        targetId: numQId,
+      });
+    }
+
+    // Gửi thông báo @Mention tới từng người dùng được gắn thẻ trong câu trả lời
+    const answerMentions = extractMentionedUserIds(newAnswerContent);
+    const answerPreview = formatMentionPreview(newAnswerContent).slice(0, 100);
+    for (const mentionedUid of answerMentions) {
+      if (notifiedUserIds.has(mentionedUid)) continue;
+      notifiedUserIds.add(mentionedUid);
+      notificationApi.createNotification({
+        recipientUserId: mentionedUid,
+        type: 'MENTION',
+        title: `${senderName} đã nhắc đến bạn trong một câu trả lời`,
+        message: answerPreview ? `"${answerPreview}"` : `"${question.title?.slice(0, 80)}"`,
+        actionUrl: `/discussions/${id}#answer-${createdAnsId}`,
         targetType: 'QUESTION',
         targetId: numQId,
       });
@@ -918,16 +963,40 @@ export const QuestionDetailPage: React.FC = () => {
     setCommentInputs({ ...commentInputs, [ansId]: '' });
 
     const targetAns = answers.find(a => a.id === ansId);
+    const senderName = currentUser?.fullName || (currentUser as any)?.displayName || t('common.peerStudent', 'Một bạn học');
+    const cmtPreview = formatMentionPreview(text).slice(0, 100);
+    const notifiedUserIds = new Set<number>();
+    const myNumericId = Number(String(currentUser?.id || '').replace(/\D/g, ''));
+    if (myNumericId > 0) notifiedUserIds.add(myNumericId);
+    const targetQId = Number((id || '').replace(/\D/g, '')) || numAnsId;
+
     if (targetAns?.author?.id && String(targetAns.author.id) !== String(currentUser?.id)) {
-      const senderName = currentUser?.fullName || (currentUser as any)?.displayName || t('common.peerStudent', 'Một bạn học');
+      const ansAuthorId = Number(targetAns.author.id);
+      if (ansAuthorId > 0) notifiedUserIds.add(ansAuthorId);
       notificationApi.createNotification({
-        recipientUserId: Number(targetAns.author.id),
+        recipientUserId: ansAuthorId,
         type: 'COMMENT',
         title: `${senderName} đã bình luận vào câu trả lời của bạn`,
-        message: `"${text.slice(0, 80)}..."`,
-        actionUrl: `/discussions/${id}#${ansId}`,
+        message: `"${cmtPreview}"`,
+        actionUrl: `/discussions/${id}#comment-${commentId}`,
         targetType: 'QUESTION',
-        targetId: Number((id || '').replace(/\D/g, '')) || numAnsId,
+        targetId: targetQId,
+      });
+    }
+
+    // Gửi thông báo @Mention tới từng người dùng được gắn thẻ trong bình luận
+    const commentMentions = extractMentionedUserIds(text);
+    for (const mentionedUid of commentMentions) {
+      if (notifiedUserIds.has(mentionedUid)) continue;
+      notifiedUserIds.add(mentionedUid);
+      notificationApi.createNotification({
+        recipientUserId: mentionedUid,
+        type: 'MENTION',
+        title: `${senderName} đã nhắc đến bạn trong một bình luận`,
+        message: `"${cmtPreview}"`,
+        actionUrl: `/discussions/${id}#comment-${commentId}`,
+        targetType: 'QUESTION',
+        targetId: targetQId,
       });
     }
   };
@@ -1206,8 +1275,14 @@ export const QuestionDetailPage: React.FC = () => {
         </div>
 
         {answers.map((ans) => (
-          <Card
+          <div
             key={ans.id}
+            id={`answer-${ans.id}`}
+            className={`scroll-mt-24 rounded-2xl transition-all duration-500 ${
+              highlightedAnchorId === `answer-${ans.id}` ? 'ring-2 ring-[#0076D1] ring-offset-2 bg-blue-50/30 dark:bg-blue-950/20' : ''
+            }`}
+          >
+          <Card
             className={`${ans.isBestAnswer ? 'border-2 border-emerald-500/80 shadow-xs ring-2 ring-emerald-500/10' : ''}`}
           >
             <CardBody className="p-6 space-y-4">
@@ -1385,7 +1460,13 @@ export const QuestionDetailPage: React.FC = () => {
               {ans.comments.length > 0 && (
                 <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2 bg-slate-50 dark:bg-slate-800/40 p-3 rounded-xl">
                   {ans.comments.map((cmt) => (
-                    <div key={cmt.id} className="text-xs text-slate-600 dark:text-slate-400 space-y-1">
+                    <div
+                      key={cmt.id}
+                      id={`comment-${cmt.id}`}
+                      className={`scroll-mt-24 rounded-lg text-xs text-slate-600 dark:text-slate-400 space-y-1 transition-all duration-500 ${
+                        highlightedAnchorId === `comment-${cmt.id}` ? 'p-2 ring-2 ring-[#0076D1] bg-blue-50/70 dark:bg-blue-950/40' : ''
+                      }`}
+                    >
                       {editingCommentId === cmt.id ? (
                         <div id={`inline-edit-comment-${cmt.id}`} className="flex items-center gap-2 p-2 bg-blue-50/60 dark:bg-blue-950/40 rounded-lg border border-blue-200 dark:border-blue-800">
                           <input
@@ -1495,6 +1576,7 @@ export const QuestionDetailPage: React.FC = () => {
               </div>
             </CardBody>
           </Card>
+          </div>
         ))}
       </div>
 
