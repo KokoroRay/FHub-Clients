@@ -36,11 +36,12 @@ const ENTITY_TABS: Array<{ key: 'ALL' | SemanticEntityType; label: string; icon:
   { key: 'STUDY_MATERIAL', label: 'Tài liệu học tập', icon: FileDown },
 ];
 
-// Các mức ngưỡng độ tương đồng vector (precision threshold) cho tìm kiếm AI
+// Các mức ngưỡng độ tương đồng vector (precision threshold) được hiệu chỉnh theo phân phối Cosine của model intfloat/multilingual-e5-large
+const SEARCH_LIMIT = 30;
 const PRECISION_LEVELS = [
-  { label: 'Mở rộng (Nhiều kết quả)', threshold: 0.15 },
-  { label: 'Cân bằng (Khuyên dùng)', threshold: 0.22 },
-  { label: 'Chính xác cao', threshold: 0.35 },
+  { label: 'Mở rộng (Nhiều kết quả)', hint: '≥ 75%', threshold: 0.75 },
+  { label: 'Cân bằng (Khuyên dùng)', hint: '≥ 80%', threshold: 0.80 },
+  { label: 'Chính xác cao', hint: '≥ 85%', threshold: 0.85 },
 ];
 
 // Trang hiển thị kết quả tìm kiếm ngữ nghĩa AI trên toàn hệ thống FHub
@@ -55,7 +56,7 @@ export const SearchResultsPage: React.FC = () => {
 
   const [inputQuery, setInputQuery] = useState(queryParam);
   const [activeTab, setActiveTab] = useState<'ALL' | SemanticEntityType>(typeParam);
-  const [selectedPrecision, setSelectedPrecision] = useState(0.22);
+  const [selectedPrecision, setSelectedPrecision] = useState(0.80);
   const [results, setResults] = useState<SemanticSearchResultItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isAskModalOpen, setIsAskModalOpen] = useState(false);
@@ -88,7 +89,7 @@ export const SearchResultsPage: React.FC = () => {
       .search({
         query: trimmed,
         entity_types: entityTypes,
-        limit: 30,
+        limit: SEARCH_LIMIT,
         score_threshold: selectedPrecision,
       })
       .then((res) => {
@@ -149,7 +150,7 @@ export const SearchResultsPage: React.FC = () => {
 
   // Trả về nhãn và màu sắc badge theo loại thực thể
   const getEntityBadge = (type: string) => {
-    switch (type) {
+    switch ((type || '').toUpperCase()) {
       case 'COURSE':
         return { label: t('Môn học'), color: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800' };
       case 'QUESTION':
@@ -166,22 +167,22 @@ export const SearchResultsPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-16">
+    <div className="space-y-4 w-full">
       {/* Thanh tìm kiếm chính */}
-      <div className="bg-white dark:bg-[#272727] rounded-2xl p-4 sm:p-5 border border-slate-200/90 dark:border-slate-800 shadow-2xs">
+      <div className="bg-white dark:bg-[#272727] rounded-2xl p-2.5 sm:p-3 border border-slate-200/90 dark:border-slate-800 shadow-2xs">
         <form onSubmit={handleSearchSubmit}>
-          <div className="relative flex items-center bg-slate-50 dark:bg-slate-800 rounded-xl p-1.5 border border-slate-200/80 dark:border-slate-700">
-            <Search className="w-5 h-5 text-slate-400 ml-3 shrink-0" />
+          <div className="relative flex items-center bg-slate-50 dark:bg-slate-800 rounded-xl p-1 border border-slate-200/80 dark:border-slate-700 focus-within:border-[#0076D1] transition-colors">
+            <Search className="w-4 h-4 text-slate-400 ml-3 shrink-0" />
             <input
               type="text"
               value={inputQuery}
               onChange={(e) => setInputQuery(e.target.value)}
               placeholder={t('search.pagePlaceholder', 'Tìm kiếm câu hỏi, môn học, bài viết, tài liệu...')}
-              className="w-full bg-transparent text-slate-900 dark:text-slate-100 text-sm px-3 py-2 focus:outline-none placeholder-slate-400"
+              className="w-full min-w-0 bg-transparent text-slate-900 dark:text-slate-100 text-sm px-3 py-1.5 focus:outline-none placeholder-slate-400"
             />
             <button
               type="submit"
-              className="px-5 py-2 rounded-lg bg-[#0076D1] hover:bg-blue-600 text-white font-bold text-xs sm:text-sm transition-all shadow-xs shrink-0 cursor-pointer"
+              className="px-4 py-1.5 rounded-lg bg-[#0076D1] hover:bg-blue-600 text-white font-bold text-xs sm:text-sm transition-all shadow-xs shrink-0 cursor-pointer"
             >
               {t('common.search', 'Tìm kiếm')}
             </button>
@@ -190,10 +191,10 @@ export const SearchResultsPage: React.FC = () => {
       </div>
 
       {/* Bố cục chính: Sidebar bộ lọc và Danh sách kết quả */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-5 items-start">
         {/* Sidebar bộ lọc bên trái */}
-        <div className="lg:col-span-1 space-y-4 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 shadow-2xs">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <aside className="lg:sticky lg:top-20 space-y-3 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-3.5 shadow-2xs">
+          <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-slate-800">
             <h3 className="font-bold text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
               <SlidersHorizontal className="w-3.5 h-3.5 text-[#0076D1]" />
               <span>{t('search.filterHeading', 'Bộ lọc tìm kiếm')}</span>
@@ -202,7 +203,7 @@ export const SearchResultsPage: React.FC = () => {
 
           {/* Danh sách lọc theo loại nội dung */}
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
               {t('search.categoryLabel', 'Phân loại nội dung')}
             </label>
             {ENTITY_TABS.map((tab) => {
@@ -212,17 +213,17 @@ export const SearchResultsPage: React.FC = () => {
                 <button
                   key={tab.key}
                   onClick={() => handleTabChange(tab.key)}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                  className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                     isActive
                       ? 'bg-blue-50 text-[#0076D1] dark:bg-blue-950/60 dark:text-blue-300 font-bold shadow-2xs'
                       : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60'
                   }`}
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
                     <Icon className="w-4 h-4 shrink-0" />
-                    <span>{tab.label}</span>
+                    <span className="truncate">{tab.label}</span>
                   </div>
-                  {isActive && <ChevronRight className="w-3.5 h-3.5" />}
+                  {isActive && <ChevronRight className="w-3.5 h-3.5 shrink-0" />}
                 </button>
               );
             })}
@@ -237,46 +238,44 @@ export const SearchResultsPage: React.FC = () => {
               {PRECISION_LEVELS.map((lvl) => (
                 <label
                   key={lvl.threshold}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs cursor-pointer transition-all ${
+                  className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border text-xs cursor-pointer transition-all ${
                     selectedPrecision === lvl.threshold
                       ? 'border-[#0076D1] bg-blue-50/50 dark:bg-blue-950/40 text-[#0076D1] font-bold'
                       : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <input
-                    type="radio"
-                    name="precision"
-                    checked={selectedPrecision === lvl.threshold}
-                    onChange={() => setSelectedPrecision(lvl.threshold)}
-                    className="accent-[#0076D1]"
-                  />
-                  <span>{lvl.label}</span>
+                  <span className="flex items-center gap-2 min-w-0">
+                    <input
+                      type="radio"
+                      name="precision"
+                      checked={selectedPrecision === lvl.threshold}
+                      onChange={() => setSelectedPrecision(lvl.threshold)}
+                      className="accent-[#0076D1] shrink-0"
+                    />
+                    <span className="truncate">{lvl.label}</span>
+                  </span>
+                  <span className="text-[10px] font-mono opacity-75 shrink-0">{lvl.hint}</span>
                 </label>
               ))}
             </div>
           </div>
-
-          {/* Hộp hướng dẫn mẹo tìm kiếm AI */}
-          <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-800 space-y-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-            <p className="font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">
-              <Sparkles className="w-3 h-3 text-amber-500" />
-              <span>{t('Mẹo tìm kiếm')}</span>
-            </p>
-            <p>
-              {t('Bạn không cần nhớ chính xác mã môn hay tiêu đề. Hãy mô tả vấn đề gặp phải, AI sẽ tự động phân tích ngữ nghĩa để tìm bài viết phù hợp nhất.')}
-            </p>
-          </div>
-        </div>
+        </aside>
 
         {/* Khu vực hiển thị kết quả tìm kiếm bên phải */}
-        <div className="lg:col-span-3 space-y-4">
+        <div className="min-w-0 space-y-3">
           {/* Thanh trạng thái số lượng kết quả */}
           <div className="flex items-center justify-between px-1">
             <div className="text-xs text-slate-500 dark:text-slate-400">
               {queryParam.trim() ? (
-                <span>
-                  {t('search.foundResults', 'Tìm thấy')} <strong className="text-slate-900 dark:text-slate-100">{results.length}</strong> {t('kết quả cho')} <strong className="text-[#0076D1]">"{queryParam}"</strong>
-                </span>
+                results.length >= SEARCH_LIMIT ? (
+                  <span>
+                    {t('search.showingTopResults', 'Hiển thị')} <strong className="text-slate-900 dark:text-slate-100">{results.length}</strong> {t('kết quả phù hợp nhất cho')} <strong className="text-[#0076D1]">"{queryParam}"</strong>
+                  </span>
+                ) : (
+                  <span>
+                    {t('search.foundResults', 'Tìm thấy')} <strong className="text-slate-900 dark:text-slate-100">{results.length}</strong> {t('kết quả cho')} <strong className="text-[#0076D1]">"{queryParam}"</strong>
+                  </span>
+                )
               ) : (
                 <span>{t('search.readyPrompt', 'Sẵn sàng tìm kiếm tri thức FHub')}</span>
               )}
@@ -341,15 +340,21 @@ export const SearchResultsPage: React.FC = () => {
                 const badge = getEntityBadge(item.entity_type);
                 const scorePercent = Math.round(item.score * 100);
                 const link = getItemLink(item);
+                const displayTitle = item.title || item.full_name || item.course_name || '';
+                const showFooterCourseName =
+                  item.entity_type?.toUpperCase() === 'COURSE' &&
+                  Boolean(item.course_name) &&
+                  item.course_name !== item.content_snippet &&
+                  !displayTitle.includes(item.course_name || '');
 
                 return (
                   <div
                     key={item.point_id || `${item.entity_type}-${item.entity_id}-${idx}`}
-                    className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-xs transition-all space-y-3"
+                    className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-xs transition-all space-y-2.5"
                   >
-                    {/* Phần đầu thẻ: loại thực thể và mã môn/MSSV */}
+                    {/* Phần đầu thẻ: loại thực thể, mã môn/MSSV và điểm tương đồng AI */}
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold border ${badge.color}`}>
                           {badge.label}
                         </span>
@@ -372,36 +377,40 @@ export const SearchResultsPage: React.FC = () => {
                           </span>
                         )}
                       </div>
+
+                      <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-full border border-emerald-200/70 dark:border-emerald-800/70 shrink-0">
+                        {scorePercent}% {t('phù hợp')}
+                      </span>
                     </div>
 
                     {/* Tiêu đề và liên kết chi tiết */}
-                    <div>
+                    <div className="min-w-0">
                       <Link
                         to={link}
-                        className="text-base font-bold text-slate-900 dark:text-slate-100 hover:text-[#0076D1] dark:hover:text-blue-400 transition-colors inline-block"
+                        className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 hover:text-[#0076D1] dark:hover:text-blue-400 transition-colors inline-block break-words"
                       >
-                        {item.title || item.full_name || item.course_name}
+                        {displayTitle}
                       </Link>
 
                       {/* Đoạn trích nội dung */}
-                      {item.content_snippet && (
-                        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 line-clamp-2 mt-1 leading-relaxed">
+                      {item.content_snippet && item.content_snippet !== displayTitle && (
+                        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 line-clamp-2 mt-1 leading-relaxed break-words">
                           {item.content_snippet}
                         </p>
                       )}
                     </div>
 
                     {/* Chân thẻ: thông tin phụ và nút xem chi tiết */}
-                    <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/80 text-xs">
-                      <div className="text-slate-400 flex items-center gap-2">
-                        {item.entity_type === 'USER' && (
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-xs">
+                      <div className="text-slate-400 flex items-center gap-2 min-w-0 truncate">
+                        {item.entity_type?.toUpperCase() === 'USER' && (
                           <span>{t('Sinh viên FPT University')}</span>
                         )}
-                        {item.entity_type === 'COURSE' && item.course_name && (
-                          <span>{item.course_name}</span>
+                        {showFooterCourseName && (
+                          <span className="truncate">{item.course_name}</span>
                         )}
                         {item.created_at && (
-                          <span>
+                          <span className="shrink-0">
                             {formatDisplayDate(item.created_at)}
                           </span>
                         )}
@@ -409,9 +418,9 @@ export const SearchResultsPage: React.FC = () => {
 
                       <Link
                         to={link}
-                        className="inline-flex items-center gap-1 font-bold text-xs text-[#0076D1] hover:text-blue-700 transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 font-bold text-xs text-[#0076D1] hover:text-blue-700 transition-colors cursor-pointer shrink-0"
                       >
-                        <span>{item.entity_type === 'USER' ? t('Xem hồ sơ') : t('Xem chi tiết')}</span>
+                        <span>{item.entity_type?.toUpperCase() === 'USER' ? t('Xem hồ sơ') : t('Xem chi tiết')}</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
                     </div>
