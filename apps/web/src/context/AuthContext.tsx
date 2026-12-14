@@ -225,6 +225,63 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const cleanId = String(currentUser.id).replace(/\D/g, '');
     if (!cleanId) return;
 
+    // Giải mã JWT trước để phân biệt tài khoản Staff (staff_id) và Student/Alumni (user_id)
+    const activeToken = localStorage.getItem('fhub_token') || sessionStorage.getItem('fhub_token') || '';
+    const jwtPayload = (() => {
+      try {
+        const part = activeToken.split('.')[1];
+        return part ? JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/'))) : null;
+      } catch {
+        return null;
+      }
+    })();
+    const jwtRawRoles = jwtPayload?.role;
+    const jwtRoles: string[] = Array.isArray(jwtRawRoles)
+      ? jwtRawRoles.map((r: any) => String(r))
+      : jwtRawRoles
+      ? [String(jwtRawRoles)]
+      : [];
+    const jwtEmail = String(jwtPayload?.email || currentUser.email || '').trim().toLowerCase();
+    const isStaffAccount =
+      String(jwtPayload?.is_staff || '').toLowerCase() === 'true' ||
+      Boolean(jwtPayload?.staff_id);
+
+    // Tài khoản Staff (Admin / CommunityModerator / SchoolRepresentative) có ID riêng trong bảng Staff,
+    // KHÔNG được dùng staff_id gọi sang /api/profiles/{id} hay /api/users/{id}/public-badge (vốn là bảng Users -> dễ trùng ID với Admin!).
+    if (isStaffAccount) {
+      if (jwtRoles.length > 0) {
+        const staffRole = resolvePrimaryRoleFromRoles(jwtRoles, undefined, jwtPayload?.staff_code, jwtEmail);
+        const staffUpdates: Partial<User> & { roles?: string[] } = {};
+        if (staffRole !== currentUser.role) {
+          staffUpdates.role = staffRole;
+        }
+        const prevRoles = Array.isArray((currentUser as any).roles) ? (currentUser as any).roles : [];
+        if (JSON.stringify(prevRoles) !== JSON.stringify(jwtRoles)) {
+          staffUpdates.roles = [...jwtRoles];
+        }
+        // Tự chữa tên hiển thị nếu trước đó bị dính nhầm "admin" từ UserId trùng
+        if (
+          staffRole !== 'Admin' &&
+          (!currentUser.fullName || currentUser.fullName.trim().toLowerCase() === 'admin')
+        ) {
+          staffUpdates.fullName =
+            staffRole === 'Community Moderator'
+              ? 'Community Moderator'
+              : staffRole === 'School Representative'
+                ? 'School Representative'
+                : (jwtEmail.split('@')[0] || staffRole);
+          staffUpdates.avatarUrl = '';
+        }
+        if (jwtPayload?.staff_code && currentUser.studentId !== String(jwtPayload.staff_code)) {
+          staffUpdates.studentId = String(jwtPayload.staff_code);
+        }
+        if (Object.keys(staffUpdates).length > 0) {
+          updateUser(staffUpdates);
+        }
+      }
+      return;
+    }
+
     profileApi.getProfile(cleanId)
       .then((profile: any) => {
         if (!profile) return;
@@ -257,23 +314,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       })
       .catch(() => {});
 
-    // Đồng bộ vai trò mới nhất từ Identity Service + JWT + kết quả duyệt KYC (tự chữa lỗi role cũ trong localStorage)
-    const activeToken = localStorage.getItem('fhub_token') || sessionStorage.getItem('fhub_token') || '';
-    const jwtPayload = (() => {
-      try {
-        const part = activeToken.split('.')[1];
-        return part ? JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/'))) : null;
-      } catch {
-        return null;
-      }
-    })();
-    const jwtRawRoles = jwtPayload?.role;
-    const jwtRoles: string[] = Array.isArray(jwtRawRoles)
-      ? jwtRawRoles.map((r: any) => String(r))
-      : jwtRawRoles
-      ? [String(jwtRawRoles)]
-      : [];
-    const jwtEmail = String(jwtPayload?.email || currentUser.email || '').trim().toLowerCase();
+    // Đồng bộ vai trò mới nhất từ Identity Service + JWT + kết quả duyệt KYC (chỉ áp dụng cho Student / Alumni)
     const jwtStudentCode = String(jwtPayload?.student_code || currentUser.studentId || '').trim();
 
     Promise.allSettled([
