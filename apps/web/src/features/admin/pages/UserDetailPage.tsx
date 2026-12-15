@@ -1,5 +1,6 @@
 import { useConfirmDialog } from '../../../components/common/useConfirmDialog';
 import { useLanguage } from '../../../context/LanguageContext';
+import { useAuth } from '../../../context/AuthContext';
 import React, { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
@@ -51,6 +52,8 @@ import {
 export const UserDetailPage: React.FC = () => {
   const { confirm, confirmationDialog } = useConfirmDialog();
   const { locale, t } = useLanguage();
+  const { currentUser } = useAuth();
+  const canDeleteUsers = currentUser?.role === 'Admin';
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const numericId = id?.replace(/\D/g, '') || '1';
@@ -273,14 +276,16 @@ export const UserDetailPage: React.FC = () => {
             </button>
           )}
 
-          <button
-            onClick={handleDeleteAccount}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-600 transition-colors cursor-pointer"
-            title={t("Soft Delete User Account")}
-          >
-            <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-            <span>{t("Delete User")}</span>
-          </button>
+          {canDeleteUsers && (
+            <button
+              onClick={handleDeleteAccount}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-600 transition-colors cursor-pointer"
+              title={t("Soft Delete User Account")}
+            >
+              <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+              <span>{t("Delete User")}</span>
+            </button>
+          )}
         </div>
       </div>
 

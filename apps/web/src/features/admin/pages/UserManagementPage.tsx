@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { AdminUser } from '../../../types';
 import { useLanguage } from '../../../context/LanguageContext';
+import { useAuth } from '../../../context/AuthContext';
 import { 
   useGovernanceAccounts, 
   useUpdateUserAccountStatus, 
@@ -33,6 +34,8 @@ import {
 
 export const UserManagementPage: React.FC = () => {
   const { locale, t } = useLanguage();
+  const { currentUser } = useAuth();
+  const canDeleteUsers = currentUser?.role === 'Admin';
   const [searchParams] = useSearchParams();
   const initialQuery = searchParams.get('q') || '';
   const [searchQuery, setSearchQuery] = useState(initialQuery);
@@ -483,14 +486,16 @@ export const UserManagementPage: React.FC = () => {
                       >
                         {t("Status")}</button>
 
-                      <button
-                        id={`btn-delete-user-${user.id}`}
-                        onClick={() => setDeleteModalUser(user)}
-                        className="inline-flex items-center p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                        title={t("Delete User Account")}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      {canDeleteUsers && (
+                        <button
+                          id={`btn-delete-user-${user.id}`}
+                          onClick={() => setDeleteModalUser(user)}
+                          className="inline-flex items-center p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                          title={t("Delete User Account")}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </td>
                   </tr>
                 );
