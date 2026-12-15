@@ -697,7 +697,7 @@ export const CreateArticlePage: React.FC = () => {
 
               <Button variant="primary" type="submit" isLoading={isSubmitting} disabled={isUploadingCover || isUploadingContent}>
 
-                {isEditMode ? t('Lưu thay đổi') : t('articleCreate.publish', 'Đăng bài viết (+30 Karma)')}
+                {isEditMode ? t('Lưu thay đổi') : t('articleCreate.publish', 'Đăng bài viết')}
 
               </Button>
 

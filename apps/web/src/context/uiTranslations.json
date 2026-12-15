@@ -4396,7 +4396,7 @@
   },
   "Bài viết học thuật": {
     "vi": "Bài viết học thuật",
-    "en": "Academic articles",
+    "en": "Academic Articles",
     "ja": "学術論文"
   },
   "Bài viết này không tồn tại hoặc đã bị gỡ bỏ.": {
@@ -5584,11 +5584,6 @@
     "en": "Sign up to receive academic advising Mentor",
     "ja": "サインアップして学術的なアドバイスを受けられるメンター"
   },
-  "Gửi yêu cầu (+10 Karma)": {
-    "vi": "Gửi yêu cầu (+10 Karma)",
-    "en": "Send request (+10 Karma)",
-    "ja": "リクエストを送信 (+10 カルマ)"
-  },
   "Chọn Mentor mong muốn": {
     "vi": "Chọn Mentor mong muốn",
     "en": "Select desired Mentor",
@@ -5660,8 +5655,8 @@
     "ja": "FPT大学の標準教育カリキュラム。"
   },
   "Môn học": {
-    "vi": "môn học",
-    "en": "courses",
+    "vi": "Môn học",
+    "en": "Courses",
     "ja": "コース"
   },
   "// Nhập đoạn mã của bạn ở đây": {
@@ -5794,11 +5789,6 @@
     "en": "View Voting Stats Detail",
     "ja": "投票統計の詳細を表示"
   },
-  "+50 Karma": {
-    "vi": "+50 Nghiệp chướng",
-    "en": "+50 Karma",
-    "ja": "+50カルマ"
-  },
   "Ẩn danh": {
     "vi": "Ẩn danh",
     "en": "Anonymous",
@@ -5848,11 +5838,6 @@
     "vi": "{p0}\n> Trích dẫn\n",
     "en": "{p0} > Quote",
     "ja": "{p0} > 引用"
-  },
-  "(+15 Karma)": {
-    "vi": "(+15 Nghiệp)",
-    "en": "(+15 Karma)",
-    "ja": "(+15 カルマ)"
   },
   "Chỉnh Sửa Câu Hỏi Học Thuật": {
     "vi": "Chỉnh Sửa Câu Hỏi Học Thuật",
@@ -10645,9 +10630,9 @@
     "ja": "詳細な記事内容を入力..."
   },
   "articleCreate.publish": {
-    "vi": "Đăng bài viết (+30 Karma)",
-    "en": "Publish Article (+30 Karma)",
-    "ja": "記事を投稿 (+30 Karma)"
+    "vi": "Đăng bài viết",
+    "en": "Publish Article",
+    "ja": "記事を投稿"
   },
   "series.confirmDelete": {
     "vi": "Bạn có chắc chắn muốn xóa toàn bộ Series này không?",
@@ -12050,9 +12035,9 @@
     "ja": "投稿者が選んだベストアンサー"
   },
   "questions.bestAnswerSolvedNotice": {
-    "vi": "Câu trả lời chính xác đã giải quyết được vấn đề • Đã cộng +50 Karma cho tác giả",
-    "en": "Accurate answer that solved the problem • +50 Karma awarded to author",
-    "ja": "問題を解決した正確な回答です • 著者に +50 Karma が付与されました"
+    "vi": "Câu trả lời chính xác đã giải quyết được vấn đề",
+    "en": "Accurate answer that solved the problem",
+    "ja": "問題を解決した正確な回答です"
   },
   "Answers": {
     "vi": "Câu trả lời",
@@ -13175,9 +13160,9 @@
     "ja": "学習資料をアップロード (Upload Study Material)"
   },
   "materialUploadModal.uploadBtn": {
-    "vi": "Tải lên (+20 Karma)",
-    "en": "Upload (+20 Karma)",
-    "ja": "アップロード (+20 Karma)"
+    "vi": "Tải lên",
+    "en": "Upload",
+    "ja": "アップロード"
   },
   "materialUploadModal.fileSelected": {
     "vi": "Đã chọn:",
@@ -13905,9 +13890,9 @@
     "ja": "新しいワークフロー / ボイラープレートを共有"
   },
   "workflowModal.publish": {
-    "vi": "Xuất bản Workflow (+25 Karma)",
-    "en": "Publish Workflow (+25 Karma)",
-    "ja": "ワークフローを公開 (+25 Karma)"
+    "vi": "Xuất bản Workflow",
+    "en": "Publish Workflow",
+    "ja": "ワークフローを公開"
   },
   "workflowModal.nameLabel": {
     "vi": "Tên Workflow",
@@ -14866,47 +14851,47 @@
   },
   "Mật khẩu *": {
     "vi": "Mật khẩu *",
-    "en": "Mật khẩu *",
+    "en": "Password *",
     "ja": "Mật khẩu *"
   },
   "Xác nhận mật khẩu *": {
     "vi": "Xác nhận mật khẩu *",
-    "en": "Xác nhận mật khẩu *",
+    "en": "Confirm password *",
     "ja": "Xác nhận mật khẩu *"
   },
   "Tạo tài khoản": {
     "vi": "Tạo tài khoản",
-    "en": "Tạo tài khoản",
+    "en": "Create account",
     "ja": "Tạo tài khoản"
   },
   "Chào mừng trở lại": {
     "vi": "Chào mừng trở lại",
-    "en": "Chào mừng trở lại",
+    "en": "Welcome back",
     "ja": "Chào mừng trở lại"
   },
   "Cơ sở (Campus) *": {
     "vi": "Cơ sở (Campus) *",
-    "en": "Cơ sở (Campus) *",
+    "en": "Campus *",
     "ja": "Cơ sở (Campus) *"
   },
   "Mã sinh viên (MSSV)": {
     "vi": "Mã sinh viên (MSSV)",
-    "en": "Mã sinh viên (MSSV)",
+    "en": "Student ID",
     "ja": "Mã sinh viên (MSSV)"
   },
   "Email sinh viên *": {
     "vi": "Email sinh viên *",
-    "en": "Email sinh viên *",
+    "en": "Student Email *",
     "ja": "Email sinh viên *"
   },
   "Xác thực tài khoản (OTP)": {
     "vi": "Xác thực tài khoản (OTP)",
-    "en": "Xác thực tài khoản (OTP)",
+    "en": "Account Verification (OTP)",
     "ja": "Xác thực tài khoản (OTP)"
   },
   "Đăng ký thành công!": {
     "vi": "Đăng ký thành công!",
-    "en": "Đăng ký thành công!",
+    "en": "Registration successful!",
     "ja": "Đăng ký thành công!"
   },
   "Đăng ký": {
@@ -14953,5 +14938,2001 @@
     "vi": "Đánh giá",
     "en": "Reviews",
     "ja": "評価"
+  },
+  "Tất cả kết quả": {
+    "vi": "Tất cả kết quả",
+    "en": "All Results"
+  },
+  "Câu hỏi & Thảo luận": {
+    "vi": "Câu hỏi & Thảo luận",
+    "en": "Questions & Discussions"
+  },
+  "Sinh viên & Bạn học": {
+    "vi": "Sinh viên & Bạn học",
+    "en": "Students & Peers"
+  },
+  "Mở rộng (Nhiều kết quả)": {
+    "vi": "Mở rộng (Nhiều kết quả)",
+    "en": "Broad (More results)"
+  },
+  "Cân bằng (Khuyên dùng)": {
+    "vi": "Cân bằng (Khuyên dùng)",
+    "en": "Balanced (Recommended)"
+  },
+  "Chính xác cao": {
+    "vi": "Chính xác cao",
+    "en": "High precision"
+  },
+  "search.pagePlaceholder": {
+    "vi": "Tìm kiếm câu hỏi, môn học, bài viết, tài liệu...",
+    "en": "Search questions, courses, articles, materials..."
+  },
+  "common.search": {
+    "vi": "Tìm kiếm",
+    "en": "Search"
+  },
+  "search.filterHeading": {
+    "vi": "Bộ lọc tìm kiếm",
+    "en": "Search Filters"
+  },
+  "search.categoryLabel": {
+    "vi": "Phân loại nội dung",
+    "en": "Content Category"
+  },
+  "search.precisionLevel": {
+    "vi": "Độ nhạy ngữ nghĩa AI",
+    "en": "AI Semantic Sensitivity"
+  },
+  "search.showingTopResults": {
+    "vi": "Hiển thị",
+    "en": "Showing"
+  },
+  "kết quả phù hợp nhất cho": {
+    "vi": "kết quả phù hợp nhất cho",
+    "en": "most relevant results for"
+  },
+  "search.foundResults": {
+    "vi": "Tìm thấy",
+    "en": "Found"
+  },
+  "kết quả cho": {
+    "vi": "kết quả cho",
+    "en": "results for"
+  },
+  "search.readyPrompt": {
+    "vi": "Sẵn sàng tìm kiếm tri thức FHub",
+    "en": "Ready to search FHub knowledge"
+  },
+  "search.emptyPrompt": {
+    "vi": "Bắt đầu tìm kiếm với bất kỳ câu hỏi nào",
+    "en": "Start searching with any question"
+  },
+  "Ví dụ: \"làm sao để pass môn PRN231\", \"kinh nghiệm phỏng vấn OJT kỳ chuyên ngành\", \"sinh viên chuyên ngành SE\"...": {
+    "vi": "Ví dụ: \"làm sao để pass môn PRN231\", \"kinh nghiệm phỏng vấn OJT kỳ chuyên ngành\", \"sinh viên chuyên ngành SE\"...",
+    "en": "Example: \"how to pass PRN231\", \"OJT interview experience\", \"SE major students\"..."
+  },
+  "search.noResultsFound": {
+    "vi": "Không tìm thấy nội dung phù hợp với câu hỏi của bạn",
+    "en": "No content found matching your query"
+  },
+  "Không có tài liệu hoặc câu hỏi nào đạt ngưỡng tương đồng vector. Bạn có thể giảm độ nhạy hoặc đặt câu hỏi mới lên cộng đồng.": {
+    "vi": "Không có tài liệu hoặc câu hỏi nào đạt ngưỡng tương đồng vector. Bạn có thể giảm độ nhạy hoặc đặt câu hỏi mới lên cộng đồng.",
+    "en": "No documents or questions met the vector similarity threshold. Try lowering sensitivity or asking a new question."
+  },
+  "search.askCommunity": {
+    "vi": "Đặt câu hỏi này lên diễn đàn ngay",
+    "en": "Ask the community now"
+  },
+  "Sinh viên FPT University": {
+    "vi": "Sinh viên FPT University",
+    "en": "FPT University Student"
+  },
+  "Xem hồ sơ": {
+    "vi": "Xem hồ sơ",
+    "en": "View Profile"
+  },
+  "phù hợp": {
+    "vi": "phù hợp",
+    "en": "match"
+  },
+  "Bộ lọc tìm kiếm": {
+    "vi": "Bộ lọc tìm kiếm",
+    "en": "Search Filters"
+  },
+  "AI đang phân tích ngữ nghĩa và tìm kiếm kết quả...": {
+    "vi": "AI đang phân tích ngữ nghĩa và tìm kiếm kết quả...",
+    "en": "AI is analyzing semantics and searching..."
+  },
+  "Nội dung không có tiêu đề": {
+    "vi": "Nội dung không có tiêu đề",
+    "en": "Untitled content"
+  },
+  "Không tìm thấy kết quả phù hợp với": {
+    "vi": "Không tìm thấy kết quả phù hợp với",
+    "en": "No matching results found for"
+  },
+  "Thử nhập từ khóa ngắn hơn hoặc chọn tab \"Tất cả\" để AI tìm kiếm rộng hơn.": {
+    "vi": "Thử nhập từ khóa ngắn hơn hoặc chọn tab \"Tất cả\" để AI tìm kiếm rộng hơn.",
+    "en": "Try shorter keywords or select the \"All\" tab for a broader AI search."
+  },
+  "Gợi ý tìm kiếm phổ biến": {
+    "vi": "Gợi ý tìm kiếm phổ biến",
+    "en": "Popular Search Suggestions"
+  },
+  "Bạn có thể nhập câu hỏi tự nhiên như \"cách kết nối sql trong c#\" hoặc \"sinh viên backend cần thơ\".": {
+    "vi": "Bạn có thể nhập câu hỏi tự nhiên như \"cách kết nối sql trong c#\" hoặc \"sinh viên backend cần thơ\".",
+    "en": "You can type natural questions like \"how to connect SQL in C#\" or \"backend students Can Tho\"."
+  },
+  "Nhấn ↵ Enter để xem toàn bộ kết quả": {
+    "vi": "Nhấn ↵ Enter để xem toàn bộ kết quả",
+    "en": "Press ↵ Enter to view all results"
+  },
+  "search.placeholder": {
+    "vi": "Tìm kiếm ngữ nghĩa AI: môn học, câu hỏi, bài viết, sinh viên...",
+    "en": "AI semantic search: courses, questions, articles, students..."
+  },
+  "search.startTyping": {
+    "vi": "Nhập bất kỳ câu hỏi hoặc từ khóa nào",
+    "en": "Type any question or keyword"
+  },
+  "search.aiDesc": {
+    "vi": "Mô hình Vector AI Multilingual E5 sẽ tự động phân tích ngữ nghĩa câu hỏi để tìm kiếm tài liệu, giải đáp học thuật và kết nối sinh viên phù hợp.",
+    "en": "The Multilingual E5 Vector AI model automatically analyzes query semantics to find matching materials, academic answers, and peers."
+  },
+  "search.analyzing": {
+    "vi": "Đang trích xuất vector ngữ nghĩa và tìm kiếm...",
+    "en": "Extracting semantic vectors and searching..."
+  },
+  "search.noResults": {
+    "vi": "Không tìm thấy kết quả phù hợp",
+    "en": "No matching results found"
+  },
+  "search.tryDifferentKeywords": {
+    "vi": "Hãy thử diễn đạt lại bằng từ khóa khác hoặc chuyển sang tab \"Tất cả\".",
+    "en": "Try different keywords or switch to the \"All\" tab."
+  },
+  "khớp": {
+    "vi": "khớp",
+    "en": "match"
+  },
+  "search.viewAllResults": {
+    "vi": "Xem tất cả kết quả cho",
+    "en": "View all results for"
+  },
+  "Di chuyển": {
+    "vi": "Di chuyển",
+    "en": "Navigate"
+  },
+  "nav.collapseSidebar": {
+    "vi": "Thu gọn sidebar (Ctrl + [)",
+    "en": "Collapse sidebar (Ctrl + [)"
+  },
+  "nav.expandSidebar": {
+    "vi": "Mở rộng sidebar (Ctrl + [)",
+    "en": "Expand sidebar (Ctrl + [)"
+  },
+  "nav.collapse": {
+    "vi": "Thu gọn",
+    "en": "Collapse"
+  },
+  "nav.pinSidebar": {
+    "vi": "Ghim mở rộng",
+    "en": "Pin sidebar"
+  },
+  "nav.reputation": {
+    "vi": "Uy tín",
+    "en": "Reputation"
+  },
+  "sidebar.askedQuestion": {
+    "vi": "đã đặt câu hỏi",
+    "en": "asked a question"
+  },
+  "sidebar.publishedArticle": {
+    "vi": "đã viết bài",
+    "en": "published an article"
+  },
+  "common.unhide": {
+    "vi": "Hiện nội dung",
+    "en": "Unhide"
+  },
+  "common.hide": {
+    "vi": "Ẩn nội dung",
+    "en": "Hide"
+  },
+  "common.confirmDelete": {
+    "vi": "Xác nhận xóa nội dung?",
+    "en": "Confirm delete content?"
+  },
+  "common.confirmDeleteDesc": {
+    "vi": "Bạn có chắc chắn muốn xóa bài viết \"{title}\"? Toàn bộ dữ liệu liên quan sẽ bị gỡ bỏ khỏi nền tảng.",
+    "en": "Are you sure you want to delete \"{title}\"? All related data will be permanently removed."
+  },
+  "common.peerStudent": {
+    "vi": "Bạn học FHub",
+    "en": "FHub Peer"
+  },
+  "common.downvote": {
+    "vi": "Bình chọn tiêu cực",
+    "en": "Downvote"
+  },
+  "common.noDescription": {
+    "vi": "Không có mô tả chi tiết.",
+    "en": "No detailed description."
+  },
+  "common.sort": {
+    "vi": "Sắp xếp",
+    "en": "Sort"
+  },
+  "common.viewWorkflow": {
+    "vi": "Xem quy trình",
+    "en": "View Workflow"
+  },
+  "common.loadingMore": {
+    "vi": "Đang tải thêm nội dung...",
+    "en": "Loading more content..."
+  },
+  "common.otherCourse": {
+    "vi": "Khác (Other)",
+    "en": "Other"
+  },
+  "common.clearAll": {
+    "vi": "Xóa tất cả",
+    "en": "Clear all"
+  },
+  "common.remove": {
+    "vi": "Gỡ bỏ",
+    "en": "Remove"
+  },
+  "common.academicAnswer": {
+    "vi": "Câu trả lời giải đáp",
+    "en": "Academic Answer"
+  },
+  "common.shareContent": {
+    "vi": "Chia sẻ bài viết / câu hỏi",
+    "en": "Share post / question"
+  },
+  "common.shareViaPlatforms": {
+    "vi": "Chia sẻ lên các nền tảng:",
+    "en": "Share via platforms:"
+  },
+  "common.orCopyLink": {
+    "vi": "Hoặc sao chép liên kết trực tiếp:",
+    "en": "Or copy direct link:"
+  },
+  "common.moreShareOptions": {
+    "vi": "Mở ứng dụng khác trên thiết bị...",
+    "en": "More sharing options..."
+  },
+  "dòng": {
+    "vi": "dòng",
+    "en": "lines"
+  },
+  "ký tự": {
+    "vi": "ký tự",
+    "en": "characters"
+  },
+  "tùy chọn": {
+    "vi": "tùy chọn",
+    "en": "optional"
+  },
+  "Thử lại": {
+    "vi": "Thử lại",
+    "en": "Retry"
+  },
+  "Gỡ": {
+    "vi": "Gỡ",
+    "en": "Remove"
+  },
+  "Thu gọn": {
+    "vi": "Thu gọn",
+    "en": "Collapse"
+  },
+  "Mở rộng": {
+    "vi": "Mở rộng",
+    "en": "Expand"
+  },
+  "Đang xóa...": {
+    "vi": "Đang xóa...",
+    "en": "Deleting..."
+  },
+  "Đang gửi...": {
+    "vi": "Đang gửi...",
+    "en": "Sending..."
+  },
+  "Đang tải ảnh...": {
+    "vi": "Đang tải ảnh...",
+    "en": "Uploading image..."
+  },
+  "Đang tải chi tiết...": {
+    "vi": "Đang tải chi tiết...",
+    "en": "Loading details..."
+  },
+  "Đang tải danh sách...": {
+    "vi": "Đang tải danh sách...",
+    "en": "Loading list..."
+  },
+  "Xác nhận gửi": {
+    "vi": "Xác nhận gửi",
+    "en": "Confirm submit"
+  },
+  "Gửi yêu cầu": {
+    "vi": "Gửi yêu cầu",
+    "en": "Send request"
+  },
+  "Tải về": {
+    "vi": "Tải về",
+    "en": "Download"
+  },
+  "Cài đặt": {
+    "vi": "Cài đặt",
+    "en": "Settings"
+  },
+  "Bắt đầu viết câu chuyện của bạn… Kéo thả hoặc dán ảnh vào đây.": {
+    "vi": "Bắt đầu viết câu chuyện của bạn… Kéo thả hoặc dán ảnh vào đây.",
+    "en": "Start writing your story… Drag & drop or paste images here."
+  },
+  "Nội dung bài viết": {
+    "vi": "Nội dung bài viết",
+    "en": "Article content"
+  },
+  "Ảnh không hợp lệ.": {
+    "vi": "Ảnh không hợp lệ.",
+    "en": "Invalid image."
+  },
+  "Không thể chèn ảnh xem trước.": {
+    "vi": "Không thể chèn ảnh xem trước.",
+    "en": "Unable to insert preview image."
+  },
+  "Tiêu đề": {
+    "vi": "Tiêu đề",
+    "en": "Heading"
+  },
+  "Danh sách đánh số": {
+    "vi": "Danh sách đánh số",
+    "en": "Numbered list"
+  },
+  "Đoạn mã": {
+    "vi": "Đoạn mã",
+    "en": "Code block"
+  },
+  "Hoàn tác": {
+    "vi": "Hoàn tác",
+    "en": "Undo"
+  },
+  "Làm lại": {
+    "vi": "Làm lại",
+    "en": "Redo"
+  },
+  "Định dạng bài viết": {
+    "vi": "Định dạng bài viết",
+    "en": "Article formatting"
+  },
+  "Chèn ảnh": {
+    "vi": "Chèn ảnh",
+    "en": "Insert image"
+  },
+  "Chọn ảnh chèn vào bài viết": {
+    "vi": "Chọn ảnh chèn vào bài viết",
+    "en": "Choose image to insert"
+  },
+  "Mô tả ảnh": {
+    "vi": "Mô tả ảnh",
+    "en": "Image caption"
+  },
+  "Xóa ảnh": {
+    "vi": "Xóa ảnh",
+    "en": "Remove image"
+  },
+  "Đang tải ảnh lên…": {
+    "vi": "Đang tải ảnh lên…",
+    "en": "Uploading image…"
+  },
+  "Kéo thả, dán ảnh hoặc chọn Chèn ảnh · Tối đa 10MB/ảnh": {
+    "vi": "Kéo thả, dán ảnh hoặc chọn Chèn ảnh · Tối đa 10MB/ảnh",
+    "en": "Drag & drop, paste, or select Insert image · Max 10MB/image"
+  },
+  "Đăng nhập Google chưa được cấu hình. Vui lòng đăng nhập bằng Email.": {
+    "vi": "Đăng nhập Google chưa được cấu hình. Vui lòng đăng nhập bằng Email.",
+    "en": "Google Sign-In is not configured. Please sign in with Email."
+  },
+  "Không tải được đăng nhập Google. Vui lòng kiểm tra kết nối và thử lại.": {
+    "vi": "Không tải được đăng nhập Google. Vui lòng kiểm tra kết nối và thử lại.",
+    "en": "Failed to load Google Sign-In. Please check your connection and try again."
+  },
+  "Thuộc Series": {
+    "vi": "Thuộc Series",
+    "en": "Part of Series"
+  },
+  "Phần": {
+    "vi": "Phần",
+    "en": "Part"
+  },
+  "Bài trước": {
+    "vi": "Bài trước",
+    "en": "Previous"
+  },
+  "Bài tiếp theo": {
+    "vi": "Bài tiếp theo",
+    "en": "Next"
+  },
+  "Đang đọc": {
+    "vi": "Đang đọc",
+    "en": "Reading"
+  },
+  "Hồ sơ của bạn": {
+    "vi": "Hồ sơ của bạn",
+    "en": "Your Profile"
+  },
+  "Xem trang cá nhân của bạn": {
+    "vi": "Xem trang cá nhân của bạn",
+    "en": "View your profile"
+  },
+  "Xem trang cá nhân chi tiết": {
+    "vi": "Xem trang cá nhân chi tiết",
+    "en": "View full profile"
+  },
+  "feed.quickShortcuts": {
+    "vi": "Phím tắt truy cập nhanh",
+    "en": "Quick Shortcuts"
+  },
+  "feed.eightModules": {
+    "vi": "8 phân hệ học tập",
+    "en": "8 learning modules"
+  },
+  "feed.resourceLibraryTitle": {
+    "vi": "Kho lưu trữ tài liệu học tập FPT",
+    "en": "FPT Study Resource Library"
+  },
+  "feed.resourceLibraryDesc": {
+    "vi": "Đóng góp slide, đề thi mẫu, đồ án và tài liệu học tập để tích lũy điểm uy tín và mở khóa huy hiệu.",
+    "en": "Contribute slides, sample exams, projects, and study materials to earn reputation and unlock badges."
+  },
+  "feed.exploreMaterials": {
+    "vi": "Khám phá tài liệu",
+    "en": "Explore Materials"
+  },
+  "feed.unifiedFeedTitle": {
+    "vi": "Bảng tin hoạt động & Thảo luận cộng đồng",
+    "en": "Community Feed & Discussions"
+  },
+  "feed.unifiedFeedSubtitle": {
+    "vi": "Dòng thời gian tích hợp: Hỏi đáp, Bài viết chuyên sâu và Quy trình chia sẻ từ sinh viên FPT.",
+    "en": "Unified timeline: Q&A, in-depth Articles, and shared Workflows from FPT students."
+  },
+  "feed.forYou": {
+    "vi": "Dành cho bạn",
+    "en": "For You"
+  },
+  "feed.topVoted": {
+    "vi": "Tương tác nhiều",
+    "en": "Top Voted"
+  },
+  "feed.emptyFeed": {
+    "vi": "Chưa có nội dung nào trong danh mục này",
+    "en": "No content in this category yet"
+  },
+  "feed.emptyFeedDesc": {
+    "vi": "Hãy là người đầu tiên đặt câu hỏi hoặc chia sẻ bài viết để xây dựng cộng đồng FPT!",
+    "en": "Be the first to ask a question or share an article to grow the FPT community!"
+  },
+  "feed.allCaughtUp": {
+    "vi": "Bạn đã xem hết các bài viết mới nhất trên bảng tin 🎉",
+    "en": "You're all caught up on the latest posts 🎉"
+  },
+  "articles.hideComment": {
+    "vi": "Ẩn bình luận",
+    "en": "Hide comment"
+  },
+  "articles.commentHidden": {
+    "vi": "Bình luận này đã bị ẩn bởi chủ bài viết",
+    "en": "This comment was hidden by the author"
+  },
+  "articles.deleteArticle": {
+    "vi": "Xóa bài viết",
+    "en": "Delete article"
+  },
+  "Viết nhận xét, đặt câu hỏi cho tác giả bài viết... (gõ @ để gắn thẻ bạn bè)": {
+    "vi": "Viết nhận xét, đặt câu hỏi cho tác giả bài viết... (gõ @ để gắn thẻ bạn bè)",
+    "en": "Write a comment or ask the author... (type @ to mention friends)"
+  },
+  "Thành viên đóng góp kiến thức và kinh nghiệm cho cộng đồng sinh viên FHub.": {
+    "vi": "Thành viên đóng góp kiến thức và kinh nghiệm cho cộng đồng sinh viên FHub.",
+    "en": "Member contributing knowledge and experience to the FHub student community."
+  },
+  "Không thể xóa bài viết. Vui lòng thử lại.": {
+    "vi": "Không thể xóa bài viết. Vui lòng thử lại.",
+    "en": "Unable to delete article. Please try again."
+  },
+  "Không tải được thông tin bài viết để chỉnh sửa.": {
+    "vi": "Không tải được thông tin bài viết để chỉnh sửa.",
+    "en": "Unable to load article details for editing."
+  },
+  "Không tải được ảnh bìa. Vui lòng thử lại.": {
+    "vi": "Không tải được ảnh bìa. Vui lòng thử lại.",
+    "en": "Unable to upload cover image. Please try again."
+  },
+  "articleCreate.errorCoverViolation": {
+    "vi": "Ảnh bìa có dấu hiệu vi phạm Tiêu chuẩn cộng đồng (18+ / nhạy cảm). Ảnh đã bị gỡ bỏ, bạn hãy chọn ảnh bìa khác hợp lệ.",
+    "en": "Cover image may violate Community Standards (NSFW / sensitive). It has been removed; please choose another valid image."
+  },
+  "Không tải được ảnh bìa lên hệ thống.": {
+    "vi": "Không tải được ảnh bìa lên hệ thống.",
+    "en": "Failed to upload cover image."
+  },
+  "Cập nhật thành công! Bài viết của bạn đang được Ban quản trị duyệt trước khi xuất bản. Bạn có thể theo dõi tại mục Tạm giữ & Kháng cáo trên trang cá nhân.": {
+    "vi": "Cập nhật thành công! Bài viết của bạn đang được Ban quản trị duyệt trước khi xuất bản. Bạn có thể theo dõi tại mục Tạm giữ & Kháng cáo trên trang cá nhân.",
+    "en": "Updated successfully! Your article is pending moderation review. Track it under Quarantine & Appeals on your profile."
+  },
+  "Đăng bài thành công! Bài viết của bạn đang được Ban quản trị duyệt trước khi xuất bản. Bạn có thể theo dõi tại mục Tạm giữ & Kháng cáo trên trang cá nhân.": {
+    "vi": "Đăng bài thành công! Bài viết của bạn đang được Ban quản trị duyệt trước khi xuất bản. Bạn có thể theo dõi tại mục Tạm giữ & Kháng cáo trên trang cá nhân.",
+    "en": "Published! Your article is pending moderation review. Track it under Quarantine & Appeals on your profile."
+  },
+  "Đã xảy ra sự cố từ máy chủ. Vui lòng thử lại sau.": {
+    "vi": "Đã xảy ra sự cố từ máy chủ. Vui lòng thử lại sau.",
+    "en": "A server error occurred. Please try again later."
+  },
+  "Quay lại bài viết": {
+    "vi": "Quay lại bài viết",
+    "en": "Back to article"
+  },
+  "Cảnh báo vi phạm": {
+    "vi": "Cảnh báo vi phạm",
+    "en": "Policy Warning"
+  },
+  "Lỗi hệ thống": {
+    "vi": "Lỗi hệ thống",
+    "en": "System Error"
+  },
+  "articleCreate.alumniAutoBadge": {
+    "vi": "Tài khoản Cựu sinh viên (K17 trở về trước). Bài viết sẽ tự động mang huy hiệu Cựu sinh viên & Hướng nghiệp (Alumni Career).",
+    "en": "Alumni account (K17 and earlier). Your article will automatically display the Alumni Career badge."
+  },
+  "Ảnh bìa (tùy chọn)": {
+    "vi": "Ảnh bìa (tùy chọn)",
+    "en": "Cover image (optional)"
+  },
+  "Ảnh bìa bài viết": {
+    "vi": "Ảnh bìa bài viết",
+    "en": "Article cover image"
+  },
+  "Thay ảnh": {
+    "vi": "Thay ảnh",
+    "en": "Change image"
+  },
+  "Xóa ảnh bìa": {
+    "vi": "Xóa ảnh bìa",
+    "en": "Remove cover"
+  },
+  "Chọn hoặc kéo thả ảnh bìa vào đây": {
+    "vi": "Chọn hoặc kéo thả ảnh bìa vào đây",
+    "en": "Select or drag & drop a cover image here"
+  },
+  "PNG, JPG, WebP hoặc GIF · Tối đa 10MB": {
+    "vi": "PNG, JPG, WebP hoặc GIF · Tối đa 10MB",
+    "en": "PNG, JPG, WebP, or GIF · Max 10MB"
+  },
+  "Đang tải ảnh bìa…": {
+    "vi": "Đang tải ảnh bìa…",
+    "en": "Uploading cover image…"
+  },
+  "Chọn ảnh bìa": {
+    "vi": "Chọn ảnh bìa",
+    "en": "Choose cover image"
+  },
+  "Đang tải trình soạn thảo…": {
+    "vi": "Đang tải trình soạn thảo…",
+    "en": "Loading editor…"
+  },
+  "Không thể lưu Series. Vui lòng thử lại.": {
+    "vi": "Không thể lưu Series. Vui lòng thử lại.",
+    "en": "Unable to save Series. Please try again."
+  },
+  "Chọn từ bài viết đã đăng của bạn": {
+    "vi": "Chọn từ bài viết đã đăng của bạn",
+    "en": "Select from your published posts"
+  },
+  "Tìm kiếm trong các Article, Workflow, Q&A bạn đã đăng...": {
+    "vi": "Tìm kiếm trong các Article, Workflow, Q&A bạn đã đăng...",
+    "en": "Search your published Articles, Workflows, and Q&As..."
+  },
+  "Đang tải danh sách bài viết của bạn...": {
+    "vi": "Đang tải danh sách bài viết của bạn...",
+    "en": "Loading your posts..."
+  },
+  "Bạn chưa đăng tải Article, Workflow hoặc Q&A nào để thêm vào Series.": {
+    "vi": "Bạn chưa đăng tải Article, Workflow hoặc Q&A nào để thêm vào Series.",
+    "en": "You have not published any Articles, Workflows, or Q&As to add to a Series yet."
+  },
+  "Không tìm thấy bài viết phù hợp với bộ lọc hiện tại.": {
+    "vi": "Không tìm thấy bài viết phù hợp với bộ lọc hiện tại.",
+    "en": "No posts match the current filter."
+  },
+  "Đã chọn": {
+    "vi": "Đã chọn",
+    "en": "Selected"
+  },
+  "Chưa có bài nào được chọn. Nhấn vào các bài viết phía trên để ghép thành Series.": {
+    "vi": "Chưa có bài nào được chọn. Nhấn vào các bài viết phía trên để ghép thành Series.",
+    "en": "No posts selected yet. Click posts above to add them to this Series."
+  },
+  "Đồng bộ dữ liệu trực tiếp": {
+    "vi": "Đồng bộ dữ liệu trực tiếp",
+    "en": "Live Cloud Sync"
+  },
+  "bookmarks.syncDesc": {
+    "vi": "Dữ liệu dấu trang được liên kết trực tiếp với tài khoản của bạn, tự động cập nhật trên mọi thiết bị đăng nhập.",
+    "en": "Your bookmarks are linked directly to your account and automatically sync across all signed-in devices."
+  },
+  "courses.reviewsSuffix": {
+    "vi": "lượt review",
+    "en": "reviews"
+  },
+  "notifications.content": {
+    "vi": "Nội dung chi tiết",
+    "en": "Details"
+  },
+  "notifications.quarantineHint": {
+    "vi": "Bài viết đang nằm trong danh sách tạm giữ bảo vệ cộng đồng. Bạn có thời hạn 3 ngày kể từ khi có cảnh báo để gửi lý do kháng cáo tới Ban quản trị xem xét.",
+    "en": "This post is currently quarantined for community safety. You have 3 days from the notice to submit an appeal to Moderators."
+  },
+  "notifications.viewQuarantine": {
+    "vi": "Xem nội dung tạm giữ & Kháng cáo",
+    "en": "View Quarantine & Appeal"
+  },
+  "notifications.openAction": {
+    "vi": "Đi đến liên kết",
+    "en": "Open link"
+  },
+  "notifications.typeDownvote": {
+    "vi": "Downvote bài viết",
+    "en": "Post Downvote"
+  },
+  "notifications.typeUpvote": {
+    "vi": "Upvote bài viết",
+    "en": "Post Upvote"
+  },
+  "notifications.typeAnswer": {
+    "vi": "Câu trả lời mới",
+    "en": "New Answer"
+  },
+  "notifications.typeComment": {
+    "vi": "Bình luận mới",
+    "en": "New Comment"
+  },
+  "Vui lòng nhập lý do hoặc giải trình kháng cáo.": {
+    "vi": "Vui lòng nhập lý do hoặc giải trình kháng cáo.",
+    "en": "Please enter a reason or explanation for your appeal."
+  },
+  "Đơn kháng cáo của bạn đã được gửi thành công tới Ban quản trị (https://ops.fhub.com.vn/moderation) để xem xét lại!": {
+    "vi": "Đơn kháng cáo của bạn đã được gửi thành công tới Ban quản trị (https://ops.fhub.com.vn/moderation) để xem xét lại!",
+    "en": "Your appeal has been submitted to the Moderation team for review!"
+  },
+  "Lỗi gửi kháng cáo.": {
+    "vi": "Lỗi gửi kháng cáo.",
+    "en": "Failed to submit appeal."
+  },
+  "Không xác định được ID nội dung cần báo cáo.": {
+    "vi": "Không xác định được ID nội dung cần báo cáo.",
+    "en": "Unable to identify the content ID to report."
+  },
+  "Không thể gửi báo cáo vi phạm đến hệ thống kiểm duyệt. Vui lòng thử lại.": {
+    "vi": "Không thể gửi báo cáo vi phạm đến hệ thống kiểm duyệt. Vui lòng thử lại.",
+    "en": "Unable to submit violation report. Please try again."
+  },
+  "Đã gửi báo cáo kiểm duyệt thành công": {
+    "vi": "Đã gửi báo cáo kiểm duyệt thành công",
+    "en": "Moderation report submitted successfully"
+  },
+  "đã được chuyển trực tiếp vào hàng đợi Kiểm duyệt Nội dung (Content Moderation) để Moderator xử lý.": {
+    "vi": "đã được chuyển trực tiếp vào hàng đợi Kiểm duyệt Nội dung (Content Moderation) để Moderator xử lý.",
+    "en": "has been routed to the Content Moderation queue for Moderator review."
+  },
+  "messages.sentImage": {
+    "vi": "Đã gửi một hình ảnh",
+    "en": "Sent an image"
+  },
+  "messages.sentGif": {
+    "vi": "Đã gửi một GIF động",
+    "en": "Sent a GIF"
+  },
+  "Người dùng #{p0}": {
+    "vi": "Người dùng #{p0}",
+    "en": "User #{p0}"
+  },
+  "Đã gửi một ảnh": {
+    "vi": "Đã gửi một ảnh",
+    "en": "Sent an image"
+  },
+  "Đã gửi một ảnh GIF": {
+    "vi": "Đã gửi một ảnh GIF",
+    "en": "Sent a GIF"
+  },
+  "Đã gửi một tệp": {
+    "vi": "Đã gửi một tệp",
+    "en": "Sent a file"
+  },
+  "Không thể tải ảnh lên. Vui lòng thử lại.": {
+    "vi": "Không thể tải ảnh lên. Vui lòng thử lại.",
+    "en": "Unable to upload image. Please try again."
+  },
+  "Theo dõi bạn bè hoặc người hướng dẫn trên trang cá nhân của họ để mở tính năng trò chuyện trực tiếp.": {
+    "vi": "Theo dõi bạn bè hoặc người hướng dẫn trên trang cá nhân của họ để mở tính năng trò chuyện trực tiếp.",
+    "en": "Follow peers or mentors from their profile to start direct messaging."
+  },
+  "Đã chặn": {
+    "vi": "Đã chặn",
+    "en": "Blocked"
+  },
+  "Đã chặn người dùng này": {
+    "vi": "Đã chặn người dùng này",
+    "en": "Blocked this user"
+  },
+  "Xem trang cá nhân của {p0}": {
+    "vi": "Xem trang cá nhân của {p0}",
+    "en": "View {p0}'s profile"
+  },
+  "Xem trang cá nhân": {
+    "vi": "Xem trang cá nhân",
+    "en": "View profile"
+  },
+  "messages.typing": {
+    "vi": "đang soạn tin...",
+    "en": "typing..."
+  },
+  "Tài liệu & Ảnh đã gửi": {
+    "vi": "Tài liệu & Ảnh đã gửi",
+    "en": "Shared Media & Files"
+  },
+  "Tắt âm thanh": {
+    "vi": "Tắt âm thanh",
+    "en": "Mute sound"
+  },
+  "Bật âm thanh": {
+    "vi": "Bật âm thanh",
+    "en": "Unmute sound"
+  },
+  "Xóa cuộc trò chuyện này": {
+    "vi": "Xóa cuộc trò chuyện này",
+    "en": "Delete this conversation"
+  },
+  "messages.unblockUser": {
+    "vi": "Bỏ chặn người dùng này",
+    "en": "Unblock this user"
+  },
+  "messages.blockUser": {
+    "vi": "Chặn người dùng này",
+    "en": "Block this user"
+  },
+  "messages.blockedBannerTitle": {
+    "vi": "Bạn đã chặn",
+    "en": "You blocked"
+  },
+  "messages.blockedBannerDesc": {
+    "vi": "Cuộc trò chuyện với người dùng này đã được ẩn. Bạn và người dùng này không thể gửi hoặc nhận tin nhắn trực tiếp cho đến khi bỏ chặn.",
+    "en": "This conversation is hidden. You and this user cannot exchange direct messages until unblocked."
+  },
+  "messages.noHistory": {
+    "vi": "Bắt đầu cuộc trò chuyện với",
+    "en": "Start a conversation with"
+  },
+  "messages.safeAcademicNotice": {
+    "vi": "Mọi trao đổi được bảo vệ theo Quy tắc Học thuật của FHub.",
+    "en": "All conversations follow FHub Academic Conduct Guidelines."
+  },
+  "Thu hồi tin nhắn": {
+    "vi": "Thu hồi tin nhắn",
+    "en": "Unsend message"
+  },
+  "Tắt gợi ý": {
+    "vi": "Tắt gợi ý",
+    "en": "Dismiss suggestions"
+  },
+  "messages.uploadingImageR2": {
+    "vi": "Đang tải ảnh lên Cloudflare R2...",
+    "en": "Uploading image..."
+  },
+  "messages.searchGifPlaceholder": {
+    "vi": "Tìm kiếm GIF trên Giphy...",
+    "en": "Search GIFs on Giphy..."
+  },
+  "messages.searchingGif": {
+    "vi": "Đang tìm kiếm...",
+    "en": "Searching..."
+  },
+  "messages.noGifFound": {
+    "vi": "Không tìm thấy kết quả phù hợp.",
+    "en": "No matching GIFs found."
+  },
+  "messages.backToTrending": {
+    "vi": "Xem thịnh hành",
+    "en": "Back to trending"
+  },
+  "messages.sendImageTooltip": {
+    "vi": "Gửi ảnh (Lưu trữ Cloudflare R2)",
+    "en": "Send image"
+  },
+  "messages.sendGifTooltip": {
+    "vi": "Gửi ảnh GIF động",
+    "en": "Send animated GIF"
+  },
+  "messages.selectConversation": {
+    "vi": "Chọn một cuộc trò chuyện để bắt đầu",
+    "en": "Select a conversation to start"
+  },
+  "Nhắn tin trực tiếp với bạn học hoặc giảng viên bằng cách theo dõi họ từ trang cá nhân.": {
+    "vi": "Nhắn tin trực tiếp với bạn học hoặc giảng viên bằng cách theo dõi họ từ trang cá nhân.",
+    "en": "Message classmates or lecturers directly by following them from their profile."
+  },
+  "Ảnh & GIF": {
+    "vi": "Ảnh & GIF",
+    "en": "Photos & GIFs"
+  },
+  "Chưa có ảnh nào được chia sẻ trong cuộc trò chuyện.": {
+    "vi": "Chưa có ảnh nào được chia sẻ trong cuộc trò chuyện.",
+    "en": "No images shared in this conversation yet."
+  },
+  "Chưa có tệp tin hoặc tài liệu nào được gửi.": {
+    "vi": "Chưa có tệp tin hoặc tài liệu nào được gửi.",
+    "en": "No files or documents shared yet."
+  },
+  "Những người dùng này không thể gửi tin nhắn cho bạn": {
+    "vi": "Những người dùng này không thể gửi tin nhắn cho bạn",
+    "en": "These users cannot send you messages"
+  },
+  "Không có người dùng nào bị chặn": {
+    "vi": "Không có người dùng nào bị chặn",
+    "en": "No blocked users"
+  },
+  "Danh sách chặn của bạn hiện đang trống.": {
+    "vi": "Danh sách chặn của bạn hiện đang trống.",
+    "en": "Your block list is currently empty."
+  },
+  "Thu hồi tin nhắn này?": {
+    "vi": "Thu hồi tin nhắn này?",
+    "en": "Unsend this message?"
+  },
+  "Nội dung tin nhắn sẽ được đổi thành 'Tin nhắn đã được thu hồi' ở cả hai bên và ẩn các tệp đính kèm.": {
+    "vi": "Nội dung tin nhắn sẽ được đổi thành 'Tin nhắn đã được thu hồi' ở cả hai bên và ẩn các tệp đính kèm.",
+    "en": "This message will be replaced with 'Message unsent' for both sides and attachments will be hidden."
+  },
+  "Xóa cuộc trò chuyện này?": {
+    "vi": "Xóa cuộc trò chuyện này?",
+    "en": "Delete this conversation?"
+  },
+  "Bạn có chắc chắn muốn xóa cuộc trò chuyện với": {
+    "vi": "Bạn có chắc chắn muốn xóa cuộc trò chuyện với",
+    "en": "Are you sure you want to delete the conversation with"
+  },
+  "Toàn bộ lịch sử trò chuyện sẽ bị xóa khỏi danh sách của bạn.": {
+    "vi": "Toàn bộ lịch sử trò chuyện sẽ bị xóa khỏi danh sách của bạn.",
+    "en": "All chat history will be removed from your list."
+  },
+  "Xóa cuộc trò chuyện": {
+    "vi": "Xóa cuộc trò chuyện",
+    "en": "Delete conversation"
+  },
+  "Chặn người dùng này?": {
+    "vi": "Chặn người dùng này?",
+    "en": "Block this user?"
+  },
+  "Bạn sẽ không nhận được tin nhắn trực tiếp từ": {
+    "vi": "Bạn sẽ không nhận được tin nhắn trực tiếp từ",
+    "en": "You will no longer receive direct messages from"
+  },
+  "nữa. Bạn có thể bỏ chặn bất kỳ lúc nào.": {
+    "vi": "nữa. Bạn có thể bỏ chặn bất kỳ lúc nào.",
+    "en": "anymore. You can unblock at any time."
+  },
+  "Chặn": {
+    "vi": "Chặn",
+    "en": "Block"
+  },
+  "Bỏ chặn người dùng?": {
+    "vi": "Bỏ chặn người dùng?",
+    "en": "Unblock user?"
+  },
+  "Sau khi bỏ chặn, bạn và": {
+    "vi": "Sau khi bỏ chặn, bạn và",
+    "en": "After unblocking, you and"
+  },
+  "có thể gửi tin nhắn cho nhau bình thường.": {
+    "vi": "có thể gửi tin nhắn cho nhau bình thường.",
+    "en": "can message each other normally."
+  },
+  "Tạo cuộc trò chuyện mới": {
+    "vi": "Tạo cuộc trò chuyện mới",
+    "en": "New conversation"
+  },
+  "Nhập ID thành viên FPTU hoặc chọn người dùng để nhắn tin": {
+    "vi": "Nhập ID thành viên FPTU hoặc chọn người dùng để nhắn tin",
+    "en": "Enter an FPTU member ID or pick a user to message"
+  },
+  "User ID người nhận *": {
+    "vi": "User ID người nhận *",
+    "en": "Recipient User ID *"
+  },
+  "Ví dụ: 2, 3, 4...": {
+    "vi": "Ví dụ: 2, 3, 4...",
+    "en": "Example: 2, 3, 4..."
+  },
+  "Vui lòng nhập User ID người nhận.": {
+    "vi": "Vui lòng nhập User ID người nhận.",
+    "en": "Please enter the recipient User ID."
+  },
+  "Không thể tạo cuộc trò chuyện.": {
+    "vi": "Không thể tạo cuộc trò chuyện.",
+    "en": "Unable to create conversation."
+  },
+  "Bắt đầu nhắn tin": {
+    "vi": "Bắt đầu nhắn tin",
+    "en": "Start chatting"
+  },
+  "askModal.errorInvalidMedia": {
+    "vi": "Định dạng tệp không được hỗ trợ. Vui lòng chọn ảnh hoặc GIF (PNG, JPG, WebP, GIF).",
+    "en": "Unsupported file format. Please choose an image or GIF (PNG, JPG, WebP, GIF)."
+  },
+  "askModal.errorMediaSize": {
+    "vi": "Dung lượng ảnh/GIF không được vượt quá 15MB.",
+    "en": "Image/GIF size must not exceed 15MB."
+  },
+  "askModal.errorMediaUploadFailed": {
+    "vi": "Chuẩn bị ảnh/GIF thất bại. Vui lòng thử lại.",
+    "en": "Failed to prepare image/GIF. Please try again."
+  },
+  "askModal.errorSensitiveFile": {
+    "vi": "Tên tệp hình ảnh vi phạm Tiêu chuẩn cộng đồng (chứa từ khóa nhạy cảm / 18+). Hình ảnh vi phạm đã bị gỡ bỏ, vui lòng chọn hình ảnh khác hợp lệ hoặc chỉnh sửa nội dung để tiếp tục đăng bài.",
+    "en": "Image filename violates Community Standards (sensitive / NSFW keywords). It has been removed; please choose another valid image."
+  },
+  "askModal.errorModeration": {
+    "vi": "Hình ảnh hoặc nội dung vi phạm Tiêu chuẩn cộng đồng. Hình ảnh vi phạm đã bị gỡ bỏ, bạn hãy chọn hình ảnh khác hợp lệ hoặc chỉnh sửa lại nội dung để tiếp tục.",
+    "en": "Image or content violates Community Standards. The flagged image was removed; please choose another valid image or edit your post."
+  },
+  "askModal.errorImageViolation": {
+    "vi": "Hình ảnh có dấu hiệu vi phạm Tiêu chuẩn cộng đồng (18+ / nhạy cảm). Hình ảnh đã bị gỡ bỏ, bạn hãy chọn hình ảnh khác hợp lệ.",
+    "en": "Image may violate Community Standards (NSFW / sensitive). It has been removed; please select another valid image."
+  },
+  "Lỗi khi tải ảnh lên lưu trữ. Vui lòng thử lại.": {
+    "vi": "Lỗi khi tải ảnh lên lưu trữ. Vui lòng thử lại.",
+    "en": "Error uploading image to storage. Please try again."
+  },
+  "askModal.quarantineSuccess": {
+    "vi": "Đăng câu hỏi thành công! Bài viết của bạn đã được đưa vào danh sách tạm giữ do nghi vấn hình ảnh có nội dung nhạy cảm. Hệ thống đã gửi thông báo hướng dẫn giải trình kháng cáo trong vòng 3 ngày đến Trung tâm Thông báo của bạn.",
+    "en": "Question posted! It has been placed in quarantine due to potentially sensitive media. Check your Notifications for 3-day appeal instructions."
+  },
+  "askModal.errorCreate": {
+    "vi": "Không thể đăng câu hỏi. Vui lòng kiểm tra lại nội dung.",
+    "en": "Unable to post question. Please check your input."
+  },
+  "askModal.anonymousAuthor": {
+    "vi": "Sinh viên FPT (Ẩn danh)",
+    "en": "FPT Student (Anonymous)"
+  },
+  "askModal.student": {
+    "vi": "Sinh viên FPT",
+    "en": "FPT Student"
+  },
+  "askModal.toggleAudience": {
+    "vi": "Thay đổi chế độ hiển thị danh tính",
+    "en": "Toggle identity visibility"
+  },
+  "askModal.audiencePublic": {
+    "vi": "Công khai",
+    "en": "Public"
+  },
+  "askModal.dropImageTitle": {
+    "vi": "Thả tệp ảnh hoặc GIF vào đây",
+    "en": "Drop image or GIF here"
+  },
+  "askModal.dropImageSub": {
+    "vi": "Tệp sẽ tự động được tải lên Cloudflare R2",
+    "en": "Files are uploaded automatically"
+  },
+  "askModal.uploadingMediaBanner": {
+    "vi": "Đang tải ảnh/GIF trực tiếp lên Cloudflare R2, vui lòng đợi...",
+    "en": "Uploading image/GIF, please wait..."
+  },
+  "askModal.toolbarCodeSnippet": {
+    "vi": "Chèn đoạn mã trực quan (Code Snippet)",
+    "en": "Insert Code Snippet"
+  },
+  "askModal.codeSnippetBtn": {
+    "vi": "Chèn Code",
+    "en": "Insert Code"
+  },
+  "askModal.toolbarUploadImage": {
+    "vi": "Tải ảnh hoặc GIF từ máy tính lên Cloudflare R2",
+    "en": "Upload image or GIF from device"
+  },
+  "askModal.imageBtn": {
+    "vi": "Tải ảnh / GIF",
+    "en": "Upload Image / GIF"
+  },
+  "askModal.previewTitle": {
+    "vi": "Bản xem trước",
+    "en": "Preview"
+  },
+  "askModal.addMediaTitle": {
+    "vi": "Thêm ảnh hoặc video / GIF",
+    "en": "Add image or GIF"
+  },
+  "askModal.addMediaSub": {
+    "vi": "hoặc kéo và thả tệp từ máy tính, dán (Ctrl+V)",
+    "en": "or drag & drop from computer, or paste (Ctrl+V)"
+  },
+  "askModal.mediaUploadedTitle": {
+    "vi": "File phương tiện đã tải lên",
+    "en": "Uploaded media files"
+  },
+  "askModal.addMoreMedia": {
+    "vi": "Thêm file khác",
+    "en": "Add more files"
+  },
+  "askModal.removeMedia": {
+    "vi": "Gỡ tệp này",
+    "en": "Remove this file"
+  },
+  "askModal.pasteTip": {
+    "vi": "Mẹo: Dán trực tiếp (Ctrl+V) ảnh/GIF hoặc kéo thả từ máy tính để lưu vào Cloudflare R2",
+    "en": "Tip: Paste (Ctrl+V) or drag & drop images/GIFs directly"
+  },
+  "askModal.pasteTipShort": {
+    "vi": "Ctrl+V hoặc kéo thả ảnh/GIF",
+    "en": "Ctrl+V or drag & drop image/GIF"
+  },
+  "askModal.snippetModalTitle": {
+    "vi": "Chèn khối mã nguồn trực quan (Code Snippet)",
+    "en": "Insert Code Snippet"
+  },
+  "askModal.insertCodeBtn": {
+    "vi": "Chèn mã vào câu hỏi",
+    "en": "Insert code into question"
+  },
+  "askModal.snippetLang": {
+    "vi": "Ngôn ngữ lập trình",
+    "en": "Programming language"
+  },
+  "askModal.snippetPlainText": {
+    "vi": "Khác / Văn bản thuần",
+    "en": "Other / Plain text"
+  },
+  "askModal.snippetFileName": {
+    "vi": "Tên tệp / Chú thích",
+    "en": "File name / Caption"
+  },
+  "askModal.snippetFileNamePlaceholder": {
+    "vi": "Ví dụ: Program.cs, Query.sql, App.tsx",
+    "en": "Example: Program.cs, Query.sql, App.tsx"
+  },
+  "askModal.snippetCodeLabel": {
+    "vi": "Nội dung mã nguồn",
+    "en": "Source code"
+  },
+  "askModal.snippetPasteHelp": {
+    "vi": "Dán hoặc viết code tại đây",
+    "en": "Paste or write code here"
+  },
+  "askModal.snippetPlaceholder": {
+    "vi": "Dán hoặc gõ đoạn mã lỗi, hàm xử lý hoặc cấu trúc dữ liệu của bạn vào đây...",
+    "en": "Paste or type your error snippet, function, or data structure here..."
+  },
+  "askModal.snippetPreview": {
+    "vi": "Xem trước hiển thị trực quan (Syntax Highlighting)",
+    "en": "Preview (Syntax Highlighting)"
+  },
+  "questions.answeredAt": {
+    "vi": "Trả lời:",
+    "en": "Answered:"
+  },
+  "questions.answerHiddenByAuthor": {
+    "vi": "Câu trả lời này đã bị ẩn bởi chủ bài viết",
+    "en": "This answer was hidden by the author"
+  },
+  "questions.answerOf": {
+    "vi": "Câu trả lời của",
+    "en": "Answer by"
+  },
+  "questions.hideAnswer": {
+    "vi": "Ẩn câu trả lời",
+    "en": "Hide answer"
+  },
+  "questions.editAnswer": {
+    "vi": "Sửa câu trả lời",
+    "en": "Edit answer"
+  },
+  "questions.commentHidden": {
+    "vi": "Bình luận này đã bị ẩn bởi chủ bài viết",
+    "en": "This comment was hidden by the author"
+  },
+  "questions.hideComment": {
+    "vi": "Ẩn bình luận",
+    "en": "Hide comment"
+  },
+  "questions.deleteQuestion": {
+    "vi": "Xóa câu hỏi",
+    "en": "Delete question"
+  },
+  "questions.confirmDeleteTitle": {
+    "vi": "Xác nhận xóa câu hỏi?",
+    "en": "Confirm delete question?"
+  },
+  "questions.confirmDeleteDesc": {
+    "vi": "Bạn có chắc chắn muốn xóa câu hỏi \"{title}\"? Toàn bộ câu trả lời và bình luận sẽ bị xóa vĩnh viễn.",
+    "en": "Are you sure you want to delete \"{title}\"? All answers and comments will be permanently removed."
+  },
+  "Tiêu đề câu hỏi *": {
+    "vi": "Tiêu đề câu hỏi *",
+    "en": "Question title *"
+  },
+  "Thẻ ngữ nghĩa (Semantic Tags - Tối đa 5)": {
+    "vi": "Thẻ ngữ nghĩa (Semantic Tags - Tối đa 5)",
+    "en": "Semantic Tags (Max 5)"
+  },
+  "Nội dung câu hỏi (Markdown) *": {
+    "vi": "Nội dung câu hỏi (Markdown) *",
+    "en": "Question details (Markdown) *"
+  },
+  "*Chưa có nội dung để xem trước*": {
+    "vi": "*Chưa có nội dung để xem trước*",
+    "en": "*Nothing to preview yet*"
+  },
+  "Vui lòng nhập đầy đủ tiêu đề và nội dung câu hỏi.": {
+    "vi": "Vui lòng nhập đầy đủ tiêu đề và nội dung câu hỏi.",
+    "en": "Please enter both title and question content."
+  },
+  "Không thể lưu thay đổi câu hỏi.": {
+    "vi": "Không thể lưu thay đổi câu hỏi.",
+    "en": "Unable to save question changes."
+  },
+  "Học kỳ học": {
+    "vi": "Học kỳ học",
+    "en": "Semester taken"
+  },
+  "Nội dung đánh giá & Kinh nghiệm qua môn *": {
+    "vi": "Nội dung đánh giá & Kinh nghiệm qua môn *",
+    "en": "Course review & tips to pass *"
+  },
+  "Mẹo qua môn (Survival Tips - Tùy chọn)": {
+    "vi": "Mẹo qua môn (Survival Tips - Tùy chọn)",
+    "en": "Survival Tips (Optional)"
+  },
+  "Ví dụ: Ôn kỹ lab tuần 4-6, chuẩn bị đồ án sớm...": {
+    "vi": "Ví dụ: Ôn kỹ lab tuần 4-6, chuẩn bị đồ án sớm...",
+    "en": "Example: Review weeks 4-6 labs, start project early..."
+  },
+  "Vui lòng nhập nội dung đánh giá môn học.": {
+    "vi": "Vui lòng nhập nội dung đánh giá môn học.",
+    "en": "Please enter your course evaluation."
+  },
+  "Không thể cập nhật đánh giá.": {
+    "vi": "Không thể cập nhật đánh giá.",
+    "en": "Unable to update evaluation."
+  },
+  "evaluationModal.alreadyReviewed": {
+    "vi": "Bạn đã đánh giá môn học này rồi. Mỗi môn học chỉ được đánh giá 1 lần.",
+    "en": "You have already reviewed this course. Only one review per course is allowed."
+  },
+  "evaluationModal.submitError": {
+    "vi": "Không thể gửi đánh giá môn học. Vui lòng thử lại sau.",
+    "en": "Unable to submit course review. Please try again later."
+  },
+  "materialExternalModal.courseLabelOptional": {
+    "vi": "Môn học liên quan (Không bắt buộc)",
+    "en": "Related course (Optional)"
+  },
+  "materialUploadModal.courseOptionalHint": {
+    "vi": "Để trống nếu tài liệu không thuộc môn học cụ thể (sẽ hiển thị dạng Other).",
+    "en": "Leave blank if not tied to a specific course (shown as Other)."
+  },
+  "materialUpdateModal.courseLabelOptional": {
+    "vi": "Môn học liên quan (Không bắt buộc)",
+    "en": "Related course (Optional)"
+  },
+  "materialUploadModal.dragDropMultiText": {
+    "vi": "Kéo thả một hoặc nhiều file vào đây, hoặc",
+    "en": "Drag & drop one or more files here, or"
+  },
+  "materialUploadModal.filesSelectedCount": {
+    "vi": "Đã chọn",
+    "en": "Selected"
+  },
+  "materialUploadModal.courseLabelOptional": {
+    "vi": "Môn học liên quan (Không bắt buộc)",
+    "en": "Related course (Optional)"
+  },
+  "Có lỗi xảy ra khi cập nhật tài liệu.": {
+    "vi": "Có lỗi xảy ra khi cập nhật tài liệu.",
+    "en": "An error occurred while updating the material."
+  },
+  "Không thể tạo workflow trên hệ thống. Vui lòng kiểm tra lại dữ liệu.": {
+    "vi": "Không thể tạo workflow trên hệ thống. Vui lòng kiểm tra lại dữ liệu.",
+    "en": "Unable to create workflow. Please check your input."
+  },
+  "workflowModal.alumniTitle": {
+    "vi": "Chia sẻ Quy trình Thực tế Ngành (Industry Workflow)",
+    "en": "Share Industry Workflow"
+  },
+  "workflowModal.publishAlumni": {
+    "vi": "Xuất bản Industry Workflow (Alumni)",
+    "en": "Publish Industry Workflow (Alumni)"
+  },
+  "workflowModal.alumniAutoBadge": {
+    "vi": "Tài khoản Cựu sinh viên (Alumni). Quy trình này sẽ được gắn huy hiệu Verified Industry Workflow.",
+    "en": "Alumni account. This workflow will receive the Verified Industry Workflow badge."
+  },
+  "workflowModal.courseLabelOptional": {
+    "vi": "Môn học áp dụng (Không bắt buộc)",
+    "en": "Applicable course (Optional)"
+  },
+  "Đoạn mã / Lệnh (Tùy chọn)": {
+    "vi": "Đoạn mã / Lệnh (Tùy chọn)",
+    "en": "Code / Command (Optional)"
+  },
+  "workflowDetail.applyStarted": {
+    "vi": "Đã kích hoạt chế độ áp dụng quy trình! Hãy đánh dấu hoàn thành từng bước bên dưới.",
+    "en": "Workflow apply mode started! Check off each step below as you complete it."
+  },
+  "Tiêu đề quy trình cần tối thiểu 3 ký tự.": {
+    "vi": "Tiêu đề quy trình cần tối thiểu 3 ký tự.",
+    "en": "Workflow title must be at least 3 characters."
+  },
+  "Quy trình cần có ít nhất 1 bước thực hiện.": {
+    "vi": "Quy trình cần có ít nhất 1 bước thực hiện.",
+    "en": "Workflow must have at least 1 step."
+  },
+  "Không thể cập nhật workflow. Chỉ tác giả mới có quyền chỉnh sửa.": {
+    "vi": "Không thể cập nhật workflow. Chỉ tác giả mới có quyền chỉnh sửa.",
+    "en": "Unable to update workflow. Only the author can edit."
+  },
+  "Không thể xóa workflow. Chỉ tác giả mới có quyền xóa.": {
+    "vi": "Không thể xóa workflow. Chỉ tác giả mới có quyền xóa.",
+    "en": "Unable to delete workflow. Only the author can delete."
+  },
+  "Đã hoàn thành ✓": {
+    "vi": "Đã hoàn thành ✓",
+    "en": "Completed ✓"
+  },
+  "Đang áp dụng": {
+    "vi": "Đang áp dụng",
+    "en": "In progress"
+  },
+  "Chúc mừng! Bạn đã hoàn thành toàn bộ quy trình này.": {
+    "vi": "Chúc mừng! Bạn đã hoàn thành toàn bộ quy trình này.",
+    "en": "Congratulations! You have completed all steps of this workflow."
+  },
+  "Đang áp dụng quy trình": {
+    "vi": "Đang áp dụng quy trình",
+    "en": "Applying workflow"
+  },
+  "Hoàn thành tất cả": {
+    "vi": "Hoàn thành tất cả",
+    "en": "Complete all"
+  },
+  "Đặt lại": {
+    "vi": "Đặt lại",
+    "en": "Reset"
+  },
+  "Đánh dấu chưa hoàn thành": {
+    "vi": "Đánh dấu chưa hoàn thành",
+    "en": "Mark as incomplete"
+  },
+  "Đánh dấu hoàn thành bước này": {
+    "vi": "Đánh dấu hoàn thành bước này",
+    "en": "Mark step as complete"
+  },
+  "Chỉnh sửa quy trình lộ trình": {
+    "vi": "Chỉnh sửa quy trình lộ trình",
+    "en": "Edit workflow"
+  },
+  "Tiêu đề quy trình *": {
+    "vi": "Tiêu đề quy trình *",
+    "en": "Workflow title *"
+  },
+  "Môn học áp dụng (Không bắt buộc)": {
+    "vi": "Môn học áp dụng (Không bắt buộc)",
+    "en": "Applicable course (Optional)"
+  },
+  "Đã xuất bản (PUBLISHED)": {
+    "vi": "Đã xuất bản (PUBLISHED)",
+    "en": "Published"
+  },
+  "Xóa bước này": {
+    "vi": "Xóa bước này",
+    "en": "Delete this step"
+  },
+  "Tiêu đề bước *": {
+    "vi": "Tiêu đề bước *",
+    "en": "Step title *"
+  },
+  "Hướng dẫn chi tiết bước này *...": {
+    "vi": "Hướng dẫn chi tiết bước này *...",
+    "en": "Detailed instructions for this step *..."
+  },
+  "Xóa quy trình lộ trình": {
+    "vi": "Xóa quy trình lộ trình",
+    "en": "Delete workflow"
+  },
+  "profile.interestDuplicate": {
+    "vi": "Chủ đề hoặc kỹ năng này đã tồn tại trong danh sách.",
+    "en": "This topic or skill is already in your list."
+  },
+  "Không tải được ảnh lên. Vui lòng thử lại.": {
+    "vi": "Không tải được ảnh lên. Vui lòng thử lại.",
+    "en": "Unable to upload image. Please try again."
+  },
+  "Không lưu được hồ sơ. Vui lòng thử lại.": {
+    "vi": "Không lưu được hồ sơ. Vui lòng thử lại.",
+    "en": "Unable to save profile. Please try again."
+  },
+  "profileEditModal.coverTitle": {
+    "vi": "Ảnh bìa (Cover Image)",
+    "en": "Cover Image"
+  },
+  "profileEditModal.coverDesc": {
+    "vi": "Tỷ lệ khuyến nghị 16:9 hoặc ảnh ngang, tối đa 10MB.",
+    "en": "Recommended 16:9 landscape aspect ratio, max 10MB."
+  },
+  "profileEditModal.uploadCover": {
+    "vi": "Tải ảnh bìa",
+    "en": "Upload cover"
+  },
+  "Chưa có ảnh bìa tùy chỉnh (Sử dụng ảnh nền mặc định FHub)": {
+    "vi": "Chưa có ảnh bìa tùy chỉnh (Sử dụng ảnh nền mặc định FHub)",
+    "en": "No custom cover image (Using default FHub banner)"
+  },
+  "Không thể tải ảnh minh chứng. Bạn có thể dán URL trực tiếp.": {
+    "vi": "Không thể tải ảnh minh chứng. Bạn có thể dán URL trực tiếp.",
+    "en": "Unable to upload proof image. You can paste a URL directly."
+  },
+  "Vui lòng nhập Mã sinh viên (MSSV) khi xác minh thẻ sinh viên.": {
+    "vi": "Vui lòng nhập Mã sinh viên (MSSV) khi xác minh thẻ sinh viên.",
+    "en": "Please enter your Student ID for student card verification."
+  },
+  "Đã gửi yêu cầu xác minh thành công! Hồ sơ của bạn đang chờ Admin/Moderator duyệt.": {
+    "vi": "Đã gửi yêu cầu xác minh thành công! Hồ sơ của bạn đang chờ Admin/Moderator duyệt.",
+    "en": "Verification request submitted! Your application is pending Admin/Moderator review."
+  },
+  "Không thể gửi yêu cầu xác minh. Vui lòng thử lại.": {
+    "vi": "Không thể gửi yêu cầu xác minh. Vui lòng thử lại.",
+    "en": "Unable to submit verification request. Please try again."
+  },
+  "Chờ duyệt": {
+    "vi": "Chờ duyệt",
+    "en": "Pending review"
+  },
+  "Đã xác minh (Alumni)": {
+    "vi": "Đã xác minh (Alumni)",
+    "en": "Verified (Alumni)"
+  },
+  "Chưa gửi": {
+    "vi": "Chưa gửi",
+    "en": "Not submitted"
+  },
+  "settings.manualVerificationTitle": {
+    "vi": "Xác minh Vai trò & Thẻ SV",
+    "en": "Role & Student ID Verification"
+  },
+  "settings.manualVerificationDesc": {
+    "vi": "Gửi thẻ sinh viên hoặc minh chứng để Admin/Moderator xét duyệt thủ công (Student ID, Cựu sinh viên Alumni, hoặc Tổ chức).",
+    "en": "Submit your student ID or proof for manual review by Admin/Moderator (Student ID, Alumni, or Organization)."
+  },
+  "Đang kiểm tra trạng thái...": {
+    "vi": "Đang kiểm tra trạng thái...",
+    "en": "Checking status..."
+  },
+  "Loại xác minh:": {
+    "vi": "Loại xác minh:",
+    "en": "Verification type:"
+  },
+  "Cựu sinh viên (Alumni)": {
+    "vi": "Cựu sinh viên (Alumni)",
+    "en": "Alumni"
+  },
+  "Đại diện tổ chức / CLB": {
+    "vi": "Đại diện tổ chức / CLB",
+    "en": "Organization / Club Representative"
+  },
+  "Thẻ Sinh viên (Student ID)": {
+    "vi": "Thẻ Sinh viên (Student ID)",
+    "en": "Student ID Card"
+  },
+  "Ghi chú duyệt:": {
+    "vi": "Ghi chú duyệt:",
+    "en": "Review note:"
+  },
+  "Vai trò đã xác minh:": {
+    "vi": "Vai trò đã xác minh:",
+    "en": "Verified role:"
+  },
+  "Tài khoản của bạn đã được xác minh là Cựu sinh viên (Alumni) và đã mở khóa đầy đủ chức năng Alumni Desk.": {
+    "vi": "Tài khoản của bạn đã được xác minh là Cựu sinh viên (Alumni) và đã mở khóa đầy đủ chức năng Alumni Desk.",
+    "en": "Your account is verified as Alumni with full access to Alumni Desk."
+  },
+  "Gửi yêu cầu xác minh": {
+    "vi": "Gửi yêu cầu xác minh",
+    "en": "Submit verification request"
+  },
+  "Gửi yêu cầu xác minh thủ công (Manual Verification)": {
+    "vi": "Gửi yêu cầu xác minh thủ công (Manual Verification)",
+    "en": "Submit Manual Verification Request"
+  },
+  "Gửi xét duyệt": {
+    "vi": "Gửi xét duyệt",
+    "en": "Submit for review"
+  },
+  "Loại xác minh": {
+    "vi": "Loại xác minh",
+    "en": "Verification type"
+  },
+  "STUDENT_ID — Xác minh Thẻ sinh viên FPT": {
+    "vi": "STUDENT_ID — Xác minh Thẻ sinh viên FPT",
+    "en": "STUDENT_ID — FPT Student Card Verification"
+  },
+  "PROFESSIONAL — Xác minh Cựu sinh viên (Alumni) / Chuyên gia": {
+    "vi": "PROFESSIONAL — Xác minh Cựu sinh viên (Alumni) / Chuyên gia",
+    "en": "PROFESSIONAL — Alumni / Industry Expert Verification"
+  },
+  "ORGANIZATION — Xác minh Tổ chức / Đại diện Nhà trường": {
+    "vi": "ORGANIZATION — Xác minh Tổ chức / Đại diện Nhà trường",
+    "en": "ORGANIZATION — Organization / School Representative Verification"
+  },
+  "Mã sinh viên (MSSV) *": {
+    "vi": "Mã sinh viên (MSSV) *",
+    "en": "Student ID *"
+  },
+  "Mã sinh viên / Mã định danh (tùy chọn)": {
+    "vi": "Mã sinh viên / Mã định danh (tùy chọn)",
+    "en": "Student ID / Identifier (optional)"
+  },
+  "Ví dụ: CE181522 hoặc HE140001": {
+    "vi": "Ví dụ: CE181522 hoặc HE140001",
+    "en": "Example: CE181522 or HE140001"
+  },
+  "Link ảnh minh chứng (Thẻ SV / Bằng tốt nghiệp)": {
+    "vi": "Link ảnh minh chứng (Thẻ SV / Bằng tốt nghiệp)",
+    "en": "Proof image URL (Student ID / Diploma)"
+  },
+  "Hoặc tải ảnh minh chứng từ máy": {
+    "vi": "Hoặc tải ảnh minh chứng từ máy",
+    "en": "Or upload proof image from device"
+  },
+  "Lý do / Ghi chú gửi Admin & Moderator": {
+    "vi": "Lý do / Ghi chú gửi Admin & Moderator",
+    "en": "Reason / Note for Admin & Moderator"
+  },
+  "Ví dụ: Em nộp ảnh thẻ sinh viên để xác minh tài khoản FPTU Cần Thơ...": {
+    "vi": "Ví dụ: Em nộp ảnh thẻ sinh viên để xác minh tài khoản FPTU Cần Thơ...",
+    "en": "Example: Submitting my student card to verify my FPTU Can Tho account..."
+  },
+  "Yêu cầu kháng cáo của bạn đã được gửi tới Ban quản trị (Mod và Admin)!": {
+    "vi": "Yêu cầu kháng cáo của bạn đã được gửi tới Ban quản trị (Mod và Admin)!",
+    "en": "Your appeal has been sent to the Moderation & Admin team!"
+  },
+  "Lỗi khi gửi kháng cáo.": {
+    "vi": "Lỗi khi gửi kháng cáo.",
+    "en": "Error submitting appeal."
+  },
+  "Không tìm thấy người dùng": {
+    "vi": "Không tìm thấy người dùng",
+    "en": "User not found"
+  },
+  "Người dùng không tồn tại hoặc đã bị gỡ bỏ khỏi hệ thống.": {
+    "vi": "Người dùng không tồn tại hoặc đã bị gỡ bỏ khỏi hệ thống.",
+    "en": "This user does not exist or has been removed."
+  },
+  "Không thể tải ảnh bìa lên. Vui lòng thử lại.": {
+    "vi": "Không thể tải ảnh bìa lên. Vui lòng thử lại.",
+    "en": "Unable to upload cover image. Please try again."
+  },
+  "Xem hồ sơ sinh viên và trao đổi học tập.": {
+    "vi": "Xem hồ sơ sinh viên và trao đổi học tập.",
+    "en": "View student profile and academic activity."
+  },
+  "Ảnh bìa": {
+    "vi": "Ảnh bìa",
+    "en": "Cover photo"
+  },
+  "Thay đổi ảnh bìa nhanh": {
+    "vi": "Thay đổi ảnh bìa nhanh",
+    "en": "Quick change cover photo"
+  },
+  "Đổi ảnh bìa": {
+    "vi": "Đổi ảnh bìa",
+    "en": "Change cover"
+  },
+  "CÂU HỎI ĐÃ ĐẶT": {
+    "vi": "CÂU HỎI ĐÃ ĐẶT",
+    "en": "QUESTIONS ASKED"
+  },
+  "ĐIỂM UY TÍN (KARMA)": {
+    "vi": "ĐIỂM UY TÍN (KARMA)",
+    "en": "REPUTATION (KARMA)"
+  },
+  "HUY HIỆU ĐÃ ĐẠT": {
+    "vi": "HUY HIỆU ĐÃ ĐẠT",
+    "en": "BADGES EARNED"
+  },
+  "Nội dung tạm giữ & Kháng cáo": {
+    "vi": "Nội dung tạm giữ & Kháng cáo",
+    "en": "Quarantine & Appeals"
+  },
+  "Thành tựu & Huy hiệu nổi bật": {
+    "vi": "Thành tựu & Huy hiệu nổi bật",
+    "en": "Achievements & Badges"
+  },
+  "Chưa có huy hiệu nào được ghi nhận. Tích cực tham gia hỏi đáp để nhận huy hiệu học thuật!": {
+    "vi": "Chưa có huy hiệu nào được ghi nhận. Tích cực tham gia hỏi đáp để nhận huy hiệu học thuật!",
+    "en": "No badges earned yet. Participate in Q&A to earn academic badges!"
+  },
+  "Câu hỏi đã đăng": {
+    "vi": "Câu hỏi đã đăng",
+    "en": "Posted Questions"
+  },
+  "Chưa đăng câu hỏi học tập nào.": {
+    "vi": "Chưa đăng câu hỏi học tập nào.",
+    "en": "No academic questions posted yet."
+  },
+  "Đóng góp câu trả lời": {
+    "vi": "Đóng góp câu trả lời",
+    "en": "Answer Contributions"
+  },
+  "Chưa đóng góp câu trả lời nào cho cộng đồng.": {
+    "vi": "Chưa đóng góp câu trả lời nào cho cộng đồng.",
+    "en": "No answers contributed yet."
+  },
+  "Chưa có câu hỏi nào.": {
+    "vi": "Chưa có câu hỏi nào.",
+    "en": "No questions yet."
+  },
+  "Chưa có huy hiệu nào.": {
+    "vi": "Chưa có huy hiệu nào.",
+    "en": "No badges yet."
+  },
+  "Danh sách bài viết bị tạm giữ (Quarantine / Blacklist)": {
+    "vi": "Danh sách bài viết bị tạm giữ (Quarantine / Blacklist)",
+    "en": "Quarantined Posts"
+  },
+  "Các bài viết vi phạm tiêu chuẩn cộng đồng được lưu trữ tạm thời trong 3 ngày để bạn gửi kháng cáo.": {
+    "vi": "Các bài viết vi phạm tiêu chuẩn cộng đồng được lưu trữ tạm thời trong 3 ngày để bạn gửi kháng cáo.",
+    "en": "Posts flagged under community guidelines are held for 3 days so you can submit an appeal."
+  },
+  "Không có nội dung nào bị tạm giữ hoặc cần kháng cáo. Tài khoản của bạn tuân thủ tốt tiêu chuẩn cộng đồng!": {
+    "vi": "Không có nội dung nào bị tạm giữ hoặc cần kháng cáo. Tài khoản của bạn tuân thủ tốt tiêu chuẩn cộng đồng!",
+    "en": "No quarantined content or pending appeals. Your account is in good standing!"
+  },
+  "Gửi kháng cáo (Appeal)": {
+    "vi": "Gửi kháng cáo (Appeal)",
+    "en": "Submit Appeal"
+  },
+  "Gửi kháng cáo bài viết": {
+    "vi": "Gửi kháng cáo bài viết",
+    "en": "Appeal Post"
+  },
+  "Lý do kháng cáo / Giải trình (Bắt buộc)": {
+    "vi": "Lý do kháng cáo / Giải trình (Bắt buộc)",
+    "en": "Appeal Reason / Explanation (Required)"
+  },
+  "Vui lòng giải thích rõ ràng lý do bạn cho rằng bài viết không vi phạm tiêu chuẩn cộng đồng...": {
+    "vi": "Vui lòng giải thích rõ ràng lý do bạn cho rằng bài viết không vi phạm tiêu chuẩn cộng đồng...",
+    "en": "Please explain clearly why you believe this post does not violate community standards..."
+  },
+  "Chưa có lượt bình chọn nào.": {
+    "vi": "Chưa có lượt bình chọn nào.",
+    "en": "No votes yet."
+  },
+  "Danh sách người theo dõi": {
+    "vi": "Danh sách người theo dõi",
+    "en": "Followers"
+  },
+  "Danh sách đang theo dõi": {
+    "vi": "Danh sách đang theo dõi",
+    "en": "Following"
+  },
+  "Chưa có người nào theo dõi.": {
+    "vi": "Chưa có người nào theo dõi.",
+    "en": "No followers yet."
+  },
+  "Chưa theo dõi người nào.": {
+    "vi": "Chưa theo dõi người nào.",
+    "en": "Not following anyone yet."
+  },
+  "Không thể thu hồi phiên thiết bị. Vui lòng thử lại.": {
+    "vi": "Không thể thu hồi phiên thiết bị. Vui lòng thử lại.",
+    "en": "Unable to revoke device session. Please try again."
+  },
+  "settings.soundNotifications": {
+    "vi": "Âm thanh thông báo tin nhắn",
+    "en": "Message notification sound"
+  },
+  "settings.soundNotificationsDesc": {
+    "vi": "Phát chuông thông báo khi có người nhắn tin hoặc nhận thông báo mới.",
+    "en": "Play a chime when receiving new messages or notifications."
+  },
+  "settings.soundType": {
+    "vi": "Kiểu âm thanh thông báo:",
+    "en": "Notification sound tone:"
+  },
+  "settings.testSound": {
+    "vi": "Nghe thử",
+    "en": "Test sound"
+  },
+  "Đã gửi câu trả lời Chuyên gia Cựu sinh viên (Verified Alumni Expert) thành công!": {
+    "vi": "Đã gửi câu trả lời Chuyên gia Cựu sinh viên (Verified Alumni Expert) thành công!",
+    "en": "Verified Alumni Expert answer submitted successfully!"
+  },
+  "Không thể gửi câu trả lời. Vui lòng thử lại.": {
+    "vi": "Không thể gửi câu trả lời. Vui lòng thử lại.",
+    "en": "Unable to submit answer. Please try again."
+  },
+  "Trung tâm Đóng góp Tri thức Ngành (Alumni Hub)": {
+    "vi": "Trung tâm Đóng góp Tri thức Ngành (Alumni Hub)",
+    "en": "Alumni Industry Knowledge Hub"
+  },
+  "Kênh dành riêng cho Cựu sinh viên FPT (Alumni) chia sẻ quy trình thực tế doanh nghiệp, bài viết định hướng nghề nghiệp và giải đáp thắc mắc với tư cách Chuyên gia.": {
+    "vi": "Kênh dành riêng cho Cựu sinh viên FPT (Alumni) chia sẻ quy trình thực tế doanh nghiệp, bài viết định hướng nghề nghiệp và giải đáp thắc mắc với tư cách Chuyên gia.",
+    "en": "Dedicated space for FPT Alumni to share real-world industry workflows, career articles, and expert Q&A answers."
+  },
+  "1. Quy trình Thực tế Ngành (Industry Workflow)": {
+    "vi": "1. Quy trình Thực tế Ngành (Industry Workflow)",
+    "en": "1. Industry Workflows"
+  },
+  "Chia sẻ quy trình làm việc chuẩn doanh nghiệp (CI/CD, Agile, System Design, Đồ án thực tế) gắn huy hiệu Alumni.": {
+    "vi": "Chia sẻ quy trình làm việc chuẩn doanh nghiệp (CI/CD, Agile, System Design, Đồ án thực tế) gắn huy hiệu Alumni.",
+    "en": "Share real-world enterprise workflows (CI/CD, Agile, System Design, Capstone projects) with an Alumni badge."
+  },
+  "Tạo Industry Workflow": {
+    "vi": "Tạo Industry Workflow",
+    "en": "Create Industry Workflow"
+  },
+  "2. Bài viết Nghề nghiệp & Ngành (Career Article)": {
+    "vi": "2. Bài viết Nghề nghiệp & Ngành (Career Article)",
+    "en": "2. Career & Industry Articles"
+  },
+  "Viết bài chia sẻ kinh nghiệm phỏng vấn, lộ trình sự nghiệp và xu hướng công nghệ cho sinh viên FPT.": {
+    "vi": "Viết bài chia sẻ kinh nghiệm phỏng vấn, lộ trình sự nghiệp và xu hướng công nghệ cho sinh viên FPT.",
+    "en": "Share interview tips, career roadmaps, and tech trends with FPT students."
+  },
+  "Viết bài Career & Industry": {
+    "vi": "Viết bài Career & Industry",
+    "en": "Write Career & Industry Article"
+  },
+  "3. Giải đáp với tư cách Chuyên gia (Expert Q&A)": {
+    "vi": "3. Giải đáp với tư cách Chuyên gia (Expert Q&A)",
+    "en": "3. Expert Q&A"
+  },
+  "Trả lời câu hỏi học thuật & kỹ thuật của sinh viên kèm bối cảnh thực tế ngành và huy hiệu Alumni Expert.": {
+    "vi": "Trả lời câu hỏi học thuật & kỹ thuật của sinh viên kèm bối cảnh thực tế ngành và huy hiệu Alumni Expert.",
+    "en": "Answer student academic & technical questions with industry context and an Alumni Expert badge."
+  },
+  "Chọn câu hỏi để giải đáp": {
+    "vi": "Chọn câu hỏi để giải đáp",
+    "en": "Choose a question to answer"
+  },
+  "Câu hỏi chờ Alumni giải đáp": {
+    "vi": "Câu hỏi chờ Alumni giải đáp",
+    "en": "Questions awaiting Alumni answers"
+  },
+  "Danh sách Industry Workflows do Alumni đóng góp": {
+    "vi": "Danh sách Industry Workflows do Alumni đóng góp",
+    "en": "Alumni-Contributed Industry Workflows"
+  },
+  "Danh sách Bài viết Nghề nghiệp & Ngành (Career & Industry)": {
+    "vi": "Danh sách Bài viết Nghề nghiệp & Ngành (Career & Industry)",
+    "en": "Career & Industry Articles"
+  },
+  "Câu hỏi từ Sinh viên — Trả lời với tư cách Alumni Expert": {
+    "vi": "Câu hỏi từ Sinh viên — Trả lời với tư cách Alumni Expert",
+    "en": "Student Questions — Answer as Alumni Expert"
+  },
+  "Chưa có Industry Workflow nào. Hãy tạo quy trình thực tế ngành đầu tiên!": {
+    "vi": "Chưa có Industry Workflow nào. Hãy tạo quy trình thực tế ngành đầu tiên!",
+    "en": "No Industry Workflows yet. Create the first one!"
+  },
+  "Chưa có bài viết Career & Industry nào. Hãy chia sẻ kinh nghiệm nghề nghiệp của bạn!": {
+    "vi": "Chưa có bài viết Career & Industry nào. Hãy chia sẻ kinh nghiệm nghề nghiệp của bạn!",
+    "en": "No Career & Industry articles yet. Share your career experience!"
+  },
+  "Hiện chưa có câu hỏi nào từ sinh viên.": {
+    "vi": "Hiện chưa có câu hỏi nào từ sinh viên.",
+    "en": "No student questions at the moment."
+  },
+  "Trả lời Chuyên gia": {
+    "vi": "Trả lời Chuyên gia",
+    "en": "Expert Answer"
+  },
+  "Đã xuất bản Industry Workflow (Alumni) thành công!": {
+    "vi": "Đã xuất bản Industry Workflow (Alumni) thành công!",
+    "en": "Industry Workflow (Alumni) published successfully!"
+  },
+  "Trả lời câu hỏi với tư cách Chuyên gia Cựu sinh viên (Alumni Expert)": {
+    "vi": "Trả lời câu hỏi với tư cách Chuyên gia Cựu sinh viên (Alumni Expert)",
+    "en": "Answer as Verified Alumni Expert"
+  },
+  "Gửi câu trả lời Chuyên gia": {
+    "vi": "Gửi câu trả lời Chuyên gia",
+    "en": "Submit Expert Answer"
+  },
+  "Câu hỏi đang giải đáp": {
+    "vi": "Câu hỏi đang giải đáp",
+    "en": "Question being answered"
+  },
+  "Bối cảnh thực tế ngành / Kinh nghiệm của bạn (Industry Context)": {
+    "vi": "Bối cảnh thực tế ngành / Kinh nghiệm của bạn (Industry Context)",
+    "en": "Your Industry Context / Experience"
+  },
+  "Ví dụ: Senior Backend Engineer tại FPT Software (5 năm kinh nghiệm .NET & Microservices)": {
+    "vi": "Ví dụ: Senior Backend Engineer tại FPT Software (5 năm kinh nghiệm .NET & Microservices)",
+    "en": "Example: Senior Backend Engineer at FPT Software (5 years in .NET & Microservices)"
+  },
+  "Nội dung giải đáp chuyên môn *": {
+    "vi": "Nội dung giải đáp chuyên môn *",
+    "en": "Expert answer content *"
+  },
+  "Chia sẻ giải pháp thực tế, best practices và lời khuyên áp dụng trong dự án doanh nghiệp...": {
+    "vi": "Chia sẻ giải pháp thực tế, best practices và lời khuyên áp dụng trong dự án doanh nghiệp...",
+    "en": "Share practical solutions, best practices, and real-world project advice..."
+  },
+  "Toàn bộ Campus": {
+    "vi": "Toàn bộ Campus",
+    "en": "All Campuses"
+  },
+  "Kênh thông báo chính thức và tin tức từ Nhà trường theo Campus và Chuyên ngành.": {
+    "vi": "Kênh thông báo chính thức và tin tức từ Nhà trường theo Campus và Chuyên ngành.",
+    "en": "Official school announcements and news by Campus and Major."
+  },
+  "Chi tiết thông báo chính thức": {
+    "vi": "Chi tiết thông báo chính thức",
+    "en": "Official Broadcast Details"
+  },
+  "Chỉnh sửa thông báo chính thức": {
+    "vi": "Chỉnh sửa thông báo chính thức",
+    "en": "Edit Official Broadcast"
+  },
+  "Xác nhận xóa thông báo chính thức": {
+    "vi": "Xác nhận xóa thông báo chính thức",
+    "en": "Confirm Delete Broadcast"
+  },
+  "Bạn có chắc chắn muốn xóa thông báo": {
+    "vi": "Bạn có chắc chắn muốn xóa thông báo",
+    "en": "Are you sure you want to delete this announcement"
+  },
+  "Vui lòng nhập nội dung chi tiết bản tin.": {
+    "vi": "Vui lòng nhập nội dung chi tiết bản tin.",
+    "en": "Please enter the news content."
+  },
+  "Ảnh bìa bản tin": {
+    "vi": "Ảnh bìa bản tin",
+    "en": "News cover image"
+  },
+  "PNG, JPG, WebP hoặc GIF · Tối đa 10MB (Lưu trực tiếp lên AWS S3)": {
+    "vi": "PNG, JPG, WebP hoặc GIF · Tối đa 10MB (Lưu trực tiếp lên AWS S3)",
+    "en": "PNG, JPG, WebP, or GIF · Max 10MB"
+  },
+  "Đang tải ảnh bìa lên AWS S3…": {
+    "vi": "Đang tải ảnh bìa lên AWS S3…",
+    "en": "Uploading cover image…"
+  },
+  "Đã phê duyệt và khôi phục nội dung!": {
+    "vi": "Đã phê duyệt và khôi phục nội dung!",
+    "en": "Content approved and restored!"
+  },
+  "Đã từ chối nội dung.": {
+    "vi": "Đã từ chối nội dung.",
+    "en": "Content rejected."
+  },
+  "Lỗi xử lý quyết định.": {
+    "vi": "Lỗi xử lý quyết định.",
+    "en": "Error processing decision."
+  },
+  "Vui lòng nhập hoặc chọn ID nội dung.": {
+    "vi": "Vui lòng nhập hoặc chọn ID nội dung.",
+    "en": "Please enter or select a content ID."
+  },
+  "Không thể thực thi lệnh kiểm duyệt. Vui lòng kiểm tra lại ID và loại nội dung.": {
+    "vi": "Không thể thực thi lệnh kiểm duyệt. Vui lòng kiểm tra lại ID và loại nội dung.",
+    "en": "Unable to execute moderation action. Please check the content ID and type."
+  },
+  "Đã xóa thành công {p0} #{p1} khỏi hệ thống!": {
+    "vi": "Đã xóa thành công {p0} #{p1} khỏi hệ thống!",
+    "en": "Successfully deleted {p0} #{p1}!"
+  },
+  "Không thể xóa nội dung này.": {
+    "vi": "Không thể xóa nội dung này.",
+    "en": "Unable to delete this content."
+  },
+  "Vui lòng chọn người dùng và nhập nội dung cảnh cáo.": {
+    "vi": "Vui lòng chọn người dùng và nhập nội dung cảnh cáo.",
+    "en": "Please select a user and enter a warning message."
+  },
+  "Đã phát lệnh cảnh cáo thành công tới {p0}!": {
+    "vi": "Đã phát lệnh cảnh cáo thành công tới {p0}!",
+    "en": "Warning issued to {p0}!"
+  },
+  "Kiểm duyệt AI & Kháng cáo": {
+    "vi": "Kiểm duyệt AI & Kháng cáo",
+    "en": "AI Moderation & Appeals"
+  },
+  "Lọc theo trạng thái:": {
+    "vi": "Lọc theo trạng thái:",
+    "en": "Filter by status:"
+  },
+  "Chưa có lịch sử kiểm duyệt nào": {
+    "vi": "Chưa có lịch sử kiểm duyệt nào",
+    "en": "No moderation history yet"
+  },
+  "Hàng đợi kiểm duyệt sạch": {
+    "vi": "Hàng đợi kiểm duyệt sạch",
+    "en": "Moderation queue is clear"
+  },
+  "Các bài viết sau khi được Phê duyệt hoặc Từ chối sẽ lưu lịch sử tại đây.": {
+    "vi": "Các bài viết sau khi được Phê duyệt hoặc Từ chối sẽ lưu lịch sử tại đây.",
+    "en": "Approved or rejected posts will appear in history here."
+  },
+  "Không có bài viết nào đang chờ Ban điều hành xem xét.": {
+    "vi": "Không có bài viết nào đang chờ Ban điều hành xem xét.",
+    "en": "No posts awaiting moderator review."
+  },
+  "Xác nhận Phê duyệt nội dung": {
+    "vi": "Xác nhận Phê duyệt nội dung",
+    "en": "Confirm Content Approval"
+  },
+  "Xác nhận Từ chối nội dung": {
+    "vi": "Xác nhận Từ chối nội dung",
+    "en": "Confirm Content Rejection"
+  },
+  "Ghi chú quyết định / Phản hồi cho người dùng": {
+    "vi": "Ghi chú quyết định / Phản hồi cho người dùng",
+    "en": "Decision note / Feedback for user"
+  },
+  "Xác nhận Phê duyệt": {
+    "vi": "Xác nhận Phê duyệt",
+    "en": "Confirm Approval"
+  },
+  "Xác nhận Từ chối": {
+    "vi": "Xác nhận Từ chối",
+    "en": "Confirm Rejection"
+  },
+  "Vui lòng nhập hoặc chọn ID nội dung cần xóa.": {
+    "vi": "Vui lòng nhập hoặc chọn ID nội dung cần xóa.",
+    "en": "Please enter or select the content ID to delete."
+  },
+  "Xóa bài viết / câu hỏi vi phạm (Delete)": {
+    "vi": "Xóa bài viết / câu hỏi vi phạm (Delete)",
+    "en": "Delete Violating Post / Question"
+  },
+  "Tìm kiếm người dùng nhận cảnh cáo (Tên, Email hoặc MSSV)": {
+    "vi": "Tìm kiếm người dùng nhận cảnh cáo (Tên, Email hoặc MSSV)",
+    "en": "Search user to warn (Name, Email, or Student ID)"
+  },
+  "Nhập tên, email hoặc MSSV để lọc danh sách...": {
+    "vi": "Nhập tên, email hoặc MSSV để lọc danh sách...",
+    "en": "Type name, email, or Student ID to filter..."
+  },
+  "Chọn người dùng nhận cảnh cáo *": {
+    "vi": "Chọn người dùng nhận cảnh cáo *",
+    "en": "Select user to warn *"
+  },
+  "-- Chọn người dùng từ hệ thống --": {
+    "vi": "-- Chọn người dùng từ hệ thống --",
+    "en": "-- Select a user --"
+  },
+  "Bài viết / Câu hỏi liên quan (Tùy chọn)": {
+    "vi": "Bài viết / Câu hỏi liên quan (Tùy chọn)",
+    "en": "Related Post / Question (Optional)"
+  },
+  "-- Không gắn bài viết cụ thể --": {
+    "vi": "-- Không gắn bài viết cụ thể --",
+    "en": "-- No specific post --"
+  },
+  "Xác nhận xóa nội dung vi phạm": {
+    "vi": "Xác nhận xóa nội dung vi phạm",
+    "en": "Confirm Delete Violating Content"
+  },
+  "Nội dung sẽ bị gỡ khỏi toàn bộ giao diện cộng đồng FHub.": {
+    "vi": "Nội dung sẽ bị gỡ khỏi toàn bộ giao diện cộng đồng FHub.",
+    "en": "This content will be removed from FHub."
+  },
+  "Chính sách tài khoản FPT:": {
+    "vi": "Chính sách tài khoản FPT:",
+    "en": "FPT Account Policy:"
+  },
+  "Khóa K18 trở về trước:": {
+    "vi": "Khóa K18 trở về trước:",
+    "en": "K18 and earlier cohorts:"
+  },
+  "Khóa K19 trở đi: Dùng Gmail đăng ký với nhà trường theo định dạng chuẩn:": {
+    "vi": "Khóa K19 trở đi: Dùng Gmail đăng ký với nhà trường theo định dạng chuẩn:",
+    "en": "K19 and later: Use your school-registered Gmail in the standard format:"
+  },
+  "Không tìm thấy thông tin đăng ký hoặc phiên đã hết hạn. Vui lòng quay lại trang Đăng ký.": {
+    "vi": "Không tìm thấy thông tin đăng ký hoặc phiên đã hết hạn. Vui lòng quay lại trang Đăng ký.",
+    "en": "Registration info not found or session expired. Please return to the Sign Up page."
+  },
+  "Email này đã được đăng ký tài khoản trên hệ thống. Vui lòng quay lại trang Đăng nhập.": {
+    "vi": "Email này đã được đăng ký tài khoản trên hệ thống. Vui lòng quay lại trang Đăng nhập.",
+    "en": "This email is already registered. Please return to the Login page."
+  },
+  "Thiếu thông tin email hoặc mã xác thực OTP. Vui lòng thực hiện lại từ đầu.": {
+    "vi": "Thiếu thông tin email hoặc mã xác thực OTP. Vui lòng thực hiện lại từ đầu.",
+    "en": "Missing email or OTP code. Please start again."
+  },
+  "Không thể xuất file nhật ký kiểm toán.": {
+    "vi": "Không thể xuất file nhật ký kiểm toán.",
+    "en": "Unable to export audit log file."
+  },
+  "Theo dõi lịch sử thao tác quản trị, kiểm duyệt và hệ thống trực tiếp từ Governance Service.": {
+    "vi": "Theo dõi lịch sử thao tác quản trị, kiểm duyệt và hệ thống trực tiếp từ Governance Service.",
+    "en": "Track admin, moderation, and system audit history from Governance Service."
+  },
+  "Tìm theo mã sự kiện, email/tài khoản, hành động, đối tượng hoặc IP...": {
+    "vi": "Tìm theo mã sự kiện, email/tài khoản, hành động, đối tượng hoặc IP...",
+    "en": "Search by event ID, email/account, action, target, or IP..."
+  },
+  "Tất cả đối tượng": {
+    "vi": "Tất cả đối tượng",
+    "en": "All targets"
+  },
+  "MÃ SỰ KIỆN & THỜI GIAN": {
+    "vi": "MÃ SỰ KIỆN & THỜI GIAN",
+    "en": "EVENT ID & TIME"
+  },
+  "ĐỐI TƯỢNG": {
+    "vi": "ĐỐI TƯỢNG",
+    "en": "TARGET"
+  },
+  "NGƯỜI THỰC HIỆN": {
+    "vi": "NGƯỜI THỰC HIỆN",
+    "en": "ACTOR"
+  },
+  "Đang tải nhật ký kiểm toán từ Governance Service...": {
+    "vi": "Đang tải nhật ký kiểm toán từ Governance Service...",
+    "en": "Loading audit logs from Governance Service..."
+  },
+  "Không tìm thấy bản ghi nhật ký kiểm toán nào phù hợp.": {
+    "vi": "Không tìm thấy bản ghi nhật ký kiểm toán nào phù hợp.",
+    "en": "No matching audit log records found."
+  },
+  "Không thể thu hồi phiên thiết bị. Vui lòng thử lại: {p0}": {
+    "vi": "Không thể thu hồi phiên thiết bị. Vui lòng thử lại: {p0}",
+    "en": "Unable to revoke device session. Please try again: {p0}"
+  },
+  "Xử lý duyệt thẻ sinh viên & vai trò thủ công để cấp quyền thành viên chính thức FHub (Governance Service).": {
+    "vi": "Xử lý duyệt thẻ sinh viên & vai trò thủ công để cấp quyền thành viên chính thức FHub (Governance Service).",
+    "en": "Review manual student ID & role verification requests to grant official FHub membership."
+  },
+  "Duyệt hồ sơ xác minh vai trò & thẻ sinh viên FPT": {
+    "vi": "Duyệt hồ sơ xác minh vai trò & thẻ sinh viên FPT",
+    "en": "Review Role & FPT Student ID Verifications"
+  },
+  "Cấp vai trò Cựu sinh viên (Alumni)": {
+    "vi": "Cấp vai trò Cựu sinh viên (Alumni)",
+    "en": "Grant Alumni Role"
+  },
+  "Lý do / Minh chứng:": {
+    "vi": "Lý do / Minh chứng:",
+    "en": "Reason / Proof:"
+  },
+  "Ảnh chụp thẻ sinh viên / Thư mời nhập học / Minh chứng:": {
+    "vi": "Ảnh chụp thẻ sinh viên / Thư mời nhập học / Minh chứng:",
+    "en": "Student ID / Admission Letter / Proof Photo:"
+  },
+  "Mở ảnh gốc": {
+    "vi": "Mở ảnh gốc",
+    "en": "Open original image"
+  },
+  "Ảnh minh chứng xác minh": {
+    "vi": "Ảnh minh chứng xác minh",
+    "en": "Verification proof photo"
+  },
+  "Người dùng không đính kèm ảnh minh chứng.": {
+    "vi": "Người dùng không đính kèm ảnh minh chứng.",
+    "en": "User did not attach a proof image."
+  },
+  "Ghi chú xét duyệt (tùy chọn):": {
+    "vi": "Ghi chú xét duyệt (tùy chọn):",
+    "en": "Review note (optional):"
+  },
+  "Nhập ghi chú cho sinh viên (ví dụ: Đã đối chiếu thẻ SV hợp lệ)...": {
+    "vi": "Nhập ghi chú cho sinh viên (ví dụ: Đã đối chiếu thẻ SV hợp lệ)...",
+    "en": "Enter a note for the student (e.g., Valid student ID verified)..."
   }
 }

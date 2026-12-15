@@ -267,7 +267,7 @@ export const CreateWorkflowModal: React.FC<CreateWorkflowModalProps> = ({
           <Button variant="primary" onClick={handleSubmit} isLoading={isSubmitting}>
             {isAlumni
               ? t('workflowModal.publishAlumni', 'Xuất bản Industry Workflow (Alumni)')
-              : t('workflowModal.publish', 'Xuất bản Workflow (+25 Karma)')}
+              : t('workflowModal.publish', 'Xuất bản Workflow')}
           </Button>
         </>
       }

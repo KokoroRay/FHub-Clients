@@ -221,7 +221,7 @@ export const SearchResultsPage: React.FC = () => {
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <Icon className="w-4 h-4 shrink-0" />
-                    <span className="truncate">{tab.label}</span>
+                    <span className="truncate">{t(tab.label)}</span>
                   </div>
                   {isActive && <ChevronRight className="w-3.5 h-3.5 shrink-0" />}
                 </button>
@@ -252,7 +252,7 @@ export const SearchResultsPage: React.FC = () => {
                       onChange={() => setSelectedPrecision(lvl.threshold)}
                       className="accent-[#0076D1] shrink-0"
                     />
-                    <span className="truncate">{lvl.label}</span>
+                    <span className="truncate">{t(lvl.label)}</span>
                   </span>
                   <span className="text-[10px] font-mono opacity-75 shrink-0">{lvl.hint}</span>
                 </label>

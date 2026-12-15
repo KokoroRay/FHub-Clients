@@ -127,7 +127,7 @@ export const MentorshipPage: React.FC = () => {
         footer={
           <>
             <Button variant="outline" onClick={() => setIsModalOpen(false)}>{t("Hủy")}</Button>
-            <Button variant="primary" onClick={handleCreateRequest}>{t("Gửi yêu cầu (+10 Karma)")}</Button>
+            <Button variant="primary" onClick={handleCreateRequest}>{t("Gửi yêu cầu")}</Button>
           </>
         }
       >

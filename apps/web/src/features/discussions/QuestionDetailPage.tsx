@@ -1256,12 +1256,10 @@ export const QuestionDetailPage: React.FC = () => {
                 {t('Accepted Best Answer by Author')}
               </h4>
               <p className="text-xs text-emerald-700 dark:text-emerald-300">
-                {t('questions.bestAnswerSolvedNotice', 'Câu trả lời chính xác đã giải quyết được vấn đề • Đã cộng +50 Karma cho tác giả')}
+                {t('questions.bestAnswerSolvedNotice', 'Câu trả lời chính xác đã giải quyết được vấn đề')}
               </p>
             </div>
           </div>
-          <Badge variant="success" size="md">
-            {t("+50 Karma")}</Badge>
         </div>
       )}
 
@@ -1695,7 +1693,7 @@ export const QuestionDetailPage: React.FC = () => {
               leftIcon={<Send className="w-3.5 h-3.5" />}
               className="shadow-xs"
             >
-              {t('Submit Answer')}  {t("(+15 Karma)")}</Button>
+              {t('Submit Answer')}</Button>
           </div>
         </>
       )}

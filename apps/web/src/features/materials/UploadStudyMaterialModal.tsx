@@ -261,8 +261,8 @@ export const UploadStudyMaterialModal: React.FC<UploadStudyMaterialModalProps> =
           <Button variant="outline" onClick={onClose} disabled={isSubmitting}>{t('common.cancel', 'Hủy')}</Button>
           <Button variant="primary" onClick={handleSubmit} isLoading={isSubmitting}>
             {selectedFiles.length > 1
-              ? `${t('materialUploadModal.uploadMultiBtn', 'Tải lên')} ${selectedFiles.length} file (+20 Karma)`
-              : t('materialUploadModal.uploadBtn', 'Tải lên (+20 Karma)')}
+              ? `${t('materialUploadModal.uploadMultiBtn', 'Tải lên')} ${selectedFiles.length} file`
+              : t('materialUploadModal.uploadBtn', 'Tải lên')}
           </Button>
         </>
       }
