@@ -13,6 +13,17 @@ export const apiClient = axios.create({
   timeout: 15000,
 });
 
+/*
+ * LUỒNG GỬI & LÀM MỚI JWT TOKEN - AXIOS INTERCEPTOR (`client.ts`, TỪ TRÊN XUỐNG DƯỚI):
+ * 1. Request Interceptor (Chiều đi):
+ *    - Kiểm tra `isOperatorSessionExpired()` -> nếu quá 24h thì chặn request và auto-logout.
+ *    - Lấy `fhub_token` từ `localStorage`/`sessionStorage` -> tự động gắn vào header `Authorization: Bearer <token>` (kèm `X-Governance-Account-Id`, `X-User-Id`).
+ * 2. Response Interceptor (Chiều về - Silent Refresh khi gặp `401`):
+ *    - Nếu API trả `401` (Access Token hết hạn): đưa các request lỗi đồng thời vào `failedQueue` (tránh gọi refresh trùng lặp).
+ *    - Gọi `POST /api/auth/refresh` kèm `fhub_refresh_token` lên `identity-service` để xin `newAccessToken` & `newRefreshToken`.
+ *    - Lưu token mới vào storage, giải phóng `failedQueue` và tự động gửi lại request ban đầu; nếu refresh thất bại thì xóa phiên (`TOKEN_EXPIRED`).
+ */
+
 // Request interceptor for attaching auth token and admin governance headers
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {

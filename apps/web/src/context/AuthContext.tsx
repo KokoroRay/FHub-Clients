@@ -54,6 +54,13 @@ const getInitialUser = (): User | null => {
   return null;
 };
 
+/*
+ * LUỒNG QUẢN LÝ JWT TOKEN - PHÍA CLIENT (`AuthContext`, TỪ TRÊN XUỐNG DƯỚI):
+ * 1. Khi đăng nhập (`login`): nhận Access Token (JWT) & Refresh Token từ `identity-service`, lưu vào `localStorage` (hoặc `sessionStorage` nếu không Remember Me) dưới key `fhub_token` / `fhub_refresh_token` và ghi nhận thời điểm đăng nhập (`recordLoginSession`).
+ * 2. Khi khởi động app (`getInitialUser`): kiểm tra hạn phiên vận hành (tối đa 24h) và hạn token; nếu hết hạn và không có refresh token thì dọn sạch storage.
+ * 3. Khi đăng xuất (`logout`) hoặc nhận sự kiện hết hạn: xóa toàn bộ token (`clearAllAuthTokens`) và đồng bộ trạng thái giữa các tab trình duyệt.
+ */
+
 // Provider quản lý trạng thái xác thực, đồng bộ đa tab, tự động làm mới JWT và tải hồ sơ người dùng
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(getInitialUser);

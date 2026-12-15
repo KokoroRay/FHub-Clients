@@ -1,3 +1,11 @@
+/*
+ * LUỒNG TIỆN ÍCH JWT TOKEN - PHÍA CLIENT (`tokenManager.ts`, TỪ TRÊN XUỐNG DƯỚI):
+ * 1. `parseJwtPayload`: giải mã phần payload Base64Url của JWT ngay tại Client (chỉ để đọc `exp`, `role`, `is_staff`, không verify chữ ký).
+ * 2. `isTokenExpired`: kiểm tra claim `exp` xem Access Token đã hết hạn hoặc sắp hết hạn chưa.
+ * 3. `isOperatorAccount` & `isOperatorSessionExpired`: nhận diện tài khoản vận hành (Admin/Staff/Moderator) và ép giới hạn phiên tối đa 24 giờ (`OPERATOR_MAX_SESSION_MS`).
+ * 4. `clearAllAuthTokens` & `triggerAutoLogout`: xóa sạch token khỏi cả `localStorage` & `sessionStorage` khi hết hạn hoặc lỗi xác thực.
+ */
+
 // Trình quản lý JWT token và thời hạn phiên đăng nhập thống nhất cho FHub:
 // - Tự động đăng xuất khi access/refresh token hết hạn.
 // - Phiên đăng nhập của tài khoản vận hành/quản trị (Operator/Staff/Admin) bị giới hạn tối đa 24 giờ.
