@@ -558,6 +558,7 @@ export const DirectMessagesPage: React.FC = () => {
 
   // Real-time listener for direct messages, recall events and typing status
   useEffect(() => {
+    // Lắng nghe sự kiện tin nhắn mới realtime từ WebSocket (RealtimeContext)
     const unsubMsg = on('CHAT_MESSAGE_RECEIVED', (evt) => {
       const { conversationId, message, senderId } = evt.payload || {};
       const convIdStr = String(conversationId || '');
@@ -586,6 +587,7 @@ export const DirectMessagesPage: React.FC = () => {
           const currentList = prev[convIdStr] || [];
           if (currentList.some((m) => m.id === newMsgItem.id)) return prev;
 
+          // Chống trùng lặp (deduplicate): nếu là tin nhắn của chính mình thì thay thế tin nhắn tạm bằng tin nhắn thật từ server
           // Deduplicate if incoming message matches our own pending optimistic message
           if (isFromMe) {
             const matchingTempIdx = currentList.findIndex(
@@ -675,6 +677,7 @@ export const DirectMessagesPage: React.FC = () => {
   }, [activeConvId, currentUser?.id, isSoundEnabled, activeConv?.name, activeConv?.initials]);
 
   // Send text message
+  // Gửi tin nhắn văn bản theo cơ chế Optimistic UI (hiện tạm ngay) -> HTTP POST lưu DB -> đồng bộ ID thật & phát WebSocket
   const handleSendMessage = async (customText?: string) => {
     const textToSend = customText ?? inputText;
     if (!textToSend.trim() || !activeConv || isActiveConvBlocked) return;
@@ -713,6 +716,7 @@ export const DirectMessagesPage: React.FC = () => {
     });
 
     try {
+      // Gọi REST API lưu tin nhắn xuống DB rồi đồng bộ ID thật (tránh trùng với bản Optimistic UI)
       const res = await directMessageApi.sendMessage(activeConvId, trimmed);
       setMessages(prev => {
         const list = prev[activeConvId] || [];
