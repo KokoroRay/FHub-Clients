@@ -17,6 +17,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { normalizeMediaUrl } from '../../utils/mediaUtils';
 import { extractStudentIdFromEmail } from '../../utils/fptEmailValidator';
 
+// Component menu thả xuống từ ảnh đại diện người dùng (gồm đổi giao diện, ngôn ngữ và điều hướng nhanh)
 export const UserAvatarDropdown: React.FC = () => {
   const { currentUser, logout } = useAuth();
   const { t, language, setLanguage, options } = useLanguage();
@@ -26,10 +27,12 @@ export const UserAvatarDropdown: React.FC = () => {
   const [imgError, setImgError] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
+  // Đóng menu khi người dùng click ra ngoài
   useEffect(() => {
     setImgError(false);
   }, [currentUser?.avatarUrl]);
 
+  // Đóng menu khi người dùng click ra ngoài
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
@@ -54,7 +57,7 @@ export const UserAvatarDropdown: React.FC = () => {
     navigate(path);
   };
 
-  // Color badges for language options
+  // Kiểu màu huy hiệu cho từng tùy chọn ngôn ngữ
   const langBadgeStyles: Record<SupportedLanguage, string> = {
     vi: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 font-bold border-rose-500/30',
     en: 'bg-blue-500/15 text-[#0076D1] dark:text-blue-400 font-bold border-blue-500/30',
@@ -63,7 +66,7 @@ export const UserAvatarDropdown: React.FC = () => {
 
   return (
     <div className="relative inline-block" ref={dropdownRef}>
-      {/* Trigger: User Avatar Button */}
+      {/* Nút kích hoạt: Ảnh đại diện người dùng */}
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
@@ -97,10 +100,10 @@ export const UserAvatarDropdown: React.FC = () => {
         />
       </button>
 
-      {/* Dropdown Menu Popover - Compact & Unified */}
+      {/* Popover menu thả xuống gọn nhẹ */}
       {isOpen && (
         <div className="absolute right-0 mt-2 w-72 bg-white dark:bg-[#272727] rounded-2xl shadow-xl border border-slate-200 dark:border-[#38393d] p-2 z-50 animate-in fade-in zoom-in-95 duration-100 space-y-1">
-          {/* 1. Compact User Header */}
+          {/* 1. Thông tin tóm tắt người dùng */}
           <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#202020] border border-slate-100 dark:border-white/5 flex items-center gap-2.5">
             {currentUser.avatarUrl && !imgError ? (
               <img
@@ -134,7 +137,7 @@ export const UserAvatarDropdown: React.FC = () => {
             </div>
           </div>
 
-          {/* 2. Theme Switcher Row (Compact & Synchronized) */}
+          {/* 2. Hàng chuyển đổi giao diện Sáng / Tối */}
           <div className="flex items-center justify-between px-2.5 py-1.5 rounded-xl hover:bg-slate-50 dark:hover:bg-[#2e2e2e] transition-colors">
             <div className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200">
               {isDark ? (
@@ -144,7 +147,7 @@ export const UserAvatarDropdown: React.FC = () => {
               )}
               <span>{t('theme.title', 'Giao diện')}</span>
             </div>
-            {/* Inline segmented toggle */}
+            {/* Nút chuyển đổi dạng phân đoạn nội tuyến */}
             <div className="flex items-center bg-slate-200/70 dark:bg-[#1e1e1e] p-0.5 rounded-lg border border-slate-200 dark:border-white/5 text-[11px]">
               <button
                 type="button"
@@ -171,13 +174,13 @@ export const UserAvatarDropdown: React.FC = () => {
             </div>
           </div>
 
-          {/* 3. Language Switcher Row (Compact & Synchronized) */}
+          {/* 3. Hàng chuyển đổi ngôn ngữ */}
           <div className="flex items-center justify-between px-2.5 py-1.5 rounded-xl hover:bg-slate-50 dark:hover:bg-[#2e2e2e] transition-colors">
             <div className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200">
               <Globe className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
               <span>{t('lang.title', 'Ngôn ngữ')}</span>
             </div>
-            {/* Inline segmented language pills */}
+            {/* Các nút chọn ngôn ngữ dạng phân đoạn */}
             <div className="flex items-center bg-slate-200/70 dark:bg-[#1e1e1e] p-0.5 rounded-lg border border-slate-200 dark:border-white/5 text-[10.5px]">
               {options.map((opt) => {
                 const isSelected = language === opt.code;
@@ -202,7 +205,7 @@ export const UserAvatarDropdown: React.FC = () => {
 
           <div className="my-1 border-t border-slate-100 dark:border-white/5" />
 
-          {/* 4. Quick Navigation Links */}
+          {/* 4. Liên kết điều hướng nhanh */}
           <button
             onClick={() => {
               const myCode = (currentUser as any)?.studentCode || currentUser?.studentId || extractStudentIdFromEmail(currentUser?.email);
@@ -242,7 +245,7 @@ export const UserAvatarDropdown: React.FC = () => {
 
           <div className="my-1 border-t border-slate-100 dark:border-white/5" />
 
-          {/* 5. Sign Out Button */}
+          {/* 5. Nút đăng xuất */}
           <button
             onClick={() => {
               setIsOpen(false);

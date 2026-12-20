@@ -20,6 +20,7 @@ import { Header } from '../components/navigation/Header';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 
+// Layout chính dành cho cổng quản trị (Admin/Staff) với thanh điều hướng bên trái
 export const AdminLayout: React.FC = () => {
   const { currentRole } = useAuth();
   const { t } = useLanguage();
@@ -68,7 +69,7 @@ export const AdminLayout: React.FC = () => {
     <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans">
       <Header />
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full flex gap-6">
-        {/* Admin Navigation Sidebar */}
+        {/* Thanh điều hướng bên trái của Admin */}
         <aside className="w-64 shrink-0 hidden md:block sticky top-20 h-[calc(100vh-5.5rem)] overflow-y-auto pr-2 space-y-6">
           <div className="p-3 bg-blue-50 dark:bg-blue-950/40 rounded-xl border border-blue-200 dark:border-blue-800 flex items-center justify-between">
             <div>
@@ -100,7 +101,7 @@ export const AdminLayout: React.FC = () => {
           ))}
         </aside>
 
-        {/* Main Admin Content */}
+        {/* Vùng nội dung chính của Admin */}
         <main className="flex-1 min-w-0 pb-12">
           <Suspense fallback={<LoadingFallback />}><Outlet /></Suspense>
         </main>

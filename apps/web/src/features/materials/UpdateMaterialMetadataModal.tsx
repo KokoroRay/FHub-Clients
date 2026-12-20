@@ -9,6 +9,7 @@ import { studyMaterialApi } from '../../services/api/contentApi';
 import { StudyMaterial } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
 
+// Props của Modal cập nhật metadata tài liệu học tập
 export interface UpdateMaterialMetadataModalProps {
   isOpen: boolean;
   material: StudyMaterial;
@@ -16,6 +17,7 @@ export interface UpdateMaterialMetadataModalProps {
   onUpdated: (updated: StudyMaterial) => void;
 }
 
+// Modal chỉnh sửa thông tin (tiêu đề, mô tả, môn học, thẻ) của tài liệu
 export const UpdateMaterialMetadataModal: React.FC<UpdateMaterialMetadataModalProps> = ({
   isOpen,
   material,
@@ -33,6 +35,7 @@ export const UpdateMaterialMetadataModal: React.FC<UpdateMaterialMetadataModalPr
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  // Đồng bộ dữ liệu tài liệu vào form và tải danh sách thẻ khi mở Modal
   useEffect(() => {
     setTitle(material.title);
     setDescription(material.description);
@@ -46,12 +49,14 @@ export const UpdateMaterialMetadataModal: React.FC<UpdateMaterialMetadataModalPr
     }
   }, [material, isOpen]);
 
+  // Chọn hoặc bỏ chọn thẻ ngữ nghĩa (tối đa 5 thẻ)
   const toggleTag = (tagId: number) => {
     setSelectedTagIds((prev) =>
       prev.includes(tagId) ? prev.filter((id) => id !== tagId) : prev.length < 5 ? [...prev, tagId] : prev
     );
   };
 
+  // Kiểm tra hợp lệ và gọi API cập nhật metadata tài liệu
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {

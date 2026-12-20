@@ -33,6 +33,7 @@ import { Button } from '../../components/common/Button';
 import { Tabs } from '../../components/common/Tabs';
 import { useLanguage } from '../../context/LanguageContext';
 
+// Trang chi tiết môn học (Course Node) hiển thị đề cương, hỏi đáp, tài liệu, workflow và đánh giá
 export const CourseDetailPage: React.FC = () => {
   const { code } = useParams<{ code: string }>();
   const { locale, t } = useLanguage();
@@ -49,6 +50,7 @@ export const CourseDetailPage: React.FC = () => {
   const [courseWorkflows, setCourseWorkflows] = useState<WorkflowListItem[]>([]);
   const [courseReviews, setCourseReviews] = useState<CourseReviewListItem[]>([]);
 
+  // Tải thông tin môn học và các dữ liệu liên quan (hỏi đáp, tài liệu, workflow, đánh giá)
   useEffect(() => {
     if (!code) return;
     let isMounted = true;
@@ -83,7 +85,7 @@ export const CourseDetailPage: React.FC = () => {
           );
           const cCode = match.code || match.courseCode || code;
 
-          // 1. Fetch questions for this course (by courseId, fallback to search by code)
+          // 1. Tải danh sách câu hỏi thảo luận của môn học (theo courseId, dự phòng tìm theo mã môn)
           questionApi
             .getQuestions({ courseId: cId > 0 ? cId : undefined, pageSize: 50 })
             .then(async (qRes) => {
@@ -103,7 +105,7 @@ export const CourseDetailPage: React.FC = () => {
               if (isMounted) setCourseQuestions([]);
             });
 
-          // 2. Fetch study materials for this course
+          // 2. Tải danh sách tài liệu học tập của môn học
           studyMaterialApi
             .getMaterials({ courseId: cId > 0 ? cId : undefined, pageSize: 50 })
             .then(async (mRes) => {
@@ -123,7 +125,7 @@ export const CourseDetailPage: React.FC = () => {
               if (isMounted) setCourseMaterials([]);
             });
 
-          // 3. Fetch workflows for this course
+          // 3. Tải danh sách workflow thực hành của môn học
           workflowApi
             .getWorkflows({ courseId: cId > 0 ? cId : undefined, pageSize: 50 })
             .then(async (wRes) => {
@@ -143,7 +145,7 @@ export const CourseDetailPage: React.FC = () => {
               if (isMounted) setCourseWorkflows([]);
             });
 
-          // 4. Fetch reviews from CourseReview API
+          // 4. Tải danh sách đánh giá môn học từ API
           courseReviewApi
             .getReviews({ courseId: cId > 0 ? cId : undefined, pageSize: 50 })
             .then(async (rRes) => {
@@ -198,7 +200,7 @@ export const CourseDetailPage: React.FC = () => {
     );
   }
 
-  // Calculate review stats from real reviews
+  // Tính toán điểm trung bình đánh giá, độ khó và khối lượng bài tập từ dữ liệu review
   const avgRating =
     courseReviews.length > 0
       ? courseReviews.reduce((sum, r) => sum + (r.overallRating || 5), 0) /
@@ -217,6 +219,7 @@ export const CourseDetailPage: React.FC = () => {
         courseReviews.length
       : 3.8;
 
+  // Quy đổi điểm độ khó trung bình sang nhãn mô tả
   const getDifficultyLabel = (diff: number) => {
     if (diff <= 2) return t('courses.diffRelativelyEasy', 'Tương đối nhẹ');
     if (diff <= 3.5) return t('courses.diffModerate', 'Trung bình');
@@ -224,6 +227,7 @@ export const CourseDetailPage: React.FC = () => {
     return t('courses.diffVeryDemanding', 'Rất nặng / Căng thẳng');
   };
 
+  // Quy đổi điểm khối lượng bài tập trung bình sang nhãn mô tả
   const getWorkloadLabel = (workload: number) => {
     if (workload <= 2) return t('courses.workloadLight', 'Ít bài tập');
     if (workload <= 3.5) return t('courses.workloadManageable', 'Vừa phải (4-6h/tuần)');
@@ -262,7 +266,7 @@ export const CourseDetailPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Back button */}
+      {/* Nút quay lại Course Hub */}
       <Link
         to="/courses"
         className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-blue-600 transition-colors"
@@ -270,7 +274,7 @@ export const CourseDetailPage: React.FC = () => {
         <ArrowLeft className="w-4 h-4" /> {t('courses.backToCourseHub', 'Quay lại Course Hub')}
       </Link>
 
-      {/* Hero Course Header (Figma #93:5039 Course Node Detail) */}
+      {/* Phần tiêu đề chính và thông tin tổng quan môn học */}
       <div className="bg-white text-slate-800 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5 border border-slate-100">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-2">
@@ -302,7 +306,7 @@ export const CourseDetailPage: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            {/* Follow / Unfollow */}
+            {/* Nút theo dõi / bỏ theo dõi môn học */}
             <button
               disabled={isFollowingPending}
               onClick={async () => {
@@ -343,7 +347,7 @@ export const CourseDetailPage: React.FC = () => {
               <span>{isFollowed ? t('courses.following', 'Đang theo dõi') : t('courses.followCourse', 'Theo dõi môn')}</span>
             </button>
 
-            {/* Direct Link to Course Evaluations (UC10) */}
+            {/* Liên kết nhanh tới trang đánh giá môn học */}
             <Link
               to={`/course-evaluations?course=${course.code}&action=create`}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition-colors shadow-xs"
@@ -367,7 +371,7 @@ export const CourseDetailPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Quick Stats Row */}
+        {/* Hàng thống kê nhanh: mã môn, điểm đánh giá và số người theo dõi */}
         <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600 dark:text-slate-300">
           <div className="flex items-center gap-2">
             <span className="text-slate-400">{t('common.courseCode', 'Mã môn')}:</span>
@@ -398,16 +402,16 @@ export const CourseDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Tabs Navigation */}
+      {/* Thanh điều hướng các Tab */}
       <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
 
-      {/* Tab Content */}
+      {/* Nội dung tương ứng với Tab đang chọn */}
       <div className="space-y-6">
-        {/* OVERVIEW TAB */}
+        {/* Tab Tổng quan & Đề cương */}
         {activeTab === 'overview' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2 space-y-6">
-              {/* Learning Outcomes */}
+              {/* Mục tiêu môn học và đề cương */}
               <Card>
                 <CardHeader>
                   <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
@@ -442,7 +446,7 @@ export const CourseDetailPage: React.FC = () => {
               </Card>
             </div>
 
-            {/* Right Column: Assessment Scheme */}
+            {/* Cột phải: Cơ cấu điểm và thi cử */}
             <div className="space-y-6">
               <Card>
                 <CardHeader>
@@ -480,7 +484,7 @@ export const CourseDetailPage: React.FC = () => {
           </div>
         )}
 
-        {/* DISCUSSIONS TAB */}
+        {/* Tab Hỏi đáp & Thảo luận */}
         {activeTab === 'discussions' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
@@ -539,7 +543,7 @@ export const CourseDetailPage: React.FC = () => {
           </div>
         )}
 
-        {/* MATERIALS TAB */}
+        {/* Tab Tài liệu học tập */}
         {activeTab === 'materials' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
@@ -601,7 +605,7 @@ export const CourseDetailPage: React.FC = () => {
           </div>
         )}
 
-        {/* WORKFLOWS TAB */}
+        {/* Tab Workflows thực hành */}
         {activeTab === 'workflows' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
@@ -654,10 +658,10 @@ export const CourseDetailPage: React.FC = () => {
           </div>
         )}
 
-        {/* COURSE EVALUATIONS TAB (Direct Gateway to UC10) */}
+        {/* Tab Đánh giá môn học (liên kết trực tiếp tới Course Evaluations) */}
         {activeTab === 'evaluations' && (
           <div className="space-y-6">
-            {/* Banner explaining relationship with Course Evaluations */}
+            {/* Banner giới thiệu chuyên trang Course Evaluations */}
             <div className="bg-gradient-to-r from-amber-50 via-orange-50 to-blue-50 border border-amber-200/80 rounded-2xl p-6 shadow-2xs">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="space-y-1.5">
@@ -694,7 +698,7 @@ export const CourseDetailPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Metrics Grid */}
+              {/* Lưới các chỉ số đánh giá tổng hợp */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 pt-4 border-t border-amber-200/60 text-center">
                 <div className="bg-white/80 dark:bg-slate-800/80 p-3 rounded-xl border border-amber-100 dark:border-amber-900/40">
                   <span className="text-[11px] text-slate-500 block">
@@ -732,7 +736,7 @@ export const CourseDetailPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Reviews List from Course Evaluations */}
+            {/* Danh sách nhận xét từ Course Evaluations */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <h4 className="font-bold text-sm text-slate-900">

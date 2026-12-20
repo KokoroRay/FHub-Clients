@@ -34,6 +34,7 @@ import {
   SemanticTagItem,
 } from '../../utils/tagUtils';
 
+// Trang thư viện tài liệu học tập với tìm kiếm, bộ lọc và tải lên
 export const StudyMaterialListPage: React.FC = () => {
   const { t } = useLanguage();
   const [searchParams] = useSearchParams();
@@ -55,6 +56,7 @@ export const StudyMaterialListPage: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 8;
 
+  // Tải danh sách tài liệu đã bookmark của người dùng
   React.useEffect(() => {
     let isMounted = true;
     bookmarkApi.getBookmarks('StudyMaterial')
@@ -70,6 +72,7 @@ export const StudyMaterialListPage: React.FC = () => {
       .catch(() => {});
     return () => { isMounted = false; };
   }, []);
+  // Tải danh sách môn học và thẻ ngữ nghĩa (semantic tags)
   React.useEffect(() => {
     courseNodesApi.getCourseNodes({ pageSize: 2000 })
       .then((res) => setAvailableCourses(res?.items || []))
@@ -80,10 +83,12 @@ export const StudyMaterialListPage: React.FC = () => {
     });
   }, []);
 
+  // Đặt lại trang về 1 khi thay đổi bộ lọc hoặc sắp xếp
   React.useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery, selectedCourse, selectedTag, selectedType, sortBy]);
 
+  // Tải danh sách tài liệu từ API và ánh xạ mã môn, loại tệp
   React.useEffect(() => {
     const fetchMaterials = async () => {
       try {
@@ -150,6 +155,7 @@ export const StudyMaterialListPage: React.FC = () => {
     fetchMaterials();
   }, [searchQuery, availableCourses]);
 
+  // Bật/tắt bookmark lưu tài liệu
   const toggleBookmark = async (id: string, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -185,6 +191,7 @@ export const StudyMaterialListPage: React.FC = () => {
     }
   };
 
+  // Lọc và sắp xếp danh sách tài liệu theo loại tệp, môn học, thẻ và từ khóa
   const filteredMaterials = materials
     .filter((m) => {
       const matchType = selectedType === 'ALL' || m.fileType === selectedType;
@@ -206,6 +213,7 @@ export const StudyMaterialListPage: React.FC = () => {
   const totalPages = Math.ceil(filteredMaterials.length / pageSize) || 1;
   const paginatedMaterials = filteredMaterials.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
+  // Trả về class màu badge tương ứng với từng định dạng tệp
   const getFileBadgeColor = (type: string) => {
     switch (type) {
       case 'PDF':
@@ -223,7 +231,7 @@ export const StudyMaterialListPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header (Figma #101:3694) */}
+      {/* Phần đầu trang và nút thêm tài liệu */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/90 dark:border-slate-800 shadow-2xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
@@ -258,9 +266,9 @@ export const StudyMaterialListPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Search & Refinement Toolbar (Figma #101:3710) */}
+      {/* Thanh tìm kiếm và các bộ lọc tài liệu */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/90 dark:border-slate-800 shadow-2xs grid grid-cols-1 md:grid-cols-12 gap-3">
-        {/* Search */}
+        {/* Ô tìm kiếm */}
         <div className="relative md:col-span-4">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
@@ -272,7 +280,7 @@ export const StudyMaterialListPage: React.FC = () => {
           />
         </div>
 
-        {/* Course Filter */}
+        {/* Bộ lọc môn học */}
         <div className="md:col-span-3">
           <select
             value={selectedCourse}
@@ -293,7 +301,7 @@ export const StudyMaterialListPage: React.FC = () => {
           </select>
         </div>
 
-        {/* Tag / Topic Filter */}
+        {/* Bộ lọc thẻ / chủ đề */}
         <div className="md:col-span-2">
           <select
             value={selectedTag}
@@ -309,7 +317,7 @@ export const StudyMaterialListPage: React.FC = () => {
           </select>
         </div>
 
-        {/* Type Filter */}
+        {/* Bộ lọc định dạng tệp */}
         <div className="md:col-span-1">
           <select
             value={selectedType}
@@ -324,7 +332,7 @@ export const StudyMaterialListPage: React.FC = () => {
           </select>
         </div>
 
-        {/* Sort */}
+        {/* Sắp xếp */}
         <div className="md:col-span-2">
           <select
             value={sortBy}
@@ -337,7 +345,7 @@ export const StudyMaterialListPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Materials Two-Column Grid (Figma #101:3746) */}
+      {/* Lưới 2 cột hiển thị danh sách tài liệu */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {paginatedMaterials.length === 0 ? (
           <div className="col-span-full py-12 text-center text-slate-500 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
@@ -350,7 +358,7 @@ export const StudyMaterialListPage: React.FC = () => {
             className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-5 flex flex-col justify-between hover:border-slate-300 dark:hover:border-slate-700 transition-colors group"
           >
             <div className="space-y-3">
-              {/* Card Header */}
+              {/* Phần đầu thẻ tài liệu */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span
@@ -398,7 +406,7 @@ export const StudyMaterialListPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Title & Description */}
+              {/* Tiêu đề và mô tả tài liệu */}
               <div>
                 <Link
                   to={`/materials/${mat.id}`}
@@ -412,7 +420,7 @@ export const StudyMaterialListPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Footer */}
+            {/* Chân thẻ: tác giả, dung lượng và liên kết chi tiết */}
             <div className="pt-4 mt-3 border-t border-slate-100 flex items-center justify-between text-xs">
               <div className="text-[11px] text-slate-400">
                 <span>{t('common.by', 'Đăng bởi')} <strong className="text-slate-700 dark:text-slate-300">{t(mat.author.fullName)}</strong></span>
@@ -433,7 +441,7 @@ export const StudyMaterialListPage: React.FC = () => {
         )}
       </div>
 
-      {/* Pagination Controls */}
+      {/* Điều khiển phân trang (Pagination) */}
       {totalPages > 1 && (
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 py-4 px-4 bg-white rounded-2xl border border-slate-200/90 shadow-2xs">
           <p className="text-xs text-slate-500">
@@ -475,14 +483,14 @@ export const StudyMaterialListPage: React.FC = () => {
         </div>
       )}
 
-      {/* Upload Modal */}
+      {/* Modal tải lên tài liệu */}
       <UploadStudyMaterialModal
         isOpen={isUploadOpen}
         onClose={() => setIsUploadOpen(false)}
         onUploaded={(newMat) => setMaterials([newMat, ...materials])}
       />
 
-      {/* Add External Link Modal */}
+      {/* Modal thêm liên kết tài liệu ngoài */}
       <AddExternalLinkModal
         isOpen={isAddLinkOpen}
         onClose={() => setIsAddLinkOpen(false)}

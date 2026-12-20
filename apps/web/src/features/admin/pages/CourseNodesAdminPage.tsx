@@ -24,30 +24,36 @@ import { DetailedCourseNode } from '../../../types';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useCourseNodes, useCreateCourseNode, useUpdateCourseNode, useDeleteCourseNode } from '../../../services/api';
 
+// Trang quản trị danh sách môn học (Course Nodes) dành cho Admin
 export const CourseNodesAdminPage: React.FC = () => {
   const { confirm, confirmationDialog } = useConfirmDialog();
   const { t } = useLanguage();
+  // State bộ lọc tìm kiếm và phân trang (Pagination)
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedMajor, setSelectedMajor] = useState('ALL');
   const [selectedSemester, setSelectedSemester] = useState('ALL');
   const [pageNumber, setPageNumber] = useState(1);
   const pageSize = 15;
 
+  // Cập nhật từ khóa tìm kiếm và đưa về trang 1
   const handleSearchChange = (val: string) => {
     setSearchQuery(val);
     setPageNumber(1);
   };
 
+  // Cập nhật bộ lọc chuyên ngành và đưa về trang 1
   const handleMajorChange = (val: string) => {
     setSelectedMajor(val);
     setPageNumber(1);
   };
 
+  // Cập nhật bộ lọc học kỳ và đưa về trang 1
   const handleSemesterChange = (val: string) => {
     setSelectedSemester(val);
     setPageNumber(1);
   };
 
+  // Hook gọi API lấy danh sách môn học và các mutation thêm/sửa/xóa
   const { data: courseNodesData, isLoading, isRefetching, refetch } = useCourseNodes({
     search: searchQuery.trim() || undefined,
     pageNumber,
@@ -62,7 +68,7 @@ export const CourseNodesAdminPage: React.FC = () => {
   const [editingCourse, setEditingCourse] = useState<DetailedCourseNode | null>(null);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
 
-  // Form State (Create)
+  // State cho Form tạo mới môn học
   const [newCode, setNewCode] = useState('');
   const [newTitle, setNewTitle] = useState('');
   const [newVnTitle, setNewVnTitle] = useState('');
@@ -71,7 +77,7 @@ export const CourseNodesAdminPage: React.FC = () => {
   const [newCredits, setNewCredits] = useState(3);
   const [newPrereqs, setNewPrereqs] = useState('');
 
-  // Form State (Edit)
+  // State cho Form chỉnh sửa môn học
   const [editCode, setEditCode] = useState('');
   const [editTitle, setEditTitle] = useState('');
   const [editVnTitle, setEditVnTitle] = useState('');
@@ -80,6 +86,7 @@ export const CourseNodesAdminPage: React.FC = () => {
   const [editCredits, setEditCredits] = useState(3);
   const [editPrereqs, setEditPrereqs] = useState('');
 
+  // Đồng bộ và chuyển đổi dữ liệu môn học từ API sang định dạng hiển thị
   useEffect(() => {
     if (courseNodesData?.items) {
       const mapped: DetailedCourseNode[] = courseNodesData.items.map((c: any) => ({
@@ -108,6 +115,7 @@ export const CourseNodesAdminPage: React.FC = () => {
     }
   }, [courseNodesData]);
 
+  // Lọc danh sách môn học theo từ khóa, chuyên ngành và học kỳ
   const filteredCourses = courses.filter((c) => {
     const q = (searchQuery || '').toLowerCase();
     const codeMatch = (c?.code || '').toLowerCase().includes(q);
@@ -120,6 +128,7 @@ export const CourseNodesAdminPage: React.FC = () => {
     return matchesSearch && matchesMajor && matchesSem;
   });
 
+  // Xử lý tạo mới môn học (gọi API, fallback lưu state local nếu lỗi)
   const handleCreateCourse = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCode.trim() || !newTitle.trim()) return;
@@ -175,6 +184,7 @@ export const CourseNodesAdminPage: React.FC = () => {
     }
   };
 
+  // Mở Modal chỉnh sửa và điền sẵn thông tin môn học
   const handleOpenEditModal = (c: DetailedCourseNode) => {
     setEditingCourse(c);
     setEditCode(c.code);
@@ -186,6 +196,7 @@ export const CourseNodesAdminPage: React.FC = () => {
     setEditPrereqs((c.prerequisites || []).join(', '));
   };
 
+  // Xử lý cập nhật thông tin môn học
   const handleUpdateCourse = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingCourse || !editCode.trim() || !editTitle.trim()) return;
@@ -234,7 +245,7 @@ export const CourseNodesAdminPage: React.FC = () => {
       setTimeout(() => setSuccessNotice(null), 3500);
       refetch();
     } catch (err: any) {
-      // Fallback update in state
+      // Cập nhật dự phòng vào state local khi API lỗi
       setCourses((prev) =>
         prev.map((item) =>
           item.id === editingCourse.id
@@ -257,6 +268,7 @@ export const CourseNodesAdminPage: React.FC = () => {
     }
   };
 
+  // Xác nhận và xóa môn học
   const handleDeleteCourse = async (courseId: string, code: string) => {
     if (await confirm(t("Delete Course {p0}?", undefined, { p0: code }))) {
       try {
@@ -279,7 +291,7 @@ export const CourseNodesAdminPage: React.FC = () => {
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       {confirmationDialog}
-      {/* Header */}
+      {/* Phần tiêu đề trang và nút thao tác */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
@@ -321,7 +333,7 @@ export const CourseNodesAdminPage: React.FC = () => {
         </div>
       )}
 
-      {/* Filter Bar */}
+      {/* Thanh tìm kiếm và Filter */}
       <div className="p-4 bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col md:flex-row items-center gap-3">
         <div className="relative flex-1 w-full">
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -360,7 +372,7 @@ export const CourseNodesAdminPage: React.FC = () => {
         </select>
       </div>
 
-      {/* Courses Data Table (Figma 61:10719) */}
+      {/* Bảng dữ liệu danh sách môn học */}
       <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
         {isLoading ? (
           <div className="p-12 text-center text-slate-500 flex flex-col items-center justify-center gap-2">
@@ -477,7 +489,7 @@ export const CourseNodesAdminPage: React.FC = () => {
           </div>
         )}
 
-        {/* Pagination Bar */}
+        {/* Thanh phân trang (Pagination) */}
         {totalCoursesCount > 0 && (
           <div className="p-3.5 bg-slate-50/60 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
             <div>
@@ -538,7 +550,7 @@ export const CourseNodesAdminPage: React.FC = () => {
         )}
       </div>
 
-      {/* Modal: Create Course */}
+      {/* Modal: Tạo mới môn học */}
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4">
@@ -656,7 +668,7 @@ export const CourseNodesAdminPage: React.FC = () => {
         </div>
       )}
 
-      {/* Modal: Edit Course */}
+      {/* Modal: Chỉnh sửa môn học */}
       {editingCourse && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4">

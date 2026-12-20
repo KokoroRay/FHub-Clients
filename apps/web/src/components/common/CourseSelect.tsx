@@ -9,6 +9,7 @@ import {
   resolveUserMajorCode,
 } from '../../utils/courseFilter';
 
+// Props cho component chọn môn học CourseSelect
 export interface CourseSelectProps {
   label?: string;
   value: string;
@@ -23,10 +24,11 @@ export interface CourseSelectProps {
   id?: string;
 }
 
-// Global module-level cache for course catalog so all modals share data without re-fetching
+// Bộ nhớ đệm toàn cục lưu danh mục môn học để các Modal dùng chung mà không gọi lại API
 let cachedCourses: CourseNodeListItem[] | null = null;
 let fetchPromise: Promise<CourseNodeListItem[]> | null = null;
 
+// Component chọn môn học hỗ trợ tìm kiếm nhanh và lọc theo chuyên ngành người dùng
 export const CourseSelect: React.FC<CourseSelectProps> = ({
   label = 'Môn học liên quan',
   value,
@@ -49,7 +51,7 @@ export const CourseSelect: React.FC<CourseSelectProps> = ({
 
   const majorCode = useMemo(() => resolveUserMajorCode(currentUser), [currentUser]);
 
-  // Synchronize when preference changes in Settings
+  // Đồng bộ lại State khi người dùng thay đổi tùy chọn lọc ngành trong Cài đặt
   useEffect(() => {
     const handlePrefChange = (e: any) => {
       if (typeof e.detail?.hideOutOfMajorCompact === 'boolean') {
@@ -60,7 +62,7 @@ export const CourseSelect: React.FC<CourseSelectProps> = ({
     return () => window.removeEventListener('fhub_preferences_changed', handlePrefChange);
   }, []);
 
-  // Fetch full course catalog (all ~1,148 courses)
+  // Tải toàn bộ danh mục môn học (khoảng ~1,148 môn) từ API và lưu cache
   useEffect(() => {
     if (cachedCourses && cachedCourses.length > 0) {
       setCourses(cachedCourses);
@@ -97,13 +99,13 @@ export const CourseSelect: React.FC<CourseSelectProps> = ({
     };
   }, []);
 
-  // Compute filtered courses by major
+  // Lọc danh sách môn học theo chuyên ngành nếu bật chế độ lọc
   const majorFilteredCourses = useMemo(() => {
     if (!isFilterMajor) return courses;
     return filterCompactCourses(courses, currentUser, true);
   }, [courses, isFilterMajor, currentUser]);
 
-  // Apply search query
+  // Áp dụng từ khóa tìm kiếm và giữ lại môn đang chọn để không bị mất giá trị
   const displayedCourses = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     let list = majorFilteredCourses;
@@ -116,7 +118,7 @@ export const CourseSelect: React.FC<CourseSelectProps> = ({
       });
     }
 
-    // Ensure currently selected course is always included so selection doesn't drop
+    // Đảm bảo môn học đang chọn luôn có mặt trong danh sách hiển thị
     if (value) {
       const normVal = value.toUpperCase();
       const exists = list.some((c) => (c.code || c.courseCode || '').toUpperCase() === normVal);
@@ -144,7 +146,7 @@ export const CourseSelect: React.FC<CourseSelectProps> = ({
     return list;
   }, [majorFilteredCourses, searchQuery, value, courses]);
 
-  // Auto select first option if required and no value
+  // Tự động chọn môn đầu tiên nếu trường bắt buộc và chưa có giá trị
   useEffect(() => {
     if (required && !value && displayedCourses.length > 0 && !allowEmpty) {
       const firstCode = displayedCourses[0].code || displayedCourses[0].courseCode;
@@ -158,13 +160,13 @@ export const CourseSelect: React.FC<CourseSelectProps> = ({
 
   return (
     <div className={`w-full space-y-1.5 ${className}`}>
-      {/* Label and Quick-Filter Toggle Header */}
+      {/* Tiêu đề nhãn và nút bật/tắt lọc theo chuyên ngành */}
       <div className="flex items-center justify-between gap-2">
         <label htmlFor={selectId} className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
           {t(label)} {required && !label.includes('*') && <span className="text-rose-500">*</span>}
         </label>
 
-        {/* Quick Filter Toggle Button */}
+        {/* Nút bật/tắt bộ lọc chuyên ngành */}
         <button
           type="button"
           onClick={() => setIsFilterMajor(!isFilterMajor)}
@@ -184,7 +186,7 @@ export const CourseSelect: React.FC<CourseSelectProps> = ({
         </button>
       </div>
 
-      {/* Quick Search bar inline for instant search among 1,148 courses */}
+      {/* Thanh tìm kiếm nhanh trực tiếp trong danh sách môn học */}
       <div className="relative">
         <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
         <input
@@ -205,7 +207,7 @@ export const CourseSelect: React.FC<CourseSelectProps> = ({
         )}
       </div>
 
-      {/* Select Box */}
+      {/* Hộp chọn môn học */}
       <select
         id={selectId}
         value={value}

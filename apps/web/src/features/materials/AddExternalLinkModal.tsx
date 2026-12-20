@@ -10,12 +10,14 @@ import { StudyMaterial } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 
+// Props của Modal thêm liên kết tài liệu ngoài
 export interface AddExternalLinkModalProps {
   isOpen: boolean;
   onClose: () => void;
   onAdded: (material: StudyMaterial) => void;
 }
 
+// Modal cho phép người dùng thêm liên kết tài liệu ngoài (Drive, GitHub, Notion...)
 export const AddExternalLinkModal: React.FC<AddExternalLinkModalProps> = ({
   isOpen,
   onClose,
@@ -31,6 +33,7 @@ export const AddExternalLinkModal: React.FC<AddExternalLinkModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  // Kiểm tra dữ liệu nhập và gọi API lưu liên kết tài liệu ngoài
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {

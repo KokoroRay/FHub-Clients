@@ -17,6 +17,7 @@ import {
 import { searchApi, SemanticSearchResultItem, SemanticEntityType } from '../../services/api/searchApi';
 import { useLanguage } from '../../context/LanguageContext';
 
+// Props cho Modal tìm kiếm toàn cục
 export interface GlobalSearchModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -32,6 +33,7 @@ const TAB_OPTIONS: Array<{ key: 'ALL' | SemanticEntityType; label: string; icon:
   { key: 'STUDY_MATERIAL', label: 'Tài liệu', icon: FileDown },
 ];
 
+// Component Modal tìm kiếm ngữ nghĩa toàn cục hỗ trợ phím tắt Ctrl+K / Cmd+K
 export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   isOpen,
   onClose,
@@ -47,7 +49,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   const [isPending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Sync initial query
+  // Đồng bộ từ khóa ban đầu và tự động focus ô nhập khi mở Modal
   useEffect(() => {
     if (isOpen) {
       setQuery(initialQuery);
@@ -56,7 +58,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
     }
   }, [isOpen, initialQuery]);
 
-  // Global Ctrl+K / Cmd+K and Esc listener
+  // Lắng nghe phím tắt toàn cục Ctrl+K / Cmd+K và phím Esc để đóng Modal
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -73,7 +75,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Debounced semantic search
+  // Gọi API tìm kiếm ngữ nghĩa AI với độ trễ debounce 280ms
   useEffect(() => {
     if (!isOpen) return;
     const trimmed = query.trim();
@@ -108,7 +110,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
     return () => clearTimeout(timer);
   }, [query, activeTab, isOpen]);
 
-  // Keyboard navigation through search items
+  // Điều hướng danh sách kết quả bằng phím mũi tên lên/xuống và Enter
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
@@ -183,7 +185,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
       <div className="fixed inset-0" onClick={onClose} aria-hidden="true" />
 
       <div className="relative bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-2xl flex flex-col z-10 overflow-hidden max-h-[85vh]">
-        {/* Search Header Input */}
+        {/* Phần đầu chứa ô nhập tìm kiếm */}
         <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3 bg-slate-50/50 dark:bg-slate-900/50">
           <div className="relative flex items-center justify-center w-8 h-8 rounded-xl bg-blue-500/10 text-[#0076D1] shrink-0">
             <Sparkles className="w-4 h-4 animate-pulse" />
@@ -221,7 +223,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
           )}
         </div>
 
-        {/* Filter Tabs */}
+        {/* Các tab lọc theo loại nội dung */}
         <div className="flex items-center gap-1.5 px-4 py-2 border-b border-slate-100 dark:border-slate-800 overflow-x-auto no-scrollbar bg-white dark:bg-slate-900">
           {TAB_OPTIONS.map((tab) => {
             const Icon = tab.icon;
@@ -243,7 +245,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
           })}
         </div>
 
-        {/* Results Container */}
+        {/* Vùng hiển thị danh sách kết quả */}
         <div className="flex-1 overflow-y-auto p-2 divide-y divide-slate-100 dark:divide-slate-800/80">
           {query.trim().length === 0 ? (
             <div className="py-12 px-6 text-center space-y-3">
@@ -290,7 +292,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                   }`}
                 >
                   <div className="flex items-start gap-3 min-w-0 flex-1">
-                    {/* Entity Icon or User Avatar */}
+                    {/* Biểu tượng loại thực thể hoặc ảnh đại diện người dùng */}
                     {item.entity_type === 'USER' && item.avatar_url ? (
                       <img
                         src={item.avatar_url}
@@ -335,7 +337,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                     </div>
                   </div>
 
-                  {/* AI Similarity Score Pill */}
+                  {/* Nhãn điểm tương đồng ngữ nghĩa AI */}
                   <div className="shrink-0 flex items-center gap-2">
                     <span
                       title={`Độ tương đồng Cosine: ${item.score}`}
@@ -357,7 +359,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
           )}
         </div>
 
-        {/* Modal Footer */}
+        {/* Phần chân Modal hiển thị nút xem toàn bộ và hướng dẫn phím tắt */}
         {query.trim().length > 0 && (
           <div className="p-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80 flex items-center justify-between text-xs">
             <button

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 
+// Cấu trúc một mục trong menu thả xuống Dropdown
 export interface DropdownItem {
   id: string;
   label: React.ReactNode;
@@ -10,6 +11,7 @@ export interface DropdownItem {
   divider?: boolean;
 }
 
+// Props cho component Dropdown
 export interface DropdownProps {
   trigger: React.ReactNode;
   items: DropdownItem[];
@@ -17,6 +19,7 @@ export interface DropdownProps {
   className?: string;
 }
 
+// Component menu thả xuống dùng chung hỗ trợ căn lề trái/phải
 export const Dropdown: React.FC<DropdownProps> = ({
   trigger,
   items,
@@ -27,6 +30,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
+  // Đóng menu khi người dùng click ra ngoài
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {

@@ -1,6 +1,7 @@
 import React from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 
+// Props cho component ô nhập liệu Input
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   error?: string;
@@ -9,6 +10,7 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
   rightIcon?: React.ReactNode;
 }
 
+// Component ô nhập liệu dùng chung hỗ trợ nhãn, icon trái/phải và thông báo lỗi
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ label, error, helperText, leftIcon, rightIcon, className = '', id, placeholder, ...props }, ref) => {
     const { t } = useLanguage();
@@ -57,12 +59,14 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 );
 Input.displayName = 'Input';
 
+// Props cho component vùng nhập văn bản nhiều dòng Textarea
 export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
   label?: string;
   error?: string;
   helperText?: string;
 }
 
+// Component vùng nhập văn bản nhiều dòng dùng chung
 export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
   ({ label, error, helperText, className = '', id, placeholder, ...props }, ref) => {
     const { t } = useLanguage();
@@ -97,6 +101,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
 );
 Textarea.displayName = 'Textarea';
 
+// Props cho component hộp chọn Select
 export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   label?: string;
   error?: string;
@@ -104,6 +109,7 @@ export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElemen
   options?: Array<{ value: string; label: string }>;
 }
 
+// Component hộp chọn dùng chung hỗ trợ danh sách options hoặc children
 export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
   ({ label, error, helperText, className = '', id, children, options, ...props }, ref) => {
     const { t } = useLanguage();

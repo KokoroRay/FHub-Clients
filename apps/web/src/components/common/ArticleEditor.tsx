@@ -10,6 +10,7 @@ import { IMAGE_ACCEPT, validateImage } from '../../utils/mediaUtils';
 import { useLanguage } from '../../context/LanguageContext';
 import './ArticleEditor.css';
 
+// Trình soạn thảo bài viết Markdown hỗ trợ kéo thả/dán ảnh xem trước
 export function ArticleEditor({ initialContent = '', onChange, onUploadingChange, disabled = false }: {
   initialContent?: string;
   onChange: (markdown: string) => void;
@@ -22,6 +23,7 @@ export function ArticleEditor({ initialContent = '', onChange, onUploadingChange
   const mountedRef = useRef(true);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
+  // Khởi tạo TipTap editor với hỗ trợ Markdown và xử lý dán/kéo thả ảnh
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ heading: { levels: [1, 2, 3, 4] }, link: { openOnClick: false } }),
@@ -60,6 +62,7 @@ export function ArticleEditor({ initialContent = '', onChange, onUploadingChange
 
   useEffect(() => { editor?.setEditable(!disabled && !uploading); }, [editor, disabled, uploading]);
 
+  // Xử lý chọn và chèn ảnh xem trước dạng blob vào nội dung bài viết
   async function uploadImages(files: File[], position?: number) {
     if (!editor || editor.isDestroyed || disabled || busyRef.current) return;
     try {
@@ -73,7 +76,7 @@ export function ArticleEditor({ initialContent = '', onChange, onUploadingChange
     try {
       for (const file of files) {
         if (!mountedRef.current || editor.isDestroyed) return;
-        // Keep locally as preview blob without uploading immediately to R2
+        // Giữ ảnh cục bộ dưới dạng blob xem trước, chưa tải lên R2 ngay
         const blobUrl = URL.createObjectURL(file);
         pendingEditorImages.set(blobUrl, file);
         editor.chain().focus().insertContent([
@@ -139,8 +142,10 @@ export function ArticleEditor({ initialContent = '', onChange, onUploadingChange
   );
 }
 
+// Bộ nhớ tạm lưu ánh xạ blob URL -> File ảnh chờ tải lên khi lưu bài
 export const pendingEditorImages = new Map<string, File>();
 
+// Tải các ảnh đang chờ trong nội dung lên R2 và thay thế blob URL bằng publicUrl
 export async function finalizeContentImages(content: string, resourceType: string = 'article'): Promise<string> {
   let finalized = content;
   for (const [blobUrl, file] of Array.from(pendingEditorImages.entries())) {

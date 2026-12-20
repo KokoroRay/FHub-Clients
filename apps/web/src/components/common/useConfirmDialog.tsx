@@ -4,7 +4,7 @@ import { Modal } from './Modal';
 import { Button } from './Button';
 import { useLanguage } from '../../context/LanguageContext';
 
-/** An app-styled replacement for window.confirm; dismissing always cancels. */
+// Hook thay thế window.confirm theo giao diện ứng dụng; đóng hộp thoại luôn tương ứng với hủy bỏ
 export function useConfirmDialog() {
   const { t } = useLanguage();
   const [message, setMessage] = useState<string | null>(null);

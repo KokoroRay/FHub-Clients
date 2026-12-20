@@ -1,10 +1,11 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { isOperatorSessionExpired, triggerAutoLogout } from '../../utils/tokenManager';
 
-// Base API URL: uses Vite proxy in development or relative path / custom env URL
+// URL API gốc: dùng proxy của Vite ở môi trường dev hoặc đường dẫn tương đối / biến môi trường
 const rawBaseUrl = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
 const API_BASE_URL = rawBaseUrl === '/api' ? '' : rawBaseUrl.replace(/\/api$/, '');
 
+// Instance Axios dùng chung cho toàn bộ ứng dụng web
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   headers: {
@@ -13,10 +14,10 @@ export const apiClient = axios.create({
   timeout: 15000,
 });
 
-// Request interceptor for attaching auth token and admin governance headers
+// Request Interceptor gắn JWT token và header định danh quản trị vào mỗi request
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    // Strictly enforce 1-day maximum lifespan for operational/staff/admin accounts
+    // Bắt buộc giới hạn thời hạn phiên tối đa 1 ngày đối với tài khoản vận hành/nhân sự/admin
     if (isOperatorSessionExpired()) {
       triggerAutoLogout('OPERATOR_EXPIRED_1_DAY');
       return Promise.reject(new Error('Phiên làm việc của tài khoản vận hành đã hết hạn sau 1 ngày.'));
@@ -27,7 +28,7 @@ apiClient.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`;
     }
 
-    // Attach governance account ID only when authenticated
+    // Chỉ gắn ID tài khoản quản trị khi đã có token xác thực
     if (token && config.headers && !config.headers['X-Governance-Account-Id']) {
       const storedUser = localStorage.getItem('fhub_user') || sessionStorage.getItem('fhub_user');
       if (storedUser) {
@@ -44,7 +45,7 @@ apiClient.interceptors.request.use(
             }
           }
         } catch {
-          // ignore parse error
+          // Bỏ qua lỗi parse JSON
         }
       }
     }
@@ -64,6 +65,7 @@ let failedQueue: Array<{
   reject: (error: any) => void;
 }> = [];
 
+// Xử lý hàng đợi các request bị lỗi 401 trong lúc đang làm mới token
 const processQueue = (error: any, token: string | null = null) => {
   failedQueue.forEach((prom) => {
     if (error) {
@@ -75,10 +77,12 @@ const processQueue = (error: any, token: string | null = null) => {
   failedQueue = [];
 };
 
+// Xóa thông tin xác thực và kích hoạt tự động đăng xuất
 const clearAuthAndRedirect = (reason: 'TOKEN_EXPIRED' | 'OPERATOR_EXPIRED_1_DAY' | 'UNAUTHORIZED' = 'TOKEN_EXPIRED') => {
   triggerAutoLogout(reason);
 };
 
+// Trích xuất thông điệp lỗi dễ đọc từ phản hồi AxiosError
 function extractErrorMessage(error: AxiosError<{ message?: string; detail?: string; title?: string; errors?: Record<string, string[]> }>): Error {
   let message = 'An unexpected error occurred';
   if (error.response?.data) {
@@ -107,13 +111,13 @@ function extractErrorMessage(error: AxiosError<{ message?: string; detail?: stri
   return enriched;
 }
 
-// Response interceptor with silent token refresh
+// Response Interceptor tự động làm mới token ngầm khi gặp lỗi 401
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError<{ message?: string; title?: string; errors?: Record<string, string[]> }>) => {
     const originalRequest = error.config as CustomAxiosRequestConfig | undefined;
 
-    // Check if error is 401 Unauthorized
+    // Kiểm tra nếu lỗi trả về là 401 Unauthorized
     if (error.response?.status === 401 && originalRequest) {
       if (isOperatorSessionExpired()) {
         clearAuthAndRedirect('OPERATOR_EXPIRED_1_DAY');
@@ -127,7 +131,7 @@ apiClient.interceptors.response.use(
         requestUrl.includes('/api/identity/auth/login') ||
         requestUrl.includes('/api/identity/auth/refresh');
 
-      // If already retried or this was an authentication endpoint, clear & redirect
+      // Nếu đã thử lại trước đó hoặc đây là endpoint xác thực thì xóa phiên và chuyển hướng
       if (isAuthEndpoint || originalRequest._retry) {
         clearAuthAndRedirect('UNAUTHORIZED');
         return Promise.reject(extractErrorMessage(error));

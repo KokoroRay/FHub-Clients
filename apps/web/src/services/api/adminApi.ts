@@ -12,7 +12,7 @@ import {
   AISensitivityConfig
 } from '../../types';
 
-// Common pagination and response wrappers
+// Định dạng phân trang và wrapper phản hồi API dùng chung
 export interface ApiResponse<T> {
   success?: boolean;
   data: T;
@@ -29,7 +29,7 @@ export interface PagedResult<T> {
 }
 
 // ---------------------------------------------------------------------------
-// 1. Auth & Admin Identity API
+// 1. API xác thực và định danh quản trị (Auth & Identity)
 // ---------------------------------------------------------------------------
 export interface LoginResponse {
   accessToken: string;
@@ -49,6 +49,7 @@ export interface LoginResponse {
   };
 }
 
+// Các phương thức gọi API xác thực, 2FA, phân quyền và khôi phục mật khẩu
 export const authApi = {
   login: async (email: string, password: string, deviceFingerprint?: string): Promise<LoginResponse> => {
     const res = await apiClient.post<ApiResponse<LoginResponse>>('/api/auth/login', {
@@ -155,7 +156,7 @@ export const authApi = {
 };
 
 // ---------------------------------------------------------------------------
-// 2. Dashboard Aggregator API
+// 2. API tổng hợp số liệu bảng điều khiển (Dashboard Aggregator)
 // ---------------------------------------------------------------------------
 export interface AdminDashboardStats {
   topStats: {
@@ -225,6 +226,7 @@ export interface AdminDashboardStats {
   }>;
 }
 
+// API lấy thống kê tổng quan cho Admin Dashboard
 export const dashboardApi = {
   getStats: async (timeframe: string = 'Today'): Promise<AdminDashboardStats> => {
     const res = await apiClient.get<ApiResponse<AdminDashboardStats>>(`/api/dashboard/stats?timeframe=${encodeURIComponent(timeframe)}`);
@@ -257,7 +259,7 @@ export interface AdminUserDto {
   karma: number;
   createdAt: string;
   lastLoginAt?: string;
-  // Security metadata & Detail fields
+  // Thông tin siêu dữ liệu bảo mật và chi tiết tài khoản
   emailVerifiedAt?: string;
   verificationMethod?: string;
   verifiedAt?: string;
@@ -271,6 +273,7 @@ export interface AdminUserDto {
   statusHistory?: AccountStatusHistoryDto[];
 }
 
+// API quản lý tài khoản người dùng, phân quyền và xác minh thủ công
 export const userManagementApi = {
   getAccounts: async (params?: { search?: string; role?: string; campus?: string; status?: string; governanceRole?: string; isActive?: boolean; pageNumber?: number; pageSize?: number }) => {
     const query = new URLSearchParams();
@@ -382,7 +385,7 @@ export const userManagementApi = {
 };
 
 // ---------------------------------------------------------------------------
-// 4. Support Tickets API
+// 4. API phiếu hỗ trợ (Support Tickets)
 // ---------------------------------------------------------------------------
 export interface SupportTicketDto {
   supportTicketId: number;
@@ -402,6 +405,7 @@ export interface SupportTicketDto {
   updatedAt: string;
 }
 
+// API truy vấn và xử lý phiếu hỗ trợ người dùng
 export const supportTicketsApi = {
   getTickets: async (params?: { status?: string; priority?: string; category?: string; pageNumber?: number; pageSize?: number }) => {
     const query = new URLSearchParams();
@@ -437,7 +441,7 @@ export const supportTicketsApi = {
 };
 
 // ---------------------------------------------------------------------------
-// 5. Campuses API
+// 5. API quản lý cơ sở đào tạo (Campuses)
 // ---------------------------------------------------------------------------
 export interface CampusDto {
   campusId: number;
@@ -463,6 +467,7 @@ export interface CampusDto {
   };
 }
 
+// API CRUD danh sách các cơ sở FPT
 export const campusesApi = {
   getCampuses: async (params?: { search?: string; isActive?: boolean; pageNumber?: number; pageSize?: number }) => {
     const query = new URLSearchParams();
@@ -496,7 +501,7 @@ export const campusesApi = {
 };
 
 // ---------------------------------------------------------------------------
-// 6. Majors & Curriculum Matrix API
+// 6. API quản lý chuyên ngành và ma trận chương trình học
 // ---------------------------------------------------------------------------
 export interface MajorItemDto {
   majorId: number;
@@ -529,6 +534,7 @@ export interface MajorItemDto {
 
 export type MajorListItem = MajorItemDto;
 
+// API CRUD chuyên ngành và gắn môn học vào học kỳ
 export const majorsApi = {
   getMajors: async (params?: { search?: string; isActive?: boolean; pageNumber?: number; pageSize?: number }) => {
     const query = new URLSearchParams();
@@ -591,7 +597,7 @@ export const majorsApi = {
 };
 
 // ---------------------------------------------------------------------------
-// 6.5 Specializations API
+// 6.5 API quản lý chuyên ngành hẹp (Specializations)
 // ---------------------------------------------------------------------------
 export interface SpecializationItemDto {
   specializationId: number;
@@ -619,6 +625,7 @@ export interface SpecializationItemDto {
   }>;
 }
 
+// API CRUD chuyên ngành hẹp
 export const specializationsApi = {
   getSpecializations: async (params?: { search?: string; majorId?: number | string; isActive?: boolean; pageNumber?: number; pageSize?: number }) => {
     const query = new URLSearchParams();
@@ -654,7 +661,7 @@ export const specializationsApi = {
 };
 
 // ---------------------------------------------------------------------------
-// 7. Course Nodes API
+// 7. API quản lý môn học (Course Nodes)
 // ---------------------------------------------------------------------------
 export interface CourseNodeDto {
   courseNodeId: number;
@@ -691,6 +698,7 @@ export interface CourseNodeDto {
 
 export type CourseNodeListItem = CourseNodeDto;
 
+// API CRUD môn học và theo dõi môn học
 export const courseNodesApi = {
   getCourseNodes: async (params?: { search?: string; isActive?: boolean; pageNumber?: number; pageSize?: number }) => {
     const query = new URLSearchParams();
@@ -797,8 +805,9 @@ export const courseNodesApi = {
 export const coursesApi = courseNodesApi;
 
 // ---------------------------------------------------------------------------
-// 8. Reputation Rules API (Go Interaction Service)
+// 8. API quy tắc điểm uy tín (Go Interaction Service)
 // ---------------------------------------------------------------------------
+// API quản lý quy tắc cộng/trừ điểm uy tín
 export const reputationApi = {
   getRules: async (): Promise<ReputationRule[]> => {
     const res = await apiClient.get<ReputationRule[] | { data: any[] }>('/api/reputation/rules');
@@ -856,8 +865,9 @@ export const reputationApi = {
 };
 
 // ---------------------------------------------------------------------------
-// 9. Achievement Badges API (Go Interaction Service)
+// 9. API huy hiệu thành tích (Go Interaction Service)
 // ---------------------------------------------------------------------------
+// API quản lý, trao và thu hồi huy hiệu thành tích
 export const badgesApi = {
   getBadges: async (): Promise<DetailedBadge[]> => {
     const res = await apiClient.get<DetailedBadge[] | { data: any[] }>('/api/badges');
@@ -926,7 +936,7 @@ export const badgesApi = {
 };
 
 // ---------------------------------------------------------------------------
-// 10. Audit Logs API
+// 10. API nhật ký kiểm toán hệ thống (Audit Logs)
 // ---------------------------------------------------------------------------
 export interface AuditLogDto {
   auditLogId: number;
@@ -940,6 +950,7 @@ export interface AuditLogDto {
   createdAt: string;
 }
 
+// API tra cứu và xuất file nhật ký kiểm toán
 export const auditLogsApi = {
   getLogs: async (params?: { actionType?: string; entityType?: string; actorAccountId?: number; fromUtc?: string; toUtc?: string; searchTerm?: string; pageNumber?: number; pageSize?: number }) => {
     const query = new URLSearchParams();
@@ -983,8 +994,9 @@ export const auditLogsApi = {
 };
 
 // ---------------------------------------------------------------------------
-// 11. System Health & Telemetry API
+// 11. API kiểm tra sức khỏe và đo độ trễ các microservice
 // ---------------------------------------------------------------------------
+// API kiểm tra trạng thái hoạt động của toàn bộ microservice
 export const healthApi = {
   checkAllServices: async () => {
     const services = [
@@ -1023,7 +1035,7 @@ export const healthApi = {
 };
 
 // ---------------------------------------------------------------------------
-// 12. Governance & Community Content Moderation API
+// 12. API quản trị và kiểm duyệt nội dung cộng đồng
 // ---------------------------------------------------------------------------
 export interface ContentReportItem {
   contentReportId: number;
@@ -1077,8 +1089,9 @@ export interface IssueWarningPayload {
   relatedEntityType?: string;
 }
 
+// API gửi, xử lý báo cáo vi phạm và kiểm duyệt nội dung cộng đồng
 export const governanceModerationApi = {
-  // Submit new Content Report (any authenticated user)
+  // Gửi báo cáo vi phạm mới (dành cho người dùng đã đăng nhập)
   createReport: async (payload: {
     targetType: string;
     targetId: number;
@@ -1090,7 +1103,7 @@ export const governanceModerationApi = {
     return res.data.data;
   },
 
-  // Reports Queue
+  // Hàng đợi báo cáo vi phạm
   getReports: async (params?: { status?: string; targetType?: string; pageNumber?: number; pageSize?: number }) => {
     const res = await apiClient.get<ApiResponse<PagedResult<ContentReportItem>>>('/api/governance/reports', { params });
     const data = res.data.data;
@@ -1110,7 +1123,7 @@ export const governanceModerationApi = {
     return res.data.data;
   },
 
-  // Community Content Moderation
+  // Kiểm duyệt nội dung cộng đồng (khóa, ẩn, ghim, cảnh cáo)
   getContentList: async (params?: { contentType?: string; status?: string; nodeId?: number; search?: string; pageNumber?: number; pageSize?: number }) => {
     const res = await apiClient.get<ApiResponse<PagedResult<ModerationContentItem>>>('/api/governance/moderation/content', { params });
     const data = res.data.data;
@@ -1162,7 +1175,7 @@ export const governanceModerationApi = {
 };
 
 // ---------------------------------------------------------------------------
-// 13. Semantic Tags API (Taxonomy Service)
+// 13. API thẻ ngữ nghĩa (Taxonomy Service)
 // ---------------------------------------------------------------------------
 export interface SemanticTagItemDto {
   semanticTagId: number;
@@ -1193,6 +1206,7 @@ export interface MergeSemanticTagsPayload {
   sourceTagIds: number[];
 }
 
+// API quản lý và gộp thẻ ngữ nghĩa (Semantic Tags)
 export const semanticTagsApi = {
   getTags: async (params?: { search?: string; status?: string; isAiGenerated?: boolean; sortBy?: string; sortDir?: string; pageNumber?: number; pageSize?: number }) => {
     const res = await apiClient.get<ApiResponse<PagedResult<SemanticTagItemDto>>>('/api/semantic-tags', { params });
@@ -1221,7 +1235,7 @@ export const semanticTagsApi = {
 };
 
 // ---------------------------------------------------------------------------
-// 14. Staff Account Management API (Identity Service)
+// 14. API quản lý tài khoản nhân sự (Identity Service)
 // ---------------------------------------------------------------------------
 export interface StaffSummaryDto {
   staffId: number;
@@ -1254,6 +1268,7 @@ export interface UpdateStaffPayload {
   role?: string;
 }
 
+// API CRUD và cập nhật trạng thái tài khoản nhân sự
 export const staffApi = {
   getStaffList: async (params?: { search?: string; role?: string; campus?: string; status?: string; isActive?: boolean; pageNumber?: number; pageSize?: number }) => {
     const res = await apiClient.get<ApiResponse<PagedResult<StaffSummaryDto>>>('/api/staff', { params });

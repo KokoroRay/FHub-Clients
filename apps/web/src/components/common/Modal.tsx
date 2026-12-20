@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 
+// Props cho component hộp thoại Modal
 export interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -11,6 +12,7 @@ export interface ModalProps {
   size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
 }
 
+// Component hộp thoại Modal dùng chung hỗ trợ phím Esc và khóa cuộn trang nền
 export const Modal: React.FC<ModalProps> = ({
   isOpen,
   onClose,
@@ -21,6 +23,7 @@ export const Modal: React.FC<ModalProps> = ({
 }) => {
   const { t } = useLanguage();
 
+  // Khóa cuộn trang và lắng nghe phím Escape để đóng Modal
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();

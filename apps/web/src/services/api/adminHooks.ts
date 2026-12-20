@@ -15,7 +15,7 @@ import {
 } from './adminApi';
 
 // ---------------------------------------------------------------------------
-// 1. Dashboard Hook
+// 1. Hook lấy thống kê Admin Dashboard
 // ---------------------------------------------------------------------------
 export const useAdminDashboardStats = (timeframe: string = 'Today') => {
   return useQuery({
@@ -27,7 +27,7 @@ export const useAdminDashboardStats = (timeframe: string = 'Today') => {
 };
 
 // ---------------------------------------------------------------------------
-// 2. User & Governance Accounts Hooks
+// 2. Các Hook quản lý tài khoản người dùng và phân quyền quản trị
 // ---------------------------------------------------------------------------
 export const useGovernanceAccounts = (params?: { search?: string; role?: string; campus?: string; status?: string; governanceRole?: string; isActive?: boolean; pageNumber?: number; pageSize?: number }) => {
   return useQuery({
@@ -176,7 +176,7 @@ export const useManualVerificationsList = (status?: string) => {
 };
 
 // ---------------------------------------------------------------------------
-// 3. Support Tickets Hooks
+// 3. Các Hook quản lý phiếu hỗ trợ (Support Tickets)
 // ---------------------------------------------------------------------------
 export const useSupportTickets = (params?: { status?: string; priority?: string; category?: string; pageNumber?: number; pageSize?: number }) => {
   return useQuery({
@@ -230,7 +230,7 @@ export const useAssignTicket = () => {
 };
 
 // ---------------------------------------------------------------------------
-// 4. Campuses Hooks
+// 4. Các Hook quản lý cơ sở đào tạo (Campuses)
 // ---------------------------------------------------------------------------
 export const useCampuses = (params?: { search?: string; isActive?: boolean; pageNumber?: number; pageSize?: number }) => {
   return useQuery({
@@ -282,7 +282,7 @@ export const useDeleteCampus = () => {
 };
 
 // ---------------------------------------------------------------------------
-// 5. Majors Hooks
+// 5. Các Hook quản lý chuyên ngành (Majors)
 // ---------------------------------------------------------------------------
 export const useMajors = (params?: { search?: string; isActive?: boolean; pageNumber?: number; pageSize?: number }) => {
   return useQuery({
@@ -362,7 +362,7 @@ export const useRemoveCourseFromSemester = () => {
 };
 
 // ---------------------------------------------------------------------------
-// 5.5 Specializations Hooks
+// 5.5 Các Hook quản lý chuyên ngành hẹp (Specializations)
 // ---------------------------------------------------------------------------
 export const useSpecializations = (params?: { search?: string; majorId?: number | string; isActive?: boolean; pageNumber?: number; pageSize?: number }) => {
   return useQuery({
@@ -420,7 +420,7 @@ export const useDeleteSpecialization = () => {
 };
 
 // ---------------------------------------------------------------------------
-// 6. Course Nodes Hooks
+// 6. Các Hook quản lý môn học (Course Nodes)
 // ---------------------------------------------------------------------------
 export const useCourseNodes = (params?: { search?: string; isActive?: boolean; pageNumber?: number; pageSize?: number }) => {
   return useQuery({
@@ -472,7 +472,7 @@ export const useDeleteCourseNode = () => {
 };
 
 // ---------------------------------------------------------------------------
-// 7. Reputation Rules Hooks
+// 7. Các Hook quản lý quy tắc điểm uy tín (Reputation Rules)
 // ---------------------------------------------------------------------------
 export const useReputationRules = () => {
   return useQuery({
@@ -504,7 +504,7 @@ export const useUpdateReputationRule = () => {
 };
 
 // ---------------------------------------------------------------------------
-// 8. Achievement Badges Hooks
+// 8. Các Hook quản lý huy hiệu thành tích (Achievement Badges)
 // ---------------------------------------------------------------------------
 export const useBadges = () => {
   return useQuery({
@@ -567,7 +567,7 @@ export const useRevokeBadge = () => {
 };
 
 // ---------------------------------------------------------------------------
-// 9. Audit Logs Hooks
+// 9. Các Hook tra cứu nhật ký kiểm toán (Audit Logs)
 // ---------------------------------------------------------------------------
 export const useAuditLogs = (params?: { actionType?: string; entityType?: string; actorAccountId?: number; fromUtc?: string; toUtc?: string; searchTerm?: string; pageNumber?: number; pageSize?: number }) => {
   return useQuery({
@@ -586,7 +586,7 @@ export const useAuditLogDetail = (id?: number | string) => {
 };
 
 // ---------------------------------------------------------------------------
-// 10. Health Telemetry Hook
+// 10. Hook theo dõi trạng thái sức khỏe hệ thống định kỳ
 // ---------------------------------------------------------------------------
 export const useSystemHealthStatus = () => {
   return useQuery({

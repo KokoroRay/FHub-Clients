@@ -1,18 +1,20 @@
 import React, { useEffect, useRef } from 'react';
 
+// Cấu trúc dữ liệu hạt cho hiệu ứng nền 3D
 interface Particle {
   x: number;
   y: number;
   z: number;
-  ox: number; // original x
-  oy: number; // original y
-  oz: number; // original z
+  ox: number; // Tọa độ x gốc
+  oy: number; // Tọa độ y gốc
+  oz: number; // Tọa độ z gốc
   vx: number;
   vy: number;
   vz: number;
   color: string;
 }
 
+// Component nền canvas 3D tạo hiệu ứng chòm sao chuyển động theo chuột
 export const ThreeBackground: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -27,21 +29,21 @@ export const ThreeBackground: React.FC = () => {
     let width = (canvas.width = window.innerWidth);
     let height = (canvas.height = window.innerHeight);
 
-    // 3D Projection parameters
+    // Tham số chiếu phối cảnh 3D
     const focalLength = 400;
     const centerX = width / 2;
     const centerY = height / 2;
 
-    // Mouse interaction
+    // Tương tác chuột
     const mouse = { x: 0, y: 0, tx: 0, ty: 0, radius: 150 };
     
-    // Generate particles
+    // Khởi tạo danh sách hạt
     const particleCount = 120;
     const particles: Particle[] = [];
     const colors = ['#8b5cf6', '#a78bfa', '#6366f1', '#818cf8', '#3b82f6'];
 
     for (let i = 0; i < particleCount; i++) {
-      // Position particles in a 3D sphere/cylinder shell
+      // Đặt vị trí các hạt trên lớp vỏ hình cầu 3D
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(Math.random() * 2 - 1);
       const radius = 250 + Math.random() * 150;
@@ -65,7 +67,7 @@ export const ThreeBackground: React.FC = () => {
     }
 
     const handleMouseMove = (e: MouseEvent) => {
-      // Normalize mouse coordinates around center
+      // Chuẩn hóa tọa độ chuột quanh tâm màn hình
       mouse.tx = e.clientX - centerX;
       mouse.ty = e.clientY - centerY;
     };
@@ -79,14 +81,14 @@ export const ThreeBackground: React.FC = () => {
 
     window.addEventListener('resize', handleResize);
 
-    // Animation Loop
+    // Vòng lặp hoạt ảnh
     let angleX = 0.001;
     let angleY = 0.001;
 
     const animate = () => {
       ctx.clearRect(0, 0, width, height);
 
-      // Dark background with gradient
+      // Nền tối với hiệu ứng gradient tỏa tròn
       const bgGrad = ctx.createRadialGradient(
         width / 2,
         height / 2,
@@ -100,11 +102,11 @@ export const ThreeBackground: React.FC = () => {
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, width, height);
 
-      // Smooth mouse easing
+      // Làm mượt chuyển động chuột
       mouse.x += (mouse.tx - mouse.x) * 0.08;
       mouse.y += (mouse.ty - mouse.y) * 0.08;
 
-      // Rotation angles based on mouse drag/drift
+      // Góc xoay dựa trên vị trí chuột và độ trôi
       const rx = angleX + mouse.y * 0.00002;
       const ry = angleY + mouse.x * 0.00002;
 
@@ -113,18 +115,18 @@ export const ThreeBackground: React.FC = () => {
       const cosY = Math.cos(ry);
       const sinY = Math.sin(ry);
 
-      // Project and draw particles
+      // Chiếu tọa độ 3D sang 2D và vẽ hạt
       const projected: { sx: number; sy: number; sz: number; scale: number; alpha: number; color: string }[] = [];
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
 
-        // Slowly drift original coordinates
+        // Dịch chuyển chậm tọa độ gốc
         p.ox += p.vx;
         p.oy += p.vy;
         p.oz += p.vz;
 
-        // Bounce from sphere boundary
+        // Đảo chiều khi chạm biên hình cầu
         const dist = Math.sqrt(p.ox * p.ox + p.oy * p.oy + p.oz * p.oz);
         if (dist > 450 || dist < 150) {
           p.vx *= -1;
@@ -132,39 +134,39 @@ export const ThreeBackground: React.FC = () => {
           p.vz *= -1;
         }
 
-        // Apply 3D Rotation (Y axis)
+        // Xoay 3D theo trục Y
         let x1 = p.ox * cosY - p.oz * sinY;
         let z1 = p.oz * cosY + p.ox * sinY;
 
-        // Apply 3D Rotation (X axis)
+        // Xoay 3D theo trục X
         let y2 = p.oy * cosX - z1 * sinX;
         let z2 = z1 * cosX + p.oy * sinX;
 
-        // Perspective Projection
-        const zOffset = 300; // Push depth
+        // Phép chiếu phối cảnh
+        const zOffset = 300; // Đẩy chiều sâu
         const scale = focalLength / (focalLength + z2 + zOffset);
         const sx = centerX + x1 * scale;
         const sy = centerY + y2 * scale;
 
-        // Fading based on depth
+        // Độ mờ dựa theo chiều sâu
         const alpha = Math.max(0.1, Math.min(1, scale * 0.8));
 
         projected.push({ sx, sy, sz: z2, scale, alpha, color: p.color });
       }
 
-      // Draw Connection lines (constellation effect)
+      // Vẽ đường nối giữa các hạt (hiệu ứng chòm sao)
       ctx.lineWidth = 0.5;
       for (let i = 0; i < projected.length; i++) {
         const p1 = projected[i];
         for (let j = i + 1; j < projected.length; j++) {
           const p2 = projected[j];
 
-          // Calculate 2D distance
+          // Tính khoảng cách 2D
           const dx = p1.sx - p2.sx;
           const dy = p1.sy - p2.sy;
           const dist2D = Math.sqrt(dx * dx + dy * dy);
 
-          // Draw lines for close nodes
+          // Vẽ đường nối cho các hạt gần nhau
           if (dist2D < 95) {
             const lineAlpha = (1 - dist2D / 95) * 0.15 * Math.min(p1.alpha, p2.alpha);
             ctx.strokeStyle = `rgba(139, 92, 246, ${lineAlpha})`;
@@ -176,12 +178,12 @@ export const ThreeBackground: React.FC = () => {
         }
       }
 
-      // Draw particle nodes
+      // Vẽ các điểm hạt
       for (let i = 0; i < projected.length; i++) {
         const p = projected[i];
         const radius = Math.max(1, p.scale * 3);
 
-        // Add soft glow to larger/closer particles
+        // Thêm hiệu ứng phát sáng nhẹ cho các hạt lớn/gần hơn
         if (p.scale > 0.8) {
           ctx.shadowBlur = p.scale * 8;
           ctx.shadowColor = p.color;
@@ -199,7 +201,7 @@ export const ThreeBackground: React.FC = () => {
       ctx.shadowBlur = 0;
       ctx.globalAlpha = 1.0;
 
-      // Slow constant drift
+      // Trôi chậm liên tục theo thời gian
       angleX += 0.0005;
       angleY += 0.0003;
 

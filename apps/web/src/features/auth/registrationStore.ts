@@ -1,13 +1,8 @@
-/**
- * Ephemeral In-Memory Store for User Registration Flow
- * 
- * SECURITY COMPLIANCE (Audit R03 & R05):
- * - Keeps sensitive registration credentials (password) strictly in JavaScript runtime RAM.
- * - NEVER persists sensitive registration data to Web Storage (localStorage/sessionStorage).
- * - NEVER leaks credentials into browser history state (history.state / React Router location.state).
- * - Self-expires in 15 minutes or cleans up immediately upon registration completion / abort.
- */
+// Bộ nhớ tạm thời trên RAM cho luồng đăng ký tài khoản
+// Chỉ giữ thông tin nhạy cảm (mật khẩu) trong JavaScript RAM, không lưu vào Web Storage hay history state
+// Tự động hết hạn sau 15 phút hoặc xóa ngay khi hoàn tất / hủy đăng ký
 
+// Thông tin đăng ký đang chờ xác thực OTP
 export interface PendingRegistration {
   fullName: string;
   email: string;
@@ -19,6 +14,7 @@ export interface PendingRegistration {
 
 let ephemeralRegistration: PendingRegistration | null = null;
 
+// Lưu thông tin đăng ký tạm thời kèm mốc thời gian hiện tại
 export const setPendingRegistration = (
   data: Omit<PendingRegistration, 'timestamp'>
 ): void => {
@@ -28,9 +24,10 @@ export const setPendingRegistration = (
   };
 };
 
+// Lấy thông tin đăng ký tạm thời nếu chưa quá hạn 15 phút
 export const getPendingRegistration = (): PendingRegistration | null => {
   if (!ephemeralRegistration) return null;
-  // Automatically invalidate in-flight registration state after 15 minutes
+  // Tự động hủy dữ liệu đăng ký đang chờ nếu quá 15 phút
   if (Date.now() - ephemeralRegistration.timestamp > 15 * 60 * 1000) {
     ephemeralRegistration = null;
     return null;
@@ -38,6 +35,7 @@ export const getPendingRegistration = (): PendingRegistration | null => {
   return ephemeralRegistration;
 };
 
+// Xóa sạch thông tin đăng ký tạm thời khỏi bộ nhớ
 export const clearPendingRegistration = (): void => {
   ephemeralRegistration = null;
 };

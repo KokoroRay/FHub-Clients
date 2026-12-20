@@ -1,5 +1,6 @@
 import React from 'react';
 
+// Props cho component khung Card
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
   hoverable?: boolean;
@@ -8,6 +9,7 @@ export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   rainbowGlow?: boolean;
 }
 
+// Component khung chứa nội dung Card hỗ trợ viền, hover và hiệu ứng phát sáng
 export const Card: React.FC<CardProps> = ({
   children,
   hoverable = false,
@@ -34,16 +36,19 @@ export const Card: React.FC<CardProps> = ({
   );
 };
 
+// Phần đầu của Card
 export const CardHeader: React.FC<{ children: React.ReactNode; className?: string }> = ({
   children,
   className = '',
 }) => <div className={`p-5 pb-3 border-b border-slate-100 dark:border-slate-800/80 ${className}`}>{children}</div>;
 
+// Phần thân của Card
 export const CardBody: React.FC<{ children: React.ReactNode; className?: string }> = ({
   children,
   className = '',
 }) => <div className={`p-5 ${className}`}>{children}</div>;
 
+// Phần chân của Card
 export const CardFooter: React.FC<{ children: React.ReactNode; className?: string }> = ({
   children,
   className = '',

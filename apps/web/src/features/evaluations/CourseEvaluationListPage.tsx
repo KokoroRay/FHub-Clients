@@ -20,6 +20,7 @@ import { courseReviewApi, CourseReviewListItem } from '../../services/api/conten
 import { ContentActionMenu } from '../../components/common/ContentActionMenu';
 import { useLanguage } from '../../context/LanguageContext';
 
+// Trang danh sách đánh giá môn học (Course Evaluations)
 export const CourseEvaluationListPage: React.FC = () => {
   const { locale, t } = useLanguage();
   const [searchParams] = useSearchParams();
@@ -33,9 +34,9 @@ export const CourseEvaluationListPage: React.FC = () => {
   const [votedIds, setVotedIds] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState(false);
 
-  // Pagination states
+  // State phân trang (Pagination)
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const [pageSize] = useState<number>(8); // 8 reviews per page (2 columns x 4 rows)
+  const [pageSize] = useState<number>(8); // 8 bài đánh giá mỗi trang (2 cột x 4 hàng)
 
   useEffect(() => {
     const cParam = searchParams.get('course') || searchParams.get('courseCode');
@@ -47,7 +48,7 @@ export const CourseEvaluationListPage: React.FC = () => {
     }
   }, [searchParams]);
 
-  // 1. Fetch courses catalog to map code & title accurately (all ~1,148 courses)
+  // 1. Tải danh mục môn học để ánh xạ mã môn và tên môn chính xác
   useEffect(() => {
     courseNodesApi.getCourseNodes({ pageSize: 2000 })
       .then((res) => {
@@ -57,12 +58,13 @@ export const CourseEvaluationListPage: React.FC = () => {
       .catch(() => setCourses([]));
   }, []);
 
+  // Lấy tên môn học theo mã môn từ danh mục
   const getCourseTitle = (code: string) => {
     const found = courses.find((c) => (c.code || c.courseCode || '').toLowerCase() === code.toLowerCase());
     return found ? (found.name || found.courseName || t("Môn học FPT")) : t("Môn học FPT");
   };
 
-  // 2. Fetch reviews from backend & map with real course codes
+  // 2. Tải danh sách đánh giá từ backend và ánh xạ với mã môn thực tế
   useEffect(() => {
     let isMounted = true;
     const fetchReviews = async () => {
@@ -77,7 +79,7 @@ export const CourseEvaluationListPage: React.FC = () => {
           const items: CourseReviewListItem[] = res?.items || [];
           if (items.length > 0) {
             const mappedReviews: (CourseReview & { courseTitle?: string; shortReview?: string })[] = items.map((item) => {
-              // Match course from catalog
+              // Tìm môn học tương ứng trong danh mục
               const matchedCourse = courses.find((c: any) =>
                 c.id === item.courseId ||
                 c.courseId === item.courseId ||
@@ -138,6 +140,7 @@ export const CourseEvaluationListPage: React.FC = () => {
     return () => { isMounted = false; };
   }, [searchQuery, courses]);
 
+  // Bật/tắt bình chọn đánh giá hữu ích
   const handleVoteHelpful = (id: string, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -158,22 +161,25 @@ export const CourseEvaluationListPage: React.FC = () => {
     });
   };
 
+  // Cập nhật từ khóa tìm kiếm và đưa về trang 1
   const handleSearchChange = (val: string) => {
     setSearchQuery(val);
     setCurrentPage(1);
   };
 
+  // Cập nhật bộ lọc môn học và đưa về trang 1
   const handleCourseChange = (val: string) => {
     setSelectedCourse(val);
     setCurrentPage(1);
   };
 
+  // Cập nhật tiêu chí sắp xếp và đưa về trang 1
   const handleSortChange = (val: 'newest' | 'highest' | 'helpful') => {
     setSortBy(val);
     setCurrentPage(1);
   };
 
-  // Filtered and sorted evaluations
+  // Danh sách đánh giá đã được lọc và sắp xếp
   const filteredEvaluations = useMemo(() => {
     return evaluations
       .filter((ev) => {
@@ -195,7 +201,7 @@ export const CourseEvaluationListPage: React.FC = () => {
       });
   }, [evaluations, searchQuery, selectedCourse, sortBy]);
 
-  // Pagination calculation
+  // Tính toán phân trang (Pagination) và danh sách hiển thị trên trang hiện tại
   const totalCount = filteredEvaluations.length;
   const totalPages = Math.ceil(totalCount / pageSize) || 1;
   const paginatedEvaluations = useMemo(() => {
@@ -219,7 +225,7 @@ export const CourseEvaluationListPage: React.FC = () => {
     return pages;
   }, [currentPage, totalPages]);
 
-  // Unique course codes present in evaluations or selectedCourse + catalog
+  // Danh sách mã môn duy nhất có trong đánh giá, bộ lọc hoặc danh mục môn học
   const availableCourseOptions = useMemo(() => {
     const set = new Set<string>();
     if (selectedCourse && selectedCourse !== 'ALL') {
@@ -237,7 +243,7 @@ export const CourseEvaluationListPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* 1. Breadcrumb & Top Page Header */}
+      {/* 1. Tiêu đề trang và nút viết đánh giá */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
@@ -263,10 +269,10 @@ export const CourseEvaluationListPage: React.FC = () => {
         </button>
       </div>
 
-      {/* 2. Search and Filters Inline Toolbar */}
+      {/* 2. Thanh công cụ tìm kiếm, Filter và sắp xếp */}
       <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-3.5 space-y-3">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-          {/* Search Input */}
+          {/* Ô nhập tìm kiếm */}
           <div className="relative md:col-span-6">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
@@ -278,7 +284,7 @@ export const CourseEvaluationListPage: React.FC = () => {
             />
           </div>
 
-          {/* Dynamic Course Filter Select */}
+          {/* Dropdown lọc theo môn học */}
           <div className="relative md:col-span-3">
             <select
               value={selectedCourse}
@@ -295,7 +301,7 @@ export const CourseEvaluationListPage: React.FC = () => {
             <ChevronDown className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
           </div>
 
-          {/* Sort Dropdown Select */}
+          {/* Dropdown sắp xếp kết quả */}
           <div className="relative md:col-span-3">
             <select
               value={sortBy}
@@ -311,7 +317,7 @@ export const CourseEvaluationListPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 3. Evaluation Cards Grid */}
+      {/* 3. Lưới thẻ đánh giá môn học */}
       {isLoading ? (
         <div className="p-16 text-center text-slate-400 text-xs bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
           <div className="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
@@ -352,7 +358,7 @@ export const CourseEvaluationListPage: React.FC = () => {
                   className="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 flex flex-col justify-between hover:border-slate-300 hover:shadow-xs transition-all"
                 >
                   <div className="space-y-3">
-                    {/* Course Code, Header, Rating & 3-dots Menu */}
+                    {/* Mã môn, tên môn, điểm sao và menu thao tác */}
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <Link
@@ -367,7 +373,7 @@ export const CourseEvaluationListPage: React.FC = () => {
                       </div>
 
                       <div className="flex items-center gap-1.5">
-                        {/* Numeric Badge & Amber Stars */}
+                        {/* Điểm số và hiển thị sao đánh giá */}
                         <div className="flex items-center gap-1.5 shrink-0 bg-amber-50/70 border border-amber-200/60 px-2 py-1 rounded-lg">
                           <div className="flex items-center gap-0.5">
                             {[1, 2, 3, 4, 5].map((star) => (
@@ -386,7 +392,7 @@ export const CourseEvaluationListPage: React.FC = () => {
                           </span>
                         </div>
 
-                        {/* 3-dots Content Action Menu (Report / Ticket) */}
+                        {/* Menu 3 chấm (báo cáo / chia sẻ) */}
                         <ContentActionMenu
                           targetType="OTHER"
                           targetId={ev.id}
@@ -396,7 +402,7 @@ export const CourseEvaluationListPage: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Gauges for Workload & Difficulty */}
+                    {/* Chỉ số khối lượng bài tập và độ khó */}
                     <div className="grid grid-cols-2 gap-2 text-[11px] pt-1">
                       <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 flex items-center justify-between">
                         <span className="text-slate-500 dark:text-slate-400">{t('evaluations.difficulty', 'Độ khó')}:</span>
@@ -412,23 +418,23 @@ export const CourseEvaluationListPage: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Survival Tips Highlight */}
+                    {/* Mẹo sống sót / kinh nghiệm nổi bật */}
                     {ev.shortReview && (
                       <div className="text-xs font-medium text-slate-800 dark:text-slate-200 italic bg-[#F8F9FF] dark:bg-slate-800/60 p-2.5 rounded-lg border border-slate-100 dark:border-slate-700 leading-relaxed">
                         💡 <strong>{t('evaluations.survivalTips', 'Kinh nghiệm')}:</strong> {ev.shortReview}
                       </div>
                     )}
 
-                    {/* Comment Excerpt */}
+                    {/* Đoạn trích nội dung nhận xét */}
                     <p className="text-xs text-[#404753] dark:text-slate-300 line-clamp-3 leading-relaxed">
                       {ev.comment}
                     </p>
                   </div>
 
-                  {/* Student Meta & Card Action */}
+                  {/* Thông tin người đánh giá và các nút hành động */}
                   <div className="pt-4 border-t border-slate-100 dark:border-slate-800 mt-4 space-y-2.5">
                     <div className="flex items-center justify-between text-xs">
-                      {/* Student Meta */}
+                      {/* Thông tin sinh viên đánh giá */}
                       <div className="flex items-center gap-2">
                         {ev.reviewer.avatarUrl ? (
                           <img
@@ -453,7 +459,7 @@ export const CourseEvaluationListPage: React.FC = () => {
                         </div>
                       </div>
 
-                      {/* Helpful Vote Button */}
+                      {/* Nút bình chọn hữu ích */}
                       <button
                         type="button"
                         onClick={(e) => handleVoteHelpful(ev.id, e)}
@@ -468,7 +474,7 @@ export const CourseEvaluationListPage: React.FC = () => {
                       </button>
                     </div>
 
-                    {/* View Course Hub Link */}
+                    {/* Liên kết tới trang Course Hub của môn học */}
                     <div className="flex justify-end pt-1">
                       <Link
                         to={`/courses/${ev.courseCode}`}
@@ -484,7 +490,7 @@ export const CourseEvaluationListPage: React.FC = () => {
             })}
           </div>
 
-          {/* Pagination Controls */}
+          {/* Điều khiển phân trang (Pagination) */}
           {totalPages > 1 && (
             <div className="bg-white rounded-xl p-4 border border-slate-200/90 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="text-xs text-slate-600">
@@ -541,7 +547,7 @@ export const CourseEvaluationListPage: React.FC = () => {
         </>
       )}
 
-      {/* Modal */}
+      {/* Modal viết đánh giá môn học mới */}
       <CreateCourseEvaluationModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}

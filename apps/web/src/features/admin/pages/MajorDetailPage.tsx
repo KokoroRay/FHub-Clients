@@ -17,9 +17,11 @@ import {
 import { DetailedMajor } from '../../../types';
 import { useMajorDetail, useAddCourseToSemester, useRemoveCourseFromSemester } from '../../../services/api';
 
+// Trang chi tiết chuyên ngành và lộ trình môn học theo học kỳ
 export const MajorDetailPage: React.FC = () => {
   const { t } = useLanguage();
   const { code } = useParams<{ code: string }>();
+  // Hook lấy thông tin chi tiết chuyên ngành và các mutation thêm/xóa môn học
   const { data: majorDetailData, refetch } = useMajorDetail(code);
   const addCourseMutation = useAddCourseToSemester();
   const removeCourseMutation = useRemoveCourseFromSemester();
@@ -29,12 +31,13 @@ export const MajorDetailPage: React.FC = () => {
   const [showAddCourseModal, setShowAddCourseModal] = useState(false);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
 
-  // Form State
+  // State cho Form thêm môn học vào học kỳ
   const [newCourseCode, setNewCourseCode] = useState('');
   const [newCourseTitle, setNewCourseTitle] = useState('');
   const [newCourseCredits, setNewCourseCredits] = useState(3);
   const [newPrerequisites, setNewPrerequisites] = useState('');
 
+  // Đồng bộ dữ liệu chi tiết chuyên ngành từ API vào state
   useEffect(() => {
     if (majorDetailData) {
       const d = majorDetailData;
@@ -94,6 +97,7 @@ export const MajorDetailPage: React.FC = () => {
     })),
   };
 
+  // Xử lý thêm môn học vào học kỳ đang chọn
   const handleAddCourseToSemester = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCourseCode.trim() || !newCourseTitle.trim()) return;
@@ -152,6 +156,7 @@ export const MajorDetailPage: React.FC = () => {
     setTimeout(() => setSuccessNotice(null), 3500);
   };
 
+  // Xác nhận và xóa môn học khỏi học kỳ
   const handleRemoveCourse = async (semNum: number, courseCode: string) => {
     if (window.confirm(t("Remove course {p0} from Semester {p1}?", undefined, { p0: courseCode, p1: semNum }))) {
       try {
@@ -182,7 +187,7 @@ export const MajorDetailPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Back Button */}
+      {/* Nút quay lại danh sách chuyên ngành */}
       <div className="flex items-center justify-between">
         <Link
           to="/majors"
@@ -199,7 +204,7 @@ export const MajorDetailPage: React.FC = () => {
         </div>
       )}
 
-      {/* Major Banner Card (Figma 59:9908) */}
+      {/* Thẻ thông tin tổng quan chuyên ngành */}
       <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs space-y-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-4">
@@ -228,7 +233,7 @@ export const MajorDetailPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Stats Row */}
+        {/* Hàng chỉ số thống kê */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-slate-100">
           <div>
             <span className="text-[10px] font-bold text-slate-400 uppercase">{t("Graduation Requirement")}</span>
@@ -249,7 +254,7 @@ export const MajorDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Semester Selector Bar (Semesters 1 to 9) */}
+      {/* Thanh chọn học kỳ (Học kỳ 1 đến 9) */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
         {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((sem) => (
           <button
@@ -266,7 +271,7 @@ export const MajorDetailPage: React.FC = () => {
         ))}
       </div>
 
-      {/* Selected Semester Course Matrix */}
+      {/* Danh sách môn học theo học kỳ đã chọn */}
       <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs space-y-4">
         <div className="flex items-center justify-between">
           <div>
@@ -347,7 +352,7 @@ export const MajorDetailPage: React.FC = () => {
         })()}
       </div>
 
-      {/* Modal: Add Course to Semester */}
+      {/* Modal: Thêm môn học vào học kỳ */}
       {showAddCourseModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4">

@@ -1,6 +1,7 @@
 import React from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 
+// Cấu trúc một tab trong component Tabs
 export interface TabItem {
   id: string;
   label: React.ReactNode;
@@ -8,6 +9,7 @@ export interface TabItem {
   icon?: React.ReactNode;
 }
 
+// Props cho component Tabs
 export interface TabsProps {
   tabs: TabItem[];
   activeTab: string;
@@ -16,6 +18,7 @@ export interface TabsProps {
   variant?: 'underline' | 'pills' | 'segmented';
 }
 
+// Component điều hướng dạng Tab hỗ trợ 3 kiểu hiển thị: underline, pills, segmented
 export const Tabs: React.FC<TabsProps> = ({
   tabs,
   activeTab,
@@ -95,7 +98,7 @@ export const Tabs: React.FC<TabsProps> = ({
     );
   }
 
-  // Default: underline
+  // Kiểu mặc định: gạch chân dưới (underline)
   return (
     <div className={`flex items-center gap-6 border-b border-slate-200 dark:border-slate-800 ${className}`}>
       {tabs.map((tab) => {

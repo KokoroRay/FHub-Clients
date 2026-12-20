@@ -36,6 +36,7 @@ import { normalizeMediaUrl, validateImage, IMAGE_ACCEPT } from '../../utils/medi
 import { resolveUserMajorName, FPT_CAMPUSES } from '../../utils/taxonomyUtils';
 import { extractStudentIdFromEmail } from '../../utils/fptEmailValidator';
 
+// Trang hồ sơ cá nhân / người dùng (thông tin, dòng thời gian, hỏi đáp, huy hiệu, kháng cáo)
 export const ProfilePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -45,14 +46,14 @@ export const ProfilePage: React.FC = () => {
   const myStudentCode = (currentUser as any)?.studentCode || currentUser?.studentId || extractStudentIdFromEmail(currentUser?.email) || '';
   const isOwnProfile = !id || id === 'me' || String(id).toUpperCase() === String(currentUser?.id).toUpperCase() || (myStudentCode && String(id).toUpperCase() === String(myStudentCode).toUpperCase());
 
-  // Resolved numeric user id
+  // ID người dùng dạng số đã được phân giải
   const [targetUserId, setTargetUserId] = useState<number>(() => {
     if (isOwnProfile) return Number(currentUser?.id || 1);
     const num = Number(id);
     return !isNaN(num) && num > 0 ? num : 0;
   });
 
-  // Profile Data State
+  // State dữ liệu hồ sơ người dùng
   const [profileData, setProfileData] = useState(() => {
     if (isOwnProfile) {
       return {
@@ -133,7 +134,7 @@ export const ProfilePage: React.FC = () => {
   const [userBadges, setUserBadges] = useState<any[]>([]);
   const [userVoteHistory, setUserVoteHistory] = useState<any[]>([]);
 
-  // Follow State
+  // State theo dõi (Follow) và nhắn tin trực tiếp
   const [followStats, setFollowStats] = useState<FollowStats>({
     user_id: 0,
     followers_count: 0,
@@ -143,23 +144,25 @@ export const ProfilePage: React.FC = () => {
   const [isFollowLoading, setIsFollowLoading] = useState(false);
   const [isMessageStarting, setIsMessageStarting] = useState(false);
 
-  // Follow list modal state
+  // State Modal danh sách người theo dõi / đang theo dõi
   const [followModalType, setFollowModalType] = useState<'followers' | 'following' | null>(null);
   const [followListItems, setFollowListItems] = useState<any[]>([]);
   const [isFollowListLoading, setIsFollowListLoading] = useState(false);
 
-  // Quick cover upload state
+  // State tải ảnh bìa nhanh và Tab đang chọn
   const [isUploadingQuickCover, setIsUploadingQuickCover] = useState(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'timeline' | 'questions' | 'answers' | 'badges' | 'votes' | 'quarantine'>('overview');
   const [timelineItems, setTimelineItems] = useState<TimelineActivityDto[]>([]);
   const [timelineLoading, setTimelineLoading] = useState(false);
   const { onlineUsers, checkOnlineStatus } = useRealtime();
 
+  // Kiểm tra trạng thái trực tuyến của người dùng đang xem
   useEffect(() => {
     if (!targetUserId || targetUserId <= 0) return;
     void checkOnlineStatus([targetUserId]);
   }, [targetUserId, checkOnlineStatus]);
 
+  // Tải dòng thời gian hoạt động khi người dùng mở Tab timeline
   useEffect(() => {
     if (activeTab !== 'timeline' || !targetUserId || targetUserId <= 0) return;
     let active = true;
@@ -180,13 +183,14 @@ export const ProfilePage: React.FC = () => {
     };
   }, [activeTab, targetUserId]);
 
-  // Quarantine & Appeals State
+  // State nội dung tạm giữ (Quarantine) và kháng cáo
   const [quarantinedItems, setQuarantinedItems] = useState<QuarantinedItemDto[]>([]);
   const [quarantineLoading, setQuarantineLoading] = useState(false);
   const [appealModalItem, setAppealModalItem] = useState<QuarantinedItemDto | null>(null);
   const [appealReason, setAppealReason] = useState('');
   const [isSubmittingAppeal, setIsSubmittingAppeal] = useState(false);
 
+  // Tải danh sách nội dung đang bị tạm giữ của cá nhân
   const fetchQuarantine = async () => {
     setQuarantineLoading(true);
     try {
@@ -199,6 +203,7 @@ export const ProfilePage: React.FC = () => {
     }
   };
 
+  // Gửi yêu cầu kháng cáo nội dung bị tạm giữ lên BQT
   const handleAppealSubmit = async () => {
     if (!appealModalItem || !appealReason.trim()) return;
     setIsSubmittingAppeal(true);
@@ -216,7 +221,7 @@ export const ProfilePage: React.FC = () => {
   };
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
-  // 1. Resolve Target User ID and normalize URL to MSSV
+  // 1. Phân giải ID người dùng mục tiêu và chuẩn hóa URL theo MSSV
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
     let isMounted = true;
@@ -233,7 +238,7 @@ export const ProfilePage: React.FC = () => {
     const num = Number(id);
     if (!isNaN(num) && num > 0) {
       setTargetUserId(num);
-      // Look up student code to replace numeric ID in URL immediately
+      // Tra cứu MSSV để thay thế ID dạng số trên URL ngay lập tức
       apiClient.get<any>(`/api/users/${num}`).then(res => {
         if (!isMounted) return;
         const u = res.data?.data || res.data;
@@ -242,7 +247,7 @@ export const ProfilePage: React.FC = () => {
           navigate(`/profile/${code}`, { replace: true });
         }
       }).catch(() => {
-        // Fallback search
+        // Tìm kiếm dự phòng nếu gọi trực tiếp theo ID thất bại
         apiClient.get<any>('/api/users', { params: { search: String(num) } }).then(sRes => {
           if (!isMounted) return;
           const items = sRes.data?.items || sRes.data?.data?.items || [];
@@ -256,7 +261,7 @@ export const ProfilePage: React.FC = () => {
       return;
     }
 
-    // If id is a string studentCode like CE181522, resolve numeric ID
+    // Nếu id là chuỗi MSSV (ví dụ CE181522), phân giải sang ID dạng số
     const resolveByStudentCode = async () => {
       try {
         const cleanQuery = String(id).trim().toUpperCase();
@@ -278,7 +283,7 @@ export const ProfilePage: React.FC = () => {
           }
         }
 
-        // Fallback: Check if profile-service can resolve by student code or ID
+        // Dự phòng: kiểm tra profile-service có phân giải được theo MSSV hoặc ID không
         try {
           const prof = await profileApi.getProfile(id);
           if (prof && (prof.userId || prof.id)) {
@@ -287,7 +292,7 @@ export const ProfilePage: React.FC = () => {
           }
         } catch (_) {}
 
-        // Fallback for legacy generated student IDs (e.g. CE1801215 -> userId 15, or trailing numeric ID)
+        // Dự phòng cho các MSSV sinh tự động cũ (ví dụ CE1801215 -> userId 15)
         const legacyMatch = cleanQuery.match(/(?:CE18012|CE|SE)(\d+)$/i);
         if (legacyMatch) {
           const candId = Number(legacyMatch[1]);
@@ -328,7 +333,7 @@ export const ProfilePage: React.FC = () => {
     return () => { isMounted = false; };
   }, [id, currentUser?.id, isOwnProfile, myStudentCode]);
 
-  // 2. Load Follow stats & status whenever targetUserId changes
+  // 2. Tải thống kê và trạng thái theo dõi mỗi khi targetUserId thay đổi
   useEffect(() => {
     if (targetUserId <= 0) return;
     let isMounted = true;
@@ -354,7 +359,7 @@ export const ProfilePage: React.FC = () => {
     return () => { isMounted = false; };
   }, [targetUserId, isOwnProfile]);
 
-  // 3. Fetch Questions for the target user
+  // 3. Tải danh sách câu hỏi và câu trả lời của người dùng mục tiêu
   useEffect(() => {
     if (targetUserId <= 0) return;
     let isMounted = true;
@@ -380,7 +385,7 @@ export const ProfilePage: React.FC = () => {
           }));
           setQuestions(items);
 
-          // Populate answers tab
+          // Tải danh sách câu trả lời mẫu cho Tab Câu trả lời
           try {
             const allQ = await questionApi.getQuestions({ pageSize: 30 });
             if (isMounted && allQ?.items) {
@@ -416,7 +421,7 @@ export const ProfilePage: React.FC = () => {
     return () => { isMounted = false; };
   }, [targetUserId, isOwnProfile]);
 
-  // 4. Fetch Profile details from profile-service & Identity
+  // 4. Tải chi tiết hồ sơ từ profile-service và Identity API
   useEffect(() => {
     if (targetUserId <= 0) return;
     let isMounted = true;
@@ -491,7 +496,7 @@ export const ProfilePage: React.FC = () => {
     return () => { isMounted = false; };
   }, [targetUserId, isOwnProfile, currentUser?.id]);
 
-  // 5. Fetch Badges
+  // 5. Tải danh sách huy hiệu, điểm uy tín và lịch sử vote
   useEffect(() => {
     if (targetUserId <= 0) return;
     let isMounted = true;
@@ -562,6 +567,7 @@ export const ProfilePage: React.FC = () => {
     return () => { isMounted = false; };
   }, [targetUserId, isOwnProfile]);
 
+  // Cập nhật state và AuthContext sau khi lưu chỉnh sửa hồ sơ
   const handleSaveProfile = (updated: any) => {
     setProfileData(prev => ({
       ...prev,
@@ -588,7 +594,7 @@ export const ProfilePage: React.FC = () => {
     });
   };
 
-  // Quick Cover upload handler
+  // Xử lý tải lên nhanh ảnh bìa hồ sơ
   const handleQuickCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -615,7 +621,7 @@ export const ProfilePage: React.FC = () => {
     }
   };
 
-  // Follow / Unfollow handler
+  // Xử lý theo dõi / bỏ theo dõi người dùng
   const handleToggleFollow = async () => {
     if (isFollowLoading || targetUserId <= 0) return;
     setIsFollowLoading(true);
@@ -642,7 +648,7 @@ export const ProfilePage: React.FC = () => {
     }
   };
 
-  // Handle direct message navigation
+  // Tạo hoặc mở cuộc trò chuyện nhắn tin trực tiếp với người dùng
   const handleStartMessage = async () => {
     if (isMessageStarting || targetUserId <= 0) return;
     setIsMessageStarting(true);
@@ -660,7 +666,7 @@ export const ProfilePage: React.FC = () => {
     }
   };
 
-  // Open modal for followers / following with enriched profiles
+  // Mở Modal danh sách người theo dõi / đang theo dõi kèm thông tin hồ sơ
   const openFollowListModal = async (type: 'followers' | 'following') => {
     if (targetUserId <= 0) return;
     setFollowModalType(type);
@@ -671,7 +677,7 @@ export const ProfilePage: React.FC = () => {
         : await followApi.getFollowing(targetUserId);
       const rawItems: FollowUserItem[] = res.items || [];
 
-      // Enrich with real user profiles
+      // Bổ sung thông tin hồ sơ đầy đủ cho từng người dùng trong danh sách
       const enriched = await Promise.all(
         rawItems.map(async (item) => {
           try {
@@ -704,7 +710,7 @@ export const ProfilePage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
-      {/* Top Banner / Actions Area */}
+      {/* Phần tiêu đề trang và các nút thao tác */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-[#181C22] dark:text-slate-100">
@@ -717,7 +723,7 @@ export const ProfilePage: React.FC = () => {
           </p>
         </div>
 
-        {/* Action Buttons */}
+        {/* Các nút hành động: Chỉnh sửa / Theo dõi / Nhắn tin */}
         <div className="flex items-center gap-2.5">
           {isOwnProfile ? (
             <>
@@ -739,7 +745,7 @@ export const ProfilePage: React.FC = () => {
             </>
           ) : (
             <>
-              {/* Follow / Unfollow Button */}
+              {/* Nút Theo dõi / Đang theo dõi */}
               <button
                 type="button"
                 onClick={handleToggleFollow}
@@ -765,7 +771,7 @@ export const ProfilePage: React.FC = () => {
                 )}
               </button>
 
-              {/* Direct Message Button - ONLY visible when currently following */}
+              {/* Nút Nhắn tin - Chỉ hiển thị khi đang theo dõi */}
               {followStats.is_following && (
                 <button
                   type="button"
@@ -786,9 +792,9 @@ export const ProfilePage: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Profile Card Container */}
+      {/* Thẻ thông tin hồ sơ chính */}
       <div className="bg-white dark:bg-[#272727] rounded-2xl border border-slate-200/90 dark:border-transparent dark:hover:border-[#444444] shadow-xs overflow-hidden transition-colors">
-        {/* Cover Image Banner */}
+        {/* Ảnh bìa hồ sơ */}
         <div className="relative w-full h-48 sm:h-64 md:h-72 bg-gradient-to-r from-blue-700 via-sky-600 to-indigo-800 rounded-t-2xl overflow-hidden shadow-inner">
           {profileData.coverUrl ? (
             <img
@@ -803,7 +809,7 @@ export const ProfilePage: React.FC = () => {
             </div>
           )}
 
-          {/* Quick Cover Change Button (Only visible on own profile) */}
+          {/* Nút đổi ảnh bìa nhanh (chỉ hiển thị trên hồ sơ cá nhân) */}
           {isOwnProfile && (
             <div className="absolute top-4 right-4 z-20">
               <label
@@ -828,12 +834,12 @@ export const ProfilePage: React.FC = () => {
           )}
         </div>
 
-        {/* Profile Details Content: Avatar Overlap + Name & Actions (Clean, NO overlap bug) */}
+        {/* Nội dung chi tiết hồ sơ: ảnh đại diện nổi lên trên ảnh bìa, tên và thống kê */}
         <div className="p-6 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5">
-            {/* Left: Avatar (ONLY avatar has -mt-16 to overlap cover cleanly) */}
+            {/* Bên trái: Ảnh đại diện */}
             <div className="flex flex-col sm:flex-row sm:items-end gap-5">
-              {/* Avatar overlapping Cover */}
+              {/* Ảnh đại diện chồng lên phần ảnh bìa */}
               <div className="relative -mt-16 sm:-mt-20 w-28 h-28 sm:w-32 sm:h-32 rounded-2xl bg-gradient-to-tr from-[#0076D1] to-sky-400 flex items-center justify-center text-white font-bold text-3xl overflow-hidden shadow-xl ring-4 ring-white dark:ring-[#272727] shrink-0 z-10 bg-white dark:bg-[#272727]">
                 {profileData.avatarUrl ? (
                   <img src={normalizeMediaUrl(profileData.avatarUrl)} alt={t("Avatar")} className="w-full h-full object-cover" />
@@ -842,7 +848,7 @@ export const ProfilePage: React.FC = () => {
                 )}
               </div>
 
-              {/* User Identity - placed cleanly below cover banner with pt-2 */}
+              {/* Thông tin định danh người dùng */}
               <div className="space-y-1 sm:pb-1 pt-2 sm:pt-0">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100">
@@ -868,7 +874,7 @@ export const ProfilePage: React.FC = () => {
                   {profileData.bio === 'Chưa có thông tin giới thiệu.' ? t('Chưa có thông tin giới thiệu.') : profileData.bio}
                 </p>
 
-                {/* Followers & Following Stats */}
+                {/* Thống kê số người theo dõi và đang theo dõi */}
                 <div className="flex items-center gap-3 pt-1 text-xs text-slate-500 dark:text-slate-400">
                   <button
                     type="button"
@@ -892,7 +898,7 @@ export const ProfilePage: React.FC = () => {
             </div>
           </div>
 
-          {/* Academic Info Grid */}
+          {/* Lưới thông tin học vụ */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 text-xs">
             <div>
               <span className="font-mono text-[10px] text-slate-400 uppercase font-semibold block">{t('EMAIL')}</span>
@@ -922,7 +928,7 @@ export const ProfilePage: React.FC = () => {
         </div>
       </div>
 
-      {/* Engagement Activity Stats */}
+      {/* Thẻ thống kê mức độ tương tác và uy tín */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white dark:bg-[#272727] p-5 rounded-2xl border border-slate-200/90 dark:border-transparent dark:hover:border-[#444444] shadow-xs transition-colors">
           <span className="text-[11px] font-mono font-bold text-slate-400 uppercase">{t('CÂU HỎI ĐÃ ĐẶT')}</span>
@@ -955,7 +961,7 @@ export const ProfilePage: React.FC = () => {
         </div>
       </div>
 
-      {/* Tabs and Content List */}
+      {/* Thanh Tab và nội dung chi tiết theo từng Tab */}
       <div className="bg-white dark:bg-[#272727] rounded-2xl border border-slate-200/90 dark:border-transparent dark:hover:border-[#444444] shadow-xs p-6 transition-colors">
         <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3 overflow-x-auto">
           {[
@@ -983,7 +989,7 @@ export const ProfilePage: React.FC = () => {
           ))}
         </div>
 
-        {/* Tab: Activity Timeline */}
+        {/* Tab: Dòng thời gian hoạt động */}
         {activeTab === 'timeline' && (
           <div className="pt-5">
             {timelineLoading ? (
@@ -1040,10 +1046,10 @@ export const ProfilePage: React.FC = () => {
           </div>
         )}
 
-        {/* Tab 1: Overview - Rich Dashboard with contributions, recent questions, answers and achievements */}
+        {/* Tab 1: Tổng quan - Giới thiệu, huy hiệu, câu hỏi và câu trả lời gần đây */}
         {activeTab === 'overview' && (
           <div className="pt-5 space-y-6">
-            {/* Bio */}
+            {/* Giới thiệu bản thân */}
             <div>
               <h4 className="text-xs font-mono font-bold text-slate-400 uppercase tracking-wider mb-2">{t('Giới thiệu bản thân')}</h4>
               <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-100 dark:border-slate-800">
@@ -1051,7 +1057,7 @@ export const ProfilePage: React.FC = () => {
               </p>
             </div>
 
-            {/* Featured Badges & Achievements */}
+            {/* Thành tựu & Huy hiệu nổi bật */}
             <div>
               <div className="flex items-center justify-between mb-3">
                 <h4 className="text-xs font-mono font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
@@ -1087,7 +1093,7 @@ export const ProfilePage: React.FC = () => {
               )}
             </div>
 
-            {/* Recent Questions Contributed */}
+            {/* Câu hỏi đã đóng góp gần đây */}
             <div>
               <div className="flex items-center justify-between mb-3">
                 <h4 className="text-xs font-mono font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
@@ -1134,7 +1140,7 @@ export const ProfilePage: React.FC = () => {
               )}
             </div>
 
-            {/* Recent Answers Contributed */}
+            {/* Câu trả lời đã đóng góp gần đây */}
             <div>
               <div className="flex items-center justify-between mb-3">
                 <h4 className="text-xs font-mono font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
@@ -1176,7 +1182,7 @@ export const ProfilePage: React.FC = () => {
           </div>
         )}
 
-        {/* Tab 2: Questions */}
+        {/* Tab 2: Danh sách câu hỏi */}
         {activeTab === 'questions' && (
           <div className="pt-5 divide-y divide-slate-100 dark:divide-slate-800">
             {questions.length === 0 ? (
@@ -1205,7 +1211,7 @@ export const ProfilePage: React.FC = () => {
           </div>
         )}
 
-        {/* Tab 3: Answers */}
+        {/* Tab 3: Danh sách câu trả lời */}
         {activeTab === 'answers' && (
           <div className="pt-5 divide-y divide-slate-100 dark:divide-slate-800">
             {answers.length === 0 ? (
@@ -1228,7 +1234,7 @@ export const ProfilePage: React.FC = () => {
           </div>
         )}
 
-        {/* Tab 4: Badges */}
+        {/* Tab 4: Danh sách huy hiệu */}
         {activeTab === 'badges' && (
           <div className="pt-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
             {userBadges.length === 0 ? (
@@ -1247,7 +1253,7 @@ export const ProfilePage: React.FC = () => {
           </div>
         )}
 
-        {/* Tab 6: Quarantine & Appeals (Own Profile Only) */}
+        {/* Tab 6: Nội dung tạm giữ & Kháng cáo (Chỉ hiển thị trên hồ sơ cá nhân) */}
         {activeTab === 'quarantine' && isOwnProfile && (
           <div className="pt-5 space-y-4">
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
@@ -1352,7 +1358,7 @@ export const ProfilePage: React.FC = () => {
           </div>
         )}
 
-        {/* Appeal Submission Modal */}
+        {/* Modal gửi yêu cầu kháng cáo */}
         {appealModalItem && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
             <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 max-w-md w-full space-y-4 shadow-xl border border-slate-200 dark:border-slate-800 text-xs">
@@ -1400,7 +1406,7 @@ export const ProfilePage: React.FC = () => {
           </div>
         )}
 
-        {/* Tab 5: Votes (Own Profile Only) */}
+        {/* Tab 5: Lịch sử bình chọn (Chỉ hiển thị trên hồ sơ cá nhân) */}
         {activeTab === 'votes' && isOwnProfile && (
           <div className="pt-5 divide-y divide-slate-100 dark:divide-slate-800">
             {userVoteHistory.length === 0 ? (
@@ -1417,7 +1423,7 @@ export const ProfilePage: React.FC = () => {
         )}
       </div>
 
-      {/* Followers / Following Details Modal */}
+      {/* Modal danh sách người theo dõi / đang theo dõi */}
       {followModalType && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in">
           <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 max-w-md w-full max-h-[80vh] flex flex-col overflow-hidden">
@@ -1483,7 +1489,7 @@ export const ProfilePage: React.FC = () => {
         </div>
       )}
 
-      {/* Edit Profile Modal (Only for own profile) */}
+      {/* Modal chỉnh sửa hồ sơ (Chỉ hiển thị trên hồ sơ cá nhân) */}
       {isOwnProfile && (
         <EditProfileModal
           isOpen={isEditModalOpen}

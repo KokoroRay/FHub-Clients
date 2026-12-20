@@ -21,6 +21,7 @@ import { UpdateMaterialMetadataModal } from './UpdateMaterialMetadataModal';
 import { StudyMaterial, StudyMaterialFile } from '../../types';
 import { ContentActionMenu } from '../../components/common/ContentActionMenu';
 
+// Định dạng dung lượng tệp từ byte sang KB hoặc MB
 const formatFileSize = (bytes: number): string => {
   if (!bytes || bytes <= 0) return '0 KB';
   if (bytes < 1024 * 1024) {
@@ -29,6 +30,7 @@ const formatFileSize = (bytes: number): string => {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 };
 
+// Trang chi tiết tài liệu học tập, hỗ trợ tải tệp, vote, bookmark và chỉnh sửa/xóa
 export const StudyMaterialDetailPage: React.FC = () => {
   const { currentUser } = useAuth();
   const { locale, t } = useLanguage();
@@ -48,6 +50,7 @@ export const StudyMaterialDetailPage: React.FC = () => {
   const [downloadSuccess, setDownloadSuccess] = useState(false);
   const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
 
+  // Tải thông tin chi tiết tài liệu, danh sách môn học, trạng thái vote và bookmark
   useEffect(() => {
     if (!id) {
       setIsLoading(false);
@@ -151,6 +154,7 @@ export const StudyMaterialDetailPage: React.FC = () => {
     return () => { isMounted = false; };
   }, [id]);
 
+  // Xử lý upvote/downvote tài liệu kèm optimistic update và thông báo
   const handleVoteMaterial = async (direction: 'UP' | 'DOWN') => {
     if (!material) return;
     const numId = Number(String(material.id).replace(/\D/g, ''));
@@ -211,6 +215,7 @@ export const StudyMaterialDetailPage: React.FC = () => {
     }
   };
 
+  // Tải xuống một tệp đính kèm cụ thể trong tài liệu nhiều tệp
   const handleDownloadSpecificFile = async (file: StudyMaterialFile) => {
     if (!material) return;
     try {
@@ -226,6 +231,7 @@ export const StudyMaterialDetailPage: React.FC = () => {
     }
   };
 
+  // Tải xuống tài liệu (mở liên kết ngoài, tải toàn bộ tệp hoặc tải tệp chính)
   const handleDownload = async () => {
     if (!material) return;
 
@@ -288,7 +294,7 @@ export const StudyMaterialDetailPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Top Breadcrumb */}
+      {/* Thanh điều hướng quay lại thư viện tài liệu */}
       <div className="flex items-center justify-between">
         <Link
           to="/materials"
@@ -298,7 +304,7 @@ export const StudyMaterialDetailPage: React.FC = () => {
         </Link>
       </div>
 
-      {/* Main Material Detail Card */}
+      {/* Thẻ thông tin chi tiết tài liệu chính */}
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-6 space-y-6">
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-6 border-b border-slate-100">
           <div className="flex items-start gap-4">
@@ -334,7 +340,7 @@ export const StudyMaterialDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Action Buttons */}
+          {/* Các nút thao tác: vote, bookmark, sửa, xóa và tải xuống */}
           <div className="flex items-center gap-2 shrink-0">
             <div className="inline-flex items-center bg-slate-50 dark:bg-slate-800 rounded-xl p-0.5 border border-slate-200 dark:border-slate-700 shadow-2xs">
               <button
@@ -438,14 +444,14 @@ export const StudyMaterialDetailPage: React.FC = () => {
           </div>
         )}
 
-        {/* Material Information */}
+        {/* Phần mô tả và thông tin chi tiết tài liệu */}
         <div className="space-y-4">
           <h3 className="text-sm font-bold text-slate-900">{t('Description')}</h3>
           <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
             {material.description}
           </p>
 
-          {/* Attached Files List */}
+          {/* Danh sách tệp đính kèm */}
           {material.files && material.files.length > 0 && (
             <div className="space-y-2.5 pt-4 border-t border-slate-100">
               <div className="flex items-center justify-between">
@@ -511,7 +517,7 @@ export const StudyMaterialDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Edit Modal (3.8.5) */}
+      {/* Modal chỉnh sửa metadata tài liệu */}
       <UpdateMaterialMetadataModal
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
@@ -522,7 +528,7 @@ export const StudyMaterialDetailPage: React.FC = () => {
         }}
       />
 
-      {/* Delete Confirmation Modal (3.8.6) */}
+      {/* Modal xác nhận xóa tài liệu */}
       {isDeleteModalOpen && (
         <div id="modal-delete-material" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-6 space-y-4 animate-in fade-in">

@@ -31,6 +31,7 @@ import {
   SemanticTagItem,
 } from '../../utils/tagUtils';
 
+// Trang danh sách quy trình học tập chia sẻ (Shared Workflows)
 export const WorkflowListPage: React.FC = () => {
   const { t } = useLanguage();
   const [searchParams] = useSearchParams();
@@ -48,7 +49,7 @@ export const WorkflowListPage: React.FC = () => {
   const [coursesList, setCoursesList] = useState<CourseNodeListItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
-  // 1. Load metadata (Tags from DB and Courses catalog)
+  // 1. Tải dữ liệu danh mục (thẻ ngữ nghĩa và danh sách môn học)
   useEffect(() => {
     let isMounted = true;
     Promise.all([
@@ -67,7 +68,7 @@ export const WorkflowListPage: React.FC = () => {
     };
   }, []);
 
-  // 2. Fetch workflows and map real data
+  // 2. Tải danh sách workflow và ánh xạ mã môn, thẻ, công nghệ
   useEffect(() => {
     let isMounted = true;
     const fetchWfs = async () => {
@@ -77,7 +78,7 @@ export const WorkflowListPage: React.FC = () => {
         if (isMounted && res && res.items) {
           const tagMap = getSemanticTagMap(allTags);
           const mapped: SharedWorkflow[] = res.items.map((item) => {
-            // Map course code
+            // Ánh xạ mã môn học
             const matchedCourse = coursesList.find(
               (c: any) =>
                 c.id === item.courseId ||
@@ -90,13 +91,13 @@ export const WorkflowListPage: React.FC = () => {
               (matchedCourse as any)?.courseCode ||
               (item.courseId === 61 ? 'SWP391' : item.courseId === 30 ? 'PRN231' : item.courseId === 49 ? 'SEP490' : item.courseId ? `COURSE-${item.courseId}` : 'GENERAL');
 
-            // Map tags
+            // Ánh xạ danh sách thẻ
             const tags = resolveTagNames(item.semanticTagIds, tagMap);
             if (tags.length === 0) {
               tags.push(t("Quy trình học tập"), courseCode);
             }
 
-            // Derive category & tool/tech
+            // Suy luận danh mục và công nghệ dựa trên tiêu đề
             let category = tags[0] || t("Phương pháp học tập");
             const titleLower = item.title.toLowerCase();
             let technology = t("Quy trình chuẩn");
@@ -169,6 +170,7 @@ export const WorkflowListPage: React.FC = () => {
     };
   }, [searchQuery, coursesList, allTags]);
 
+  // Bật/tắt bookmark lưu quy trình
   const toggleBookmark = async (id: string, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -204,6 +206,7 @@ export const WorkflowListPage: React.FC = () => {
     }
   };
 
+  // Trả về màu sắc và biểu tượng theo danh mục quy trình
   const getCategoryTheme = (category?: string) => {
     const cat = category?.toLowerCase() || '';
     if (cat.includes('đồ họa') || cat.includes('ui/ux') || cat.includes('thiết kế')) {
@@ -236,18 +239,18 @@ export const WorkflowListPage: React.FC = () => {
     };
   };
 
-  // Unique courses for filter dropdown
+  // Danh sách mã môn duy nhất cho dropdown Filter
   const uniqueCourses = useMemo(() => {
     const set = new Set<string>();
     workflows.forEach((w) => {
       if (w.courseCode) set.add(w.courseCode);
     });
-    // Add popular cross-major courses
+    // Bổ sung các môn phổ biến liên ngành
     ['SWP391', 'SEP490', 'MKT101', 'GRA201', 'DBI202', 'LAW101', 'PRN231', 'MAS291'].forEach((c) => set.add(c));
     return Array.from(set).sort();
   }, [workflows]);
 
-  // Filtered workflows matching user criteria
+  // Lọc và sắp xếp danh sách quy trình theo tiêu chí người dùng chọn
   const filteredWorkflows = useMemo(() => {
     return workflows
       .filter((wf) => {
@@ -280,7 +283,7 @@ export const WorkflowListPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* 1. Header Section */}
+      {/* 1. Phần tiêu đề trang và nút tạo quy trình */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
@@ -306,9 +309,9 @@ export const WorkflowListPage: React.FC = () => {
         </button>
       </div>
 
-      {/* 2. Search & Filters Unified Toolbar */}
+      {/* 2. Thanh tìm kiếm và Filter hợp nhất */}
       <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-3.5 space-y-3">
-        {/* Search Input */}
+        {/* Ô nhập tìm kiếm */}
         <div className="relative w-full">
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
@@ -320,9 +323,9 @@ export const WorkflowListPage: React.FC = () => {
           />
         </div>
 
-        {/* Filter Controls Row */}
+        {/* Hàng các điều khiển lọc và sắp xếp */}
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-          {/* Tag / Subject Filter Dropdown (All 28 Tags from DB) */}
+          {/* Dropdown lọc theo thẻ / chủ đề */}
           <div className="relative sm:col-span-5">
             <select
               value={selectedTag}
@@ -339,7 +342,7 @@ export const WorkflowListPage: React.FC = () => {
             <ChevronDown className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
           </div>
 
-          {/* Course Dropdown */}
+          {/* Dropdown lọc theo môn học */}
           <div className="relative sm:col-span-4">
             <select
               value={selectedCourse}
@@ -356,7 +359,7 @@ export const WorkflowListPage: React.FC = () => {
             <ChevronDown className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
           </div>
 
-          {/* Sort Dropdown */}
+          {/* Dropdown sắp xếp */}
           <div className="relative sm:col-span-3">
             <select
               value={sortBy}
@@ -372,7 +375,7 @@ export const WorkflowListPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 3. Workflow List Grid (2 Columns) */}
+      {/* 3. Lưới danh sách quy trình (2 cột) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {isLoading ? (
           <div className="col-span-2 p-16 text-center text-slate-400 text-xs bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
@@ -402,7 +405,7 @@ export const WorkflowListPage: React.FC = () => {
                 key={wf.id}
                 className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-5 flex flex-col justify-between hover:border-slate-300 hover:shadow-xs transition-all"
               >
-                {/* Top Row: Badges & Bookmark */}
+                {/* Hàng trên: Huy hiệu danh mục, mã môn và bookmark */}
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -443,7 +446,7 @@ export const WorkflowListPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Title & Description */}
+                  {/* Tiêu đề và mô tả quy trình */}
                   <div>
                     <Link
                       to={`/workflows/${wf.id}`}
@@ -456,7 +459,7 @@ export const WorkflowListPage: React.FC = () => {
                     </p>
                   </div>
 
-                  {/* Tags Pill Row */}
+                  {/* Hàng thẻ chủ đề */}
                   {wf.tags && wf.tags.length > 0 && (
                     <div className="flex items-center gap-1.5 flex-wrap pt-1">
                       {wf.tags.slice(0, 3).map((tag) => (
@@ -471,7 +474,7 @@ export const WorkflowListPage: React.FC = () => {
                   )}
                 </div>
 
-                {/* Footer Row: Steps Count, Author & Action */}
+                {/* Chân thẻ: Số bước, tác giả và liên kết chi tiết */}
                 <div className="pt-4 border-t border-slate-100 dark:border-slate-800 mt-4 space-y-3">
                   <div className="flex items-center justify-between text-xs text-slate-500">
                     <div className="flex items-center gap-1.5 font-medium">
@@ -511,7 +514,7 @@ export const WorkflowListPage: React.FC = () => {
         )}
       </div>
 
-      {/* 4. Modal create workflow */}
+      {/* 4. Modal tạo quy trình mới */}
       <CreateWorkflowModal
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}

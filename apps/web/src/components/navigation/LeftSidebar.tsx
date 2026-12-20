@@ -25,6 +25,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { extractStudentIdFromEmail } from '../../utils/fptEmailValidator';
 import { notificationApi } from '../../services/api/studentApi';
 
+// Cấu hình một mục điều hướng trên thanh bên trái
 interface NavItemConfig {
   name: string;
   path: string;
@@ -39,6 +40,7 @@ interface NavItemConfig {
   };
 }
 
+// Props cho thanh điều hướng bên trái LeftSidebar
 export interface LeftSidebarProps {
   isPinned?: boolean;
   isExpanded?: boolean;
@@ -46,6 +48,7 @@ export interface LeftSidebarProps {
   onHoverChange?: (hovered: boolean) => void;
 }
 
+// Component thanh điều hướng bên trái hỗ trợ ghim mở rộng, thu gọn và phím tắt Ctrl+[
 export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   isPinned: externalPinned,
   isExpanded: externalExpanded,
@@ -55,7 +58,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   const { currentUser } = useAuth();
   const { t } = useLanguage();
 
-  // Internal state fallback if not controlled by parent layout
+  // State nội bộ dự phòng khi không được điều khiển từ layout cha
   const [internalPinned, setInternalPinned] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return localStorage.getItem('fhub_sidebar_pinned') === 'true';
@@ -65,7 +68,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   const isPinned = externalPinned !== undefined ? externalPinned : internalPinned;
   const isExpanded = externalExpanded !== undefined ? externalExpanded : (isPinned || internalHovered);
 
-  // Dynamic badges (e.g. unread notifications)
+  // Huy hiệu số lượng động (ví dụ: thông báo chưa đọc)
   const [unreadNotifications, setUnreadNotifications] = useState<number>(0);
 
   useEffect(() => {
@@ -99,7 +102,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
     }
   }, [externalTogglePin]);
 
-  // Keyboard shortcut (Ctrl + [ or Cmd + [) to toggle Pin
+  // Phím tắt (Ctrl + [ hoặc Cmd + [) để bật/tắt ghim sidebar
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -149,7 +152,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
     ? `/profile/${currentUser.id}`
     : '/profile';
 
-  // Colorful Academic Themes for Navigation Items
+  // Bảng màu học thuật cho các mục điều hướng chính
   const mainNav: NavItemConfig[] = [
     {
       name: t('nav.globalFeed', 'Global Feed'),
@@ -358,7 +361,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
     typeof window !== 'undefined' &&
     navigator.platform?.toUpperCase().indexOf('MAC') >= 0;
 
-  // Render a Single Navigation Item
+  // Render một mục điều hướng đơn lẻ
   const renderNavItem = (item: NavItemConfig) => {
     const Icon = item.icon;
 
@@ -380,7 +383,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
         {({ isActive }) => (
           <>
             <div className="flex items-center gap-2.5 min-w-0">
-              {/* Pastel Icon Badge */}
+              {/* Huy hiệu icon màu pastel */}
               <div
                 className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-all duration-200 ${
                   isActive
@@ -391,7 +394,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 <Icon className="w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110" />
               </div>
 
-              {/* Text Label: visible only when expanded */}
+              {/* Nhãn văn bản: chỉ hiển thị khi sidebar mở rộng */}
               {isExpanded && (
                 <span
                   className={`truncate transition-all duration-200 whitespace-nowrap ${
@@ -408,7 +411,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
               )}
             </div>
 
-            {/* Pill Badge (Expanded Mode) */}
+            {/* Huy hiệu số đếm (chế độ mở rộng) */}
             {isExpanded && item.badge !== undefined && (
               <span
                 className={`ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold shrink-0 transition-colors ${
@@ -421,7 +424,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
               </span>
             )}
 
-            {/* Notification Pulse Dot (Collapsed Mode) */}
+            {/* Chấm nhấp nháy thông báo (chế độ thu gọn) */}
             {!isExpanded && item.badge !== undefined && (
               <span className="absolute top-1 right-1 flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-violet-400 opacity-75"></span>
@@ -429,7 +432,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
               </span>
             )}
 
-            {/* Floating Tooltip: Strictly ONLY displayed in Collapsed Mode */}
+            {/* Tooltip nổi: chỉ hiển thị khi sidebar đang thu gọn */}
             {!isExpanded && (
               <div className="absolute left-full ml-3 px-2.5 py-1 bg-slate-900/95 dark:bg-slate-800/95 text-white text-[11px] font-semibold rounded-lg shadow-xl opacity-0 group-hover:opacity-100 pointer-events-none transition-all duration-150 whitespace-nowrap z-50 translate-x-1 group-hover:translate-x-0 flex items-center gap-1.5 border border-slate-700/50">
                 <span>{item.name}</span>
@@ -461,9 +464,9 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           : undefined,
       }}
     >
-      {/* 1. Middle Section: Scrollable Navigation Menu (Starts immediately below header, no logo) */}
+      {/* 1. Phần giữa: Menu điều hướng cuộn được (nằm ngay dưới Header, không có logo) */}
       <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden pt-2 pb-2 px-1.5 space-y-2.5">
-        {/* Section A: MAIN NAVIGATION */}
+        {/* Nhóm A: Điều hướng chính */}
         <div>
           {isExpanded && (
             <h4 className="px-2 text-[9px] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1 whitespace-nowrap">
@@ -475,10 +478,10 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           </nav>
         </div>
 
-        {/* Divider */}
+        {/* Đường phân cách */}
         <div className="h-px bg-slate-100 dark:bg-slate-800/80 my-1 mx-1.5" />
 
-        {/* Section B: COMMUNICATION */}
+        {/* Nhóm B: Giao tiếp & Cộng đồng */}
         <div>
           {isExpanded && (
             <h4 className="px-2 text-[9px] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1 whitespace-nowrap">
@@ -490,10 +493,10 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           </nav>
         </div>
 
-        {/* Divider */}
+        {/* Đường phân cách */}
         <div className="h-px bg-slate-100 dark:bg-slate-800/80 my-1 mx-1.5" />
 
-        {/* Section C: PERSONAL */}
+        {/* Nhóm C: Cá nhân */}
         <div>
           {isExpanded && (
             <h4 className="px-2 text-[9px] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1 whitespace-nowrap">
@@ -506,7 +509,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
         </div>
       </div>
 
-      {/* 2. Bottom Section: Expand / Collapse / Pin Toggle Button (Fixed at bottom) */}
+      {/* 2. Phần đáy: Nút mở rộng / thu gọn / ghim sidebar (cố định ở dưới) */}
       <div className="shrink-0 p-2 border-t border-slate-100 dark:border-slate-800/80 bg-white dark:bg-slate-900">
         <button
           type="button"

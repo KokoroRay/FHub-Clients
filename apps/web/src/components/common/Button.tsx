@@ -2,6 +2,7 @@ import React from 'react';
 import { Loader2 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 
+// Props cho component nút bấm Button
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'success';
   size?: 'sm' | 'md' | 'lg';
@@ -10,6 +11,7 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   rightIcon?: React.ReactNode;
 }
 
+// Component nút bấm dùng chung hỗ trợ trạng thái tải và icon trái/phải
 export const Button: React.FC<ButtonProps> = ({
   children,
   variant = 'primary',

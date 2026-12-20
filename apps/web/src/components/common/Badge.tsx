@@ -1,6 +1,7 @@
 import React from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 
+// Props cho component nhãn Badge
 export interface BadgeProps {
   children: React.ReactNode;
   variant?: 'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'neutral' | 'purple' | 'info';
@@ -9,6 +10,7 @@ export interface BadgeProps {
   className?: string;
 }
 
+// Component hiển thị nhãn trạng thái/thẻ với nhiều biến thể và kích thước
 export const Badge: React.FC<BadgeProps> = ({
   children,
   variant = 'primary',

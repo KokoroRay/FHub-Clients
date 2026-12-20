@@ -33,6 +33,7 @@ import {
 import { IMAGE_ACCEPT, validateImage, normalizeMediaUrl } from '../../utils/mediaUtils';
 import { useAuth } from '../../context/AuthContext';
 
+// Trang quản lý tin tức & thông báo nhà trường (dành cho School Representative / Admin)
 export const NewsManagementPage: React.FC = () => {
   const { locale, t } = useLanguage();
   const { currentUser } = useAuth();
@@ -44,7 +45,7 @@ export const NewsManagementPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
-  // Modals
+  // State đóng/mở các Modal
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -53,7 +54,7 @@ export const NewsManagementPage: React.FC = () => {
   const [detailLoading, setDetailLoading] = useState(false);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
 
-  // Form states
+  // State cho biểu mẫu tạo/sửa tin tức
   const [formData, setFormData] = useState<ArticleRequest>({
     title: '',
     summary: '',
@@ -72,6 +73,7 @@ export const NewsManagementPage: React.FC = () => {
   const pendingCoverFile = useRef<File | null>(null);
   const originalCoverUrlRef = useRef<string>('');
 
+  // Tải danh sách bản tin theo từ khóa tìm kiếm và bộ lọc trạng thái
   const fetchNews = async () => {
     setIsLoading(true);
     try {
@@ -89,15 +91,18 @@ export const NewsManagementPage: React.FC = () => {
     }
   };
 
+  // Tự động tải lại danh sách khi bộ lọc trạng thái thay đổi
   useEffect(() => {
     fetchNews();
   }, [statusFilter]);
 
+  // Xử lý submit thanh tìm kiếm
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     fetchNews();
   };
 
+  // Thu hồi blob URL tạm và đặt lại state ảnh bìa
   const resetCoverState = () => {
     if (formData.coverImageUrl && formData.coverImageUrl.startsWith('blob:')) {
       URL.revokeObjectURL(formData.coverImageUrl);
@@ -106,6 +111,7 @@ export const NewsManagementPage: React.FC = () => {
     originalCoverUrlRef.current = '';
   };
 
+  // Kiểm tra ảnh hợp lệ và tạo URL xem trước cho ảnh bìa
   const handleSelectCover = (file?: File) => {
     if (!file || formSubmitting || isUploadingCover) return;
     try {
@@ -124,6 +130,7 @@ export const NewsManagementPage: React.FC = () => {
     }
   };
 
+  // Gỡ bỏ ảnh bìa hiện tại (xóa media trên server nếu cần)
   const handleRemoveCover = () => {
     const currentCover = formData.coverImageUrl || '';
     if (currentCover.startsWith('blob:')) {
@@ -135,6 +142,7 @@ export const NewsManagementPage: React.FC = () => {
     setFormData((prev) => ({ ...prev, coverImageUrl: '' }));
   };
 
+  // Mở Modal tạo bản tin mới và reset form
   const openCreateModal = () => {
     resetCoverState();
     setFormError(null);
@@ -150,6 +158,7 @@ export const NewsManagementPage: React.FC = () => {
     setIsCreateOpen(true);
   };
 
+  // Tải tệp ảnh bìa đang chờ lên storage nếu có
   const uploadPendingCoverToR2 = async (): Promise<string> => {
     let finalCoverUrl = formData.coverImageUrl || '';
     if (pendingCoverFile.current) {
@@ -168,6 +177,7 @@ export const NewsManagementPage: React.FC = () => {
     return finalCoverUrl;
   };
 
+  // Kiểm tra hợp lệ, tải ảnh và gọi API tạo bản tin mới
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (formSubmitting || isUploadingCover || isUploadingContent) return;
@@ -209,6 +219,7 @@ export const NewsManagementPage: React.FC = () => {
     }
   };
 
+  // Tải chi tiết bản tin và mở Modal chỉnh sửa
   const openEditModal = async (item: ArticleListItem) => {
     resetCoverState();
     setFormError(null);
@@ -235,6 +246,7 @@ export const NewsManagementPage: React.FC = () => {
     }
   };
 
+  // Kiểm tra hợp lệ, cập nhật ảnh/nội dung và gọi API lưu bản tin (kèm ETag version)
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedNews || formSubmitting || isUploadingCover || isUploadingContent) return;
@@ -287,11 +299,13 @@ export const NewsManagementPage: React.FC = () => {
     }
   };
 
+  // Mở Modal xác nhận xóa bản tin
   const openDeleteModal = (item: ArticleListItem) => {
     setSelectedNews(item);
     setIsDeleteOpen(true);
   };
 
+  // Gọi API xóa bản tin theo ID và version
   const handleDelete = async () => {
     if (!selectedNews) return;
     setFormSubmitting(true);
@@ -308,6 +322,7 @@ export const NewsManagementPage: React.FC = () => {
     }
   };
 
+  // Tải chi tiết bản tin và mở Modal xem trước
   const viewDetail = async (item: ArticleListItem) => {
     setSelectedNews(item);
     setDetailLoading(true);
@@ -322,6 +337,7 @@ export const NewsManagementPage: React.FC = () => {
     }
   };
 
+  // Render khu vực chọn/kéo thả ảnh bìa trong Modal tạo và sửa
   const renderCoverUploader = () => {
     const previewSrc = formData.coverImageUrl
       ? formData.coverImageUrl.startsWith('blob:')
@@ -420,7 +436,7 @@ export const NewsManagementPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Page header: shared neutral surface and primary blue actions. */}
+      {/* Phần đầu trang và các nút thao tác */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
@@ -476,7 +492,7 @@ export const NewsManagementPage: React.FC = () => {
         </div>
       )}
 
-      {/* Metrics Row */}
+      {/* Hàng thẻ thống kê số lượng bản tin */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card>
           <CardBody className="p-4 flex items-center gap-3">
@@ -519,7 +535,7 @@ export const NewsManagementPage: React.FC = () => {
         </Card>
       </div>
 
-      {/* Search & Filters */}
+      {/* Thanh tìm kiếm và Filter theo trạng thái */}
       <Card>
         <CardBody className="p-4 flex flex-col sm:flex-row gap-3 items-center justify-between">
           <form onSubmit={handleSearchSubmit} className="flex-1 w-full flex items-center gap-2">
@@ -554,7 +570,7 @@ export const NewsManagementPage: React.FC = () => {
         </CardBody>
       </Card>
 
-      {/* News Articles List */}
+      {/* Bảng danh sách bản tin chính thức */}
       <Card>
         <CardHeader>
           <h3 className="font-bold text-sm text-slate-800">{t('Danh Sách Bản Tin Chính Thức')}</h3>
@@ -672,7 +688,7 @@ export const NewsManagementPage: React.FC = () => {
         </CardBody>
       </Card>
 
-      {/* CREATE MODAL */}
+      {/* Modal tạo bản tin mới */}
       <Modal
         size="xl"
         isOpen={isCreateOpen}
@@ -752,7 +768,7 @@ export const NewsManagementPage: React.FC = () => {
         </form>
       </Modal>
 
-      {/* EDIT MODAL */}
+      {/* Modal chỉnh sửa bản tin */}
       <Modal
         size="xl"
         isOpen={isEditOpen}
@@ -831,7 +847,7 @@ export const NewsManagementPage: React.FC = () => {
         </form>
       </Modal>
 
-      {/* DELETE MODAL */}
+      {/* Modal xác nhận xóa bản tin */}
       <Modal
         isOpen={isDeleteOpen}
         onClose={() => setIsDeleteOpen(false)}
@@ -857,7 +873,7 @@ export const NewsManagementPage: React.FC = () => {
         </div>
       </Modal>
 
-      {/* DETAIL MODAL */}
+      {/* Modal xem chi tiết bản tin */}
       <Modal
         size="lg"
         isOpen={isDetailOpen}

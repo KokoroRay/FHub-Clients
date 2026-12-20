@@ -6,18 +6,19 @@ import { ThemeToggle } from '../components/common/ThemeToggle';
 import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
 import { useLanguage } from '../context/LanguageContext';
 
+// Layout dành cho các trang xác thực (đăng nhập, đăng ký, quên mật khẩu)
 export const AuthLayout: React.FC = () => {
   const { isAuthenticated } = useAuth();
   const { t } = useLanguage();
 
-  // If already authenticated, redirect to main portal
+  // Nếu đã đăng nhập, chuyển hướng về trang chủ
   if (isAuthenticated) {
     return <Navigate to="/" replace />;
   }
 
   return (
     <div className="min-h-screen bg-[#F8F9FF] dark:bg-slate-950 flex flex-col justify-between font-sans selection:bg-blue-100 selection:text-blue-900 relative">
-      {/* 1. Top Header Bar */}
+      {/* 1. Thanh đầu trang */}
       <header className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
         <Link to="/landing" className="flex items-center gap-3 group">
           <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 shadow-xs border border-slate-200/80 dark:border-slate-800 flex items-center justify-center p-1.5 transition-transform group-hover:scale-105">
@@ -38,19 +39,19 @@ export const AuthLayout: React.FC = () => {
           </div>
         </Link>
 
-        {/* Right Switchers */}
+        {/* Bộ chuyển đổi giao diện và ngôn ngữ bên phải */}
         <div className="flex items-center gap-2 sm:gap-3">
           <ThemeToggle size="sm" />
           <LanguageSwitcher variant="compact" />
         </div>
       </header>
 
-      {/* 2. Main Content */}
+      {/* 2. Nội dung chính */}
       <main className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 my-auto flex justify-center">
         <Suspense fallback={<LoadingFallback />}><Outlet /></Suspense>
       </main>
 
-      {/* 3. Footer */}
+      {/* 3. Chân trang */}
       <footer className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-4 text-center text-xs text-slate-400 dark:text-slate-600">
         © {new Date().getFullYear()} FHub - {t("FPT University Academic Social Network")}
       </footer>

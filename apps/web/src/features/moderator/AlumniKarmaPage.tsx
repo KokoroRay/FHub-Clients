@@ -25,6 +25,7 @@ import { CreateWorkflowModal } from '../workflows/CreateWorkflowModal';
 
 type AlumniTab = 'workflows' | 'articles' | 'questions';
 
+// Trang trung tâm đóng góp tri thức ngành dành cho Cựu sinh viên (Alumni Hub)
 export const AlumniKarmaPage: React.FC = () => {
   const { formatDate, t } = useLanguage();
   const { currentUser } = useAuth();
@@ -37,16 +38,17 @@ export const AlumniKarmaPage: React.FC = () => {
   const [careerArticles, setCareerArticles] = useState<any[]>([]);
   const [questions, setQuestions] = useState<any[]>([]);
 
-  // UC21.1 Create Industry Workflow Modal
+  // State Modal tạo quy trình thực tế ngành (UC21.1)
   const [isWorkflowModalOpen, setIsWorkflowModalOpen] = useState(false);
 
-  // UC21.3 Answer Question as Alumni Expert Modal
+  // State Modal trả lời câu hỏi với tư cách Chuyên gia Cựu sinh viên (UC21.3)
   const [selectedQuestion, setSelectedQuestion] = useState<any | null>(null);
   const [industryContext, setIndustryContext] = useState('');
   const [expertAnswerBody, setExpertAnswerBody] = useState('');
   const [submittingAnswer, setSubmittingAnswer] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
+  // Tải đồng thời danh sách Industry Workflows, bài viết nghề nghiệp và câu hỏi mới
   const fetchAllData = async () => {
     setLoading(true);
     try {
@@ -64,10 +66,12 @@ export const AlumniKarmaPage: React.FC = () => {
     }
   };
 
+  // Tải dữ liệu ban đầu khi mở trang
   useEffect(() => {
     fetchAllData();
   }, []);
 
+  // Mở Modal trả lời chuyên gia cho câu hỏi được chọn
   const handleOpenExpertAnswer = (q: any) => {
     setSelectedQuestion(q);
     setIndustryContext('');
@@ -75,6 +79,7 @@ export const AlumniKarmaPage: React.FC = () => {
     setFeedback(null);
   };
 
+  // Gửi câu trả lời Chuyên gia Cựu sinh viên qua API
   const handleSubmitExpertAnswer = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedQuestion || !expertAnswerBody.trim()) return;
@@ -109,7 +114,7 @@ export const AlumniKarmaPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
+      {/* Phần tiêu đề trang và nút làm mới */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
@@ -157,9 +162,9 @@ export const AlumniKarmaPage: React.FC = () => {
         </div>
       )}
 
-      {/* 3 Core UC21 Action Cards */}
+      {/* 3 thẻ hành động cốt lõi của UC21 */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* UC21.1: Create Industry Workflow */}
+        {/* UC21.1: Tạo Quy trình Thực tế Ngành */}
         <Card className="border-emerald-200/80 dark:border-emerald-900/60 hover:shadow-md transition-shadow">
           <CardBody className="p-5 flex flex-col justify-between gap-4">
             <div className="space-y-2">
@@ -192,7 +197,7 @@ export const AlumniKarmaPage: React.FC = () => {
           </CardBody>
         </Card>
 
-        {/* UC21.2: Create Career and Industry Article */}
+        {/* UC21.2: Tạo Bài viết Nghề nghiệp & Ngành */}
         <Card className="border-amber-200/80 dark:border-amber-900/60 hover:shadow-md transition-shadow">
           <CardBody className="p-5 flex flex-col justify-between gap-4">
             <div className="space-y-2">
@@ -226,7 +231,7 @@ export const AlumniKarmaPage: React.FC = () => {
           </CardBody>
         </Card>
 
-        {/* UC21.3: Answer Questions as an Alumni Expert */}
+        {/* UC21.3: Giải đáp câu hỏi với tư cách Chuyên gia */}
         <Card className="border-blue-200/80 dark:border-blue-900/60 hover:shadow-md transition-shadow">
           <CardBody className="p-5 flex flex-col justify-between gap-4">
             <div className="space-y-2">
@@ -260,7 +265,7 @@ export const AlumniKarmaPage: React.FC = () => {
         </Card>
       </div>
 
-      {/* Tab Switcher */}
+      {/* Thanh chuyển đổi giữa các Tab */}
       <div className="flex flex-wrap items-center gap-2 bg-white dark:bg-slate-900 p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xs">
         <button
           onClick={() => setActiveTab('workflows')}
@@ -299,7 +304,7 @@ export const AlumniKarmaPage: React.FC = () => {
         </button>
       </div>
 
-      {/* Tab Content */}
+      {/* Nội dung tương ứng với Tab đang chọn */}
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
@@ -461,7 +466,7 @@ export const AlumniKarmaPage: React.FC = () => {
         </CardBody>
       </Card>
 
-      {/* UC21.1 Modal: Create Industry Workflow */}
+      {/* Modal UC21.1: Tạo Industry Workflow */}
       <CreateWorkflowModal
         isOpen={isWorkflowModalOpen}
         onClose={() => setIsWorkflowModalOpen(false)}
@@ -475,7 +480,7 @@ export const AlumniKarmaPage: React.FC = () => {
         }}
       />
 
-      {/* UC21.3 Modal: Answer Question as Alumni Expert */}
+      {/* Modal UC21.3: Trả lời câu hỏi với tư cách Alumni Expert */}
       <Modal
         isOpen={Boolean(selectedQuestion)}
         onClose={() => setSelectedQuestion(null)}

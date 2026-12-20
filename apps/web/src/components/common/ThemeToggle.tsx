@@ -3,12 +3,14 @@ import { Sun, Moon } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 
+// Props cho nút chuyển đổi giao diện Sáng / Tối
 interface ThemeToggleProps {
   className?: string;
   size?: 'sm' | 'md' | 'lg';
   showLabel?: boolean;
 }
 
+// Component nút bấm chuyển đổi giữa giao diện sáng (Light) và tối (Dark)
 export const ThemeToggle: React.FC<ThemeToggleProps> = ({
   className = '',
   size = 'md',

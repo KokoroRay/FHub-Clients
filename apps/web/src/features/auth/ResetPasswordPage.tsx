@@ -4,9 +4,11 @@ import { useNavigate } from 'react-router-dom';
 import { Lock, ArrowLeft, ArrowRight, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
 import { authApi } from '../../services/api/adminApi';
 
+// Trang đặt lại mật khẩu mới sau khi đã xác thực mã OTP
 export const ResetPasswordPage: React.FC = () => {
   const navigate = useNavigate();
   const { t } = useLanguage();
+  // State cho form mật khẩu mới và trạng thái xử lý
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -17,6 +19,7 @@ export const ResetPasswordPage: React.FC = () => {
   const email = sessionStorage.getItem('fhub_reset_email') || '';
   const otpCode = sessionStorage.getItem('fhub_reset_otp') || '';
 
+  // Kiểm tra hợp lệ và gọi API đặt lại mật khẩu mới
   const handleConfirmNewPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPassword || newPassword.length < 6) {
@@ -57,7 +60,7 @@ export const ResetPasswordPage: React.FC = () => {
   return (
     <div className="w-full max-w-lg mx-auto space-y-6">
       <div className="bg-white rounded-2xl shadow-xl border border-slate-200/80 p-8 sm:p-10 space-y-6">
-        {/* Header with Back button */}
+        {/* Phần đầu trang kèm nút quay lại */}
         <div className="flex items-center justify-between">
           <button
             type="button"
@@ -137,7 +140,7 @@ export const ResetPasswordPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Button: "Confirm New Password" */}
+          {/* Nút xác nhận mật khẩu mới */}
           <button
             type="submit"
             disabled={isLoading || isSuccess}

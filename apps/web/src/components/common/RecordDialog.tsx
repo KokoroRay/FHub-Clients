@@ -4,9 +4,10 @@ import { Button } from './Button';
 import { Input, Textarea, Select } from './Input';
 import { useLanguage } from '../../context/LanguageContext';
 
+// Định nghĩa cấu trúc một trường dữ liệu trong hộp thoại bản ghi
 export type RecordField = { key: string; label: string; value: string; readOnly?: boolean; multiline?: boolean; type?: 'text' | 'number' | 'email'; options?: string[] };
 
-/** Shared metadata form and detail view for administration records. */
+// Form metadata và hộp thoại xem/sửa chi tiết dùng chung cho các bản ghi quản trị
 export function RecordDialog({ title, fields, onClose, onSave }: {
   title: string; fields: RecordField[]; onClose: () => void;
   onSave?: (values: Record<string, string>) => Promise<void>;

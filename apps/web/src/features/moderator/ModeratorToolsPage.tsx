@@ -51,23 +51,24 @@ import { useRealtime } from '../../context/RealtimeContext';
 import { RecordDialog } from '../../components/common/RecordDialog';
 
 
+// Tách các URL hình ảnh ra khỏi chuỗi Markdown và trả về văn bản sạch
 function extractMediaUrlsFromMarkdown(markdown?: string): { cleanText: string; imageUrls: string[] } {
   if (!markdown) return { cleanText: '', imageUrls: [] };
   const imageUrls: string[] = [];
 
-  // Match ![alt](url)
+  // Tìm cú pháp ![alt](url)
   let cleanText = markdown.replace(/!\[.*?\]\((https?:\/\/[^\s\)]+)\)/g, (_, url) => {
     if (!imageUrls.includes(url)) imageUrls.push(url);
     return '';
   });
 
-  // Match [image.png](url) or similar media links
+  // Tìm liên kết tệp ảnh dạng [image.png](url)
   cleanText = cleanText.replace(/\[([^\]]+?\.(?:png|jpg|jpeg|webp|gif))\]\((https?:\/\/[^\s\)]+)\)/gi, (_, _fn, url) => {
     if (!imageUrls.includes(url)) imageUrls.push(url);
     return '';
   });
 
-  // Match bare image URLs
+  // Tìm các URL ảnh trần
   cleanText = cleanText.replace(/(https?:\/\/[^\s\)]+?\.(?:png|jpg|jpeg|webp|gif))/gi, (match) => {
     if (!imageUrls.includes(match)) imageUrls.push(match);
     return '';
@@ -76,12 +77,13 @@ function extractMediaUrlsFromMarkdown(markdown?: string): { cleanText: string; i
   return { cleanText: cleanText.trim(), imageUrls };
 }
 
+// Trang công cụ điều hành viên (kiểm duyệt AI, báo cáo vi phạm, kiểm duyệt trực tiếp, cảnh cáo)
 export const ModeratorToolsPage: React.FC = () => {
   const { locale, t } = useLanguage();
   const { on } = useRealtime();
   const [activeTab, setActiveTab] = useState<'ai-moderation' | 'reports' | 'moderation' | 'warnings'>('ai-moderation');
 
-  // AI Moderation & Appeals Queue State
+  // State hàng đợi kiểm duyệt AI và kháng cáo
   const [aiQueue, setAiQueue] = useState<ModerationQueueItemDto[]>([]);
   const [aiQueueLoading, setAiQueueLoading] = useState(false);
   const [aiFilterStatus, setAiFilterStatus] = useState<string>('APPEAL_PENDING');
@@ -92,6 +94,7 @@ export const ModeratorToolsPage: React.FC = () => {
   const [decisionNote, setDecisionNote] = useState('');
   const [isDeciding, setIsDeciding] = useState(false);
 
+  // Tải hàng đợi kiểm duyệt AI theo trạng thái lọc
   const fetchAiQueue = async () => {
     setAiQueueLoading(true);
     try {
@@ -105,6 +108,7 @@ export const ModeratorToolsPage: React.FC = () => {
     }
   };
 
+  // Gửi quyết định phê duyệt hoặc từ chối nội dung trong hàng đợi AI
   const handleDecisionSubmit = async () => {
     if (!selectedAiItem) return;
     setIsDeciding(true);
@@ -120,7 +124,7 @@ export const ModeratorToolsPage: React.FC = () => {
     }
   };
 
-  // Reports Queue State
+  // State hàng đợi báo cáo vi phạm
   const [reports, setReports] = useState<ContentReportItem[]>([]);
   const [reportsLoading, setReportsLoading] = useState(false);
   const [reportFilterStatus, setReportFilterStatus] = useState<string>('PENDING');
@@ -133,7 +137,7 @@ export const ModeratorToolsPage: React.FC = () => {
   const [actionReason, setActionReason] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
 
-  // Direct Content Moderation State
+  // State kiểm duyệt nội dung trực tiếp
   const [targetType, setTargetType] = useState<'QUESTION' | 'ARTICLE' | 'ANSWER' | 'COMMENT'>('QUESTION');
   const [targetId, setTargetId] = useState('');
   const [targetNodeId, setTargetNodeId] = useState('1');
@@ -141,7 +145,7 @@ export const ModeratorToolsPage: React.FC = () => {
   const [actionFeedback, setActionFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
 
-  // Issue Warning State
+  // State phát lệnh cảnh cáo người dùng
   const [warnUserId, setWarnUserId] = useState('');
   const [warnType, setWarnType] = useState('ACADEMIC_MISCONDUCT');
   const [warnMessage, setWarnMessage] = useState('');
@@ -149,12 +153,12 @@ export const ModeratorToolsPage: React.FC = () => {
   const [warnLoading, setWarnLoading] = useState(false);
   const [warnFeedback, setWarnFeedback] = useState<string | null>(null);
 
-  // Content Moderation List
+  // State danh sách nội dung cộng đồng để kiểm duyệt
   const [contentList, setContentList] = useState<ModerationContentItem[]>([]);
   const [contentListLoading, setContentListLoading] = useState(false);
   const [contentDetail, setContentDetail] = useState<{ title: string; fields: import('../../components/common/RecordDialog').RecordField[] } | null>(null);
 
-  // Real Users for Issue Warning Picker & Delete Confirmation
+  // Danh sách người dùng thực tế để chọn gửi cảnh cáo và state xác nhận xóa nội dung
   const [warnUsers, setWarnUsers] = useState<AdminUserDto[]>([]);
   const [warnUsersLoading, setWarnUsersLoading] = useState(false);
   const [warnUserSearch, setWarnUserSearch] = useState('');
@@ -162,6 +166,7 @@ export const ModeratorToolsPage: React.FC = () => {
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; type: string; title?: string } | null>(null);
   const [isDeletingContent, setIsDeletingContent] = useState(false);
 
+  // Tải danh sách tài khoản người dùng phục vụ chọn người nhận cảnh cáo
   const fetchWarnUsers = async () => {
     if (warnUsers.length > 0) return;
     setWarnUsersLoading(true);
@@ -175,7 +180,7 @@ export const ModeratorToolsPage: React.FC = () => {
     }
   };
 
-  // Fetch real content moderation list
+  // Tải danh sách nội dung cộng đồng để kiểm duyệt
   const fetchContentList = async () => {
     setContentListLoading(true);
     try {
@@ -202,7 +207,7 @@ export const ModeratorToolsPage: React.FC = () => {
     }
   }, [activeTab]);
 
-  // Fetch reports on mount or filter change
+  // Tải danh sách báo cáo vi phạm theo trạng thái lọc (dùng dữ liệu mẫu nếu API lỗi)
   const fetchReports = async () => {
     setReportsLoading(true);
     try {
@@ -216,7 +221,7 @@ export const ModeratorToolsPage: React.FC = () => {
       }
     } catch (err) {
       console.warn('Failed to load reports from backend, using fallback demo reports:', err);
-      // Fallback demo reports if backend not reachable
+      // Dữ liệu báo cáo mẫu dự phòng khi không kết nối được backend
       setReports([
         {
           contentReportId: 101,
@@ -252,7 +257,7 @@ export const ModeratorToolsPage: React.FC = () => {
     }
   }, [activeTab, reportFilterStatus]);
 
-  // Handle Process Report
+  // Mở Modal xử lý báo cáo vi phạm
   const handleOpenProcess = (report: ContentReportItem) => {
     setSelectedReport(report);
     setResolutionStatus('RESOLVED');
@@ -262,6 +267,7 @@ export const ModeratorToolsPage: React.FC = () => {
     setIsProcessModalOpen(true);
   };
 
+  // Gửi kết quả xử lý báo cáo vi phạm lên API (có cập nhật lạc quan khi lỗi)
   const handleSubmitProcess = async () => {
     if (!selectedReport) return;
     setIsProcessing(true);
@@ -278,7 +284,7 @@ export const ModeratorToolsPage: React.FC = () => {
       fetchReports();
     } catch (err: any) {
       console.warn('Process report API error:', err);
-      // Optimistic update
+      // Cập nhật lạc quan (optimistic update) vào danh sách local
       setReports((prev) =>
         prev.map((r) =>
           r.contentReportId === selectedReport.contentReportId
@@ -293,7 +299,7 @@ export const ModeratorToolsPage: React.FC = () => {
     }
   };
 
-  // Direct Content Moderation Actions
+  // Thực thi hành động kiểm duyệt trực tiếp (khóa, mở khóa, ẩn, hiện, ghim, bỏ ghim)
   const handleDirectAction = async (action: 'LOCK' | 'UNLOCK' | 'HIDE' | 'UNHIDE' | 'PIN' | 'UNPIN', selectedId = targetId, selectedType: string = targetType) => {
     const cleanId = String(selectedId || '').replace(/^#/, '').trim();
     if (!cleanId) {
@@ -340,7 +346,7 @@ export const ModeratorToolsPage: React.FC = () => {
     }
   };
 
-  // Direct Soft-Delete Content (Question, Article, Workflow, Study Material, Evaluation)
+  // Xóa mềm nội dung vi phạm theo loại (câu hỏi, bài viết, workflow, tài liệu, đánh giá)
   const handleConfirmDeleteContent = async () => {
     if (!deleteTarget) return;
     const cleanId = String(deleteTarget.id).replace(/^#/, '').trim();
@@ -376,7 +382,7 @@ export const ModeratorToolsPage: React.FC = () => {
     }
   };
 
-  // Handle Issue Warning
+  // Gửi lệnh cảnh cáo chính thức tới người dùng
   const handleIssueWarning = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!warnUserId.trim() || !warnMessage.trim()) {
@@ -444,7 +450,7 @@ export const ModeratorToolsPage: React.FC = () => {
         onChange={(t) => setActiveTab(t as any)}
       />
 
-      {/* 0. AI MODERATION & APPEALS TAB */}
+      {/* 0. Tab Kiểm duyệt AI & Kháng cáo */}
       {activeTab === 'ai-moderation' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -625,7 +631,7 @@ export const ModeratorToolsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Decision Confirmation Modal */}
+      {/* Modal xác nhận quyết định phê duyệt / từ chối */}
       <Modal
         isOpen={isDecisionModalOpen}
         onClose={() => setIsDecisionModalOpen(false)}
@@ -665,7 +671,7 @@ export const ModeratorToolsPage: React.FC = () => {
         </div>
       </Modal>
 
-      {/* 1. REPORTS QUEUE TAB */}
+      {/* 1. Tab Hàng đợi báo cáo vi phạm */}
       {activeTab === 'reports' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -759,7 +765,7 @@ export const ModeratorToolsPage: React.FC = () => {
         </div>
       )}
 
-      {/* 2. DIRECT MODERATION TAB */}
+      {/* 2. Tab Kiểm duyệt nội dung trực tiếp */}
       {activeTab === 'moderation' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <Card>
@@ -914,7 +920,7 @@ export const ModeratorToolsPage: React.FC = () => {
             </CardBody>
           </Card>
 
-          {/* Community Content Governance Catalog (3.13.18) */}
+          {/* Danh mục nội dung cộng đồng cần kiểm duyệt (3.13.18) */}
           <Card id="community-content-catalog" className="md:col-span-2">
             <CardHeader>
               <div className="flex items-center justify-between">
@@ -983,7 +989,7 @@ export const ModeratorToolsPage: React.FC = () => {
         </div>
       )}
 
-      {/* 3. ISSUE WARNING TAB */}
+      {/* 3. Tab Phát lệnh cảnh cáo người dùng */}
       {activeTab === 'warnings' && (
         <Card className="max-w-2xl">
           <CardHeader>
@@ -994,7 +1000,7 @@ export const ModeratorToolsPage: React.FC = () => {
           </CardHeader>
           <CardBody className="p-6">
             <form onSubmit={handleIssueWarning} className="space-y-4 text-xs">
-              {/* Searchable real user selector */}
+              {/* Bộ chọn người dùng có tìm kiếm */}
               <div className="space-y-2">
                 <Input
                   label={t("Tìm kiếm người dùng nhận cảnh cáo (Tên, Email hoặc MSSV)")}
@@ -1101,7 +1107,7 @@ export const ModeratorToolsPage: React.FC = () => {
         </Card>
       )}
 
-      {/* PROCESS REPORT MODAL */}
+      {/* Modal xử lý báo cáo vi phạm */}
       <Modal
         isOpen={isProcessModalOpen}
         onClose={() => setIsProcessModalOpen(false)}
@@ -1183,7 +1189,7 @@ export const ModeratorToolsPage: React.FC = () => {
         )}
       </Modal>
 
-      {/* Delete Content Confirmation Modal */}
+      {/* Modal xác nhận xóa nội dung vi phạm */}
       <Modal
         isOpen={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}

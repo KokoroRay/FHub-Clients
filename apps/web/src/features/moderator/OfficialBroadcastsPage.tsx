@@ -14,12 +14,14 @@ import { newsApi } from '../../services/api/contentApi';
 import { campusesApi, majorsApi, CampusDto } from '../../services/api/adminApi';
 import { normalizeMediaUrl } from '../../utils/mediaUtils';
 
+// Thông tin chuyên ngành dùng để lọc đối tượng nhận thông báo
 interface MajorDto {
   majorId: number;
   majorCode?: string;
   majorName: string;
 }
 
+// Dữ liệu hiển thị thống nhất cho Thông báo chính thức và Tin tức nhà trường
 interface Broadcast {
   id: string;
   itemType: 'BROADCAST' | 'NEWS';
@@ -37,6 +39,7 @@ interface Broadcast {
   createdAt: string;
 }
 
+// Trang xem và quản lý Thông báo chính thức & Tin tức từ Nhà trường
 export const OfficialBroadcastsPage: React.FC = () => {
   const { formatDate, t } = useLanguage();
   const { currentUser } = useAuth();
@@ -63,6 +66,7 @@ export const OfficialBroadcastsPage: React.FC = () => {
   const [targetCampus, setTargetCampus] = useState('ALL');
   const [targetMajor, setTargetMajor] = useState('ALL');
 
+  // Ánh xạ ID cơ sở sang thông tin cơ sở để tra cứu nhanh
   const campusMap = useMemo(() => {
     const map = new Map<string, CampusDto>();
     for (const c of campuses) {
@@ -71,6 +75,7 @@ export const OfficialBroadcastsPage: React.FC = () => {
     return map;
   }, [campuses]);
 
+  // Ánh xạ ID chuyên ngành sang thông tin chuyên ngành để tra cứu nhanh
   const majorMap = useMemo(() => {
     const map = new Map<string, MajorDto>();
     for (const m of majors) {
@@ -79,6 +84,7 @@ export const OfficialBroadcastsPage: React.FC = () => {
     return map;
   }, [majors]);
 
+  // Lấy tên hiển thị của cơ sở theo ID hoặc mã
   const getCampusLabel = (campusVal?: string | number | null): string => {
     if (!campusVal || String(campusVal) === 'ALL') return t('Toàn bộ Campus');
     const found = campusMap.get(String(campusVal));
@@ -86,6 +92,7 @@ export const OfficialBroadcastsPage: React.FC = () => {
     return `Campus #${campusVal}`;
   };
 
+  // Lấy tên hiển thị của chuyên ngành theo ID hoặc mã
   const getMajorLabel = (majorVal?: string | number | null): string => {
     if (!majorVal || String(majorVal) === 'ALL') return t('Tất cả chuyên ngành');
     const found = majorMap.get(String(majorVal));
@@ -93,6 +100,7 @@ export const OfficialBroadcastsPage: React.FC = () => {
     return t('Ngành #{p0}', undefined, { p0: majorVal });
   };
 
+  // Tải song song danh sách thông báo chính thức và tin tức đã xuất bản rồi gộp theo thời gian
   const fetchBroadcasts = async (
     loadedCampuses?: CampusDto[],
     loadedMajors?: MajorDto[]
@@ -159,6 +167,7 @@ export const OfficialBroadcastsPage: React.FC = () => {
     }
   };
 
+  // Tải danh sách cơ sở, chuyên ngành và thông báo ban đầu
   useEffect(() => {
     let isMounted = true;
     const init = async () => {
@@ -193,6 +202,7 @@ export const OfficialBroadcastsPage: React.FC = () => {
     };
   }, []);
 
+  // Danh sách lựa chọn cơ sở cho dropdown
   const campusOptions = useMemo(() => {
     const base = [{ value: 'ALL', label: t('Toàn bộ Campus') }];
     if (campuses.length === 0) {
@@ -214,6 +224,7 @@ export const OfficialBroadcastsPage: React.FC = () => {
     ];
   }, [campuses, t]);
 
+  // Danh sách lựa chọn chuyên ngành cho dropdown
   const majorOptions = useMemo(() => {
     const base = [{ value: 'ALL', label: t('Tất cả chuyên ngành') }];
     if (majors.length === 0) {
@@ -228,6 +239,7 @@ export const OfficialBroadcastsPage: React.FC = () => {
     ];
   }, [majors, t]);
 
+  // Mở Modal xem chi tiết và tải nội dung đầy đủ từ API nếu cần
   const openViewDetail = async (bc: Broadcast) => {
     setViewingBroadcast(bc);
     if (bc.itemType === 'BROADCAST' && !bc.id.startsWith('b-')) {
@@ -242,7 +254,7 @@ export const OfficialBroadcastsPage: React.FC = () => {
           });
         }
       } catch {
-        // keep card data
+        // Giữ nguyên dữ liệu tóm tắt trên thẻ nếu tải chi tiết thất bại
       } finally {
         setDetailLoading(false);
       }
@@ -261,13 +273,14 @@ export const OfficialBroadcastsPage: React.FC = () => {
           });
         }
       } catch {
-        // keep card data
+        // Giữ nguyên dữ liệu tóm tắt trên thẻ nếu tải chi tiết thất bại
       } finally {
         setDetailLoading(false);
       }
     }
   };
 
+  // Mở Modal tạo mới thông báo chính thức
   const openCreateModal = () => {
     setEditingBroadcast(null);
     setTitle('');
@@ -279,6 +292,7 @@ export const OfficialBroadcastsPage: React.FC = () => {
     setIsModalOpen(true);
   };
 
+  // Mở Modal chỉnh sửa thông báo chính thức hiện có
   const openEditModal = (bc: Broadcast) => {
     setEditingBroadcast(bc);
     setTitle(bc.title);
@@ -290,6 +304,7 @@ export const OfficialBroadcastsPage: React.FC = () => {
     setIsModalOpen(true);
   };
 
+  // Tạo mới hoặc cập nhật thông báo chính thức (kèm xử lý ảnh trong nội dung)
   const handleSaveBroadcast = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !content.trim() || submitting || isUploadingContent) return;
@@ -309,7 +324,7 @@ export const OfficialBroadcastsPage: React.FC = () => {
       const finalContent = await finalizeContentImages(content.trim(), 'article');
 
       if (editingBroadcast) {
-        // UC23.2: Update Official Broadcast
+        // UC23.2: Cập nhật thông báo chính thức
         const updated = await broadcastApi.updateBroadcast(editingBroadcast.id, {
           title: title.trim(),
           body: finalContent,
@@ -337,7 +352,7 @@ export const OfficialBroadcastsPage: React.FC = () => {
           )
         );
       } else {
-        // UC23.1: Create Official Broadcast with Filters
+        // UC23.1: Tạo thông báo chính thức kèm bộ lọc đối tượng
         const created = await broadcastApi.createBroadcast({
           title: title.trim(),
           body: finalContent,
@@ -413,11 +428,12 @@ export const OfficialBroadcastsPage: React.FC = () => {
     }
   };
 
+  // Xác nhận và xóa thông báo chính thức
   const handleConfirmDelete = async () => {
     if (!deletingBroadcast) return;
     setSubmitting(true);
     try {
-      // UC23.3: Delete Official Broadcast
+      // UC23.3: Xóa thông báo chính thức
       await broadcastApi.deleteBroadcast(deletingBroadcast.id);
     } catch (err) {
       console.warn('Backend broadcast delete notice:', err);
@@ -453,7 +469,7 @@ export const OfficialBroadcastsPage: React.FC = () => {
         )}
       </div>
 
-      {/* Broadcasts & Official Announcements List (UC19.2) */}
+      {/* Danh sách Thông báo chính thức & Tin tức nhà trường (UC19.2) */}
       <div className="space-y-4">
         {loading ? (
           <div className="bg-white dark:bg-slate-900 rounded-2xl p-12 text-center text-slate-400 border border-slate-100 dark:border-slate-800 shadow-xs">
@@ -552,7 +568,7 @@ export const OfficialBroadcastsPage: React.FC = () => {
         )}
       </div>
 
-      {/* View Detail Modal (UC19.1) */}
+      {/* Modal xem chi tiết thông báo (UC19.1) */}
       <Modal
         isOpen={Boolean(viewingBroadcast)}
         onClose={() => setViewingBroadcast(null)}
@@ -595,7 +611,7 @@ export const OfficialBroadcastsPage: React.FC = () => {
         )}
       </Modal>
 
-      {/* Create / Edit Broadcast Modal (UC23.1 & UC23.2) */}
+      {/* Modal tạo mới / chỉnh sửa thông báo (UC23.1 & UC23.2) */}
       <Modal
         size="xl"
         isOpen={isModalOpen}
@@ -674,7 +690,7 @@ export const OfficialBroadcastsPage: React.FC = () => {
         </form>
       </Modal>
 
-      {/* Delete Confirmation Modal (UC23.3) */}
+      {/* Modal xác nhận xóa thông báo (UC23.3) */}
       <Modal
         isOpen={Boolean(deletingBroadcast)}
         onClose={() => setDeletingBroadcast(null)}

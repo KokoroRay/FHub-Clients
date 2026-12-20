@@ -1,12 +1,8 @@
 ﻿import { healthApi } from './api/adminApi';
-/**
- * Admin Dashboard & Multi-service Aggregator Client Service.
- * Connects Frontend Admin pages to Backend Aggregator and microservices:
- * - Aggregated Dashboard API (/api/dashboard/stats, /api/governance/dashboard)
- * - Major Curriculum 9-Semester Matrix (/api/majors/:code, /api/majors/:id)
- * - User Role Assignment & Revocation (/api/users/:id/roles, /api/governance-accounts/:id/role)
- */
+// Service tổng hợp dữ liệu cho bảng điều khiển quản trị (Admin Dashboard) và các API quản trị liên quan
+// Kết nối trang quản trị với Backend Aggregator và các microservice (thống kê, ma trận 9 kỳ, phân quyền, nhân sự)
 
+// Dữ liệu tổng hợp cho trang Admin Dashboard
 export interface AdminDashboardData {
   topStats: {
     totalUsers: number;
@@ -79,6 +75,7 @@ export interface AdminDashboardData {
 const rawDashboardBaseUrl = ((import.meta as any).env?.VITE_API_URL || '').trim().replace(/\/+$/, '');
 const API_BASE_URL = rawDashboardBaseUrl === '/api' ? '' : rawDashboardBaseUrl.replace(/\/api$/, '');
 
+// Tạo headers xác thực cho các yêu cầu API quản trị
 function getAdminHeaders(): HeadersInit {
   const token = localStorage.getItem('fhub_token') || sessionStorage.getItem('fhub_token') || localStorage.getItem('access_token');
   const storedUser = localStorage.getItem('fhub_user');
@@ -88,7 +85,7 @@ function getAdminHeaders(): HeadersInit {
       const u = JSON.parse(storedUser);
       if (u.id) userId = u.id.replace(/\D/g, '') || '1';
     } catch {
-      // ignore
+      // Bỏ qua lỗi parse JSON
     }
   }
 
@@ -99,9 +96,7 @@ function getAdminHeaders(): HeadersInit {
   };
 }
 
-/**
- * 1. Fetch Aggregated Admin Dashboard Statistics
- */
+// 1. Lấy và tổng hợp số liệu thống kê cho Admin Dashboard theo khung thời gian
 export async function fetchAdminDashboardStats(timeframe: 'Today' | '7 Days' | '30 Days' = 'Today'): Promise<AdminDashboardData> {
   const headers = getAdminHeaders();
 
@@ -161,7 +156,7 @@ export async function fetchAdminDashboardStats(timeframe: 'Today' | '7 Days' | '
     const allAccounts = [...usersList, ...staffList];
     const totalAccountsCount = totalUsers + totalStaff;
 
-    // Unified Account Lookup Directory for resolving real identities
+    // Bảng tra cứu tài khoản thống nhất để ánh xạ định danh thực
     const accountMap = new Map<string, { email: string; name?: string; role?: string }>();
     accountMap.set('staff_1', { email: 'admin@fhub.com.vn', name: 'System Administrator', role: 'Admin' });
     accountMap.set('user_1', { email: 'admin@fhub.com.vn', name: 'System Administrator', role: 'Admin' });
@@ -299,7 +294,7 @@ export async function fetchAdminDashboardStats(timeframe: 'Today' | '7 Days' | '
       }
     }
 
-    // Real campus distribution based on actual users in database
+    // Phân bố sinh viên theo cơ sở dựa trên dữ liệu người dùng thực tế
     const campusCounts: Record<string, number> = {};
     usersList.forEach((u: any) => {
       const code = (u.campusCode || u.campus || '').trim().toUpperCase();
@@ -313,20 +308,18 @@ export async function fetchAdminDashboardStats(timeframe: 'Today' | '7 Days' | '
     const avgMeasuredLatency = measured.length ? Math.round(measured.reduce((a: number, b: number) => a + b, 0) / measured.length) : null;
     const aiSvc = serviceStatuses.find((s: any) => s.name === 'AI Service');
 
-    // -------------------------------------------------------------------------
-    // Real Dynamic Mathematical Calculations for Active Users, Delta & Chart
-    // -------------------------------------------------------------------------
+    // Tính toán động số người dùng hoạt động, tỷ lệ biến động (delta) và dữ liệu biểu đồ
     const now = Date.now();
     const windowDays = timeframe === 'Today' ? 1 : timeframe === '7 Days' ? 7 : 30;
     const windowMs = windowDays * 86400000;
     const currentWindowStart = now - windowMs;
     const prevWindowStart = now - 2 * windowMs;
 
-    // Collect all real activity timestamps per distinct account
+    // Thu thập toàn bộ mốc thời gian hoạt động theo từng tài khoản
     type ActivityEvent = { actorId: string; timestamp: number };
     const activityEvents: ActivityEvent[] = [];
 
-    // 1. From all registered accounts lastLoginAt
+    // 1. Từ trường lastLoginAt của tất cả tài khoản đã đăng ký
     allAccounts.forEach((acc: any) => {
       const loginTime = acc.lastLoginAt ? new Date(acc.lastLoginAt).getTime() : 0;
       if (loginTime > 0) {
@@ -334,7 +327,7 @@ export async function fetchAdminDashboardStats(timeframe: 'Today' | '7 Days' | '
       }
     });
 
-    // 2. From all actual audit logs (real login and session telemetry)
+    // 2. Từ toàn bộ nhật ký kiểm toán (audit logs) ghi nhận đăng nhập và phiên hoạt động
     allLogs.forEach((l: any) => {
       const logTime = l.createdAt ? new Date(l.createdAt).getTime() : 0;
       if (logTime > 0) {
@@ -343,18 +336,18 @@ export async function fetchAdminDashboardStats(timeframe: 'Today' | '7 Days' | '
       }
     });
 
-    // Active users in current window: unique accounts with activity
+    // Người dùng hoạt động trong khung hiện tại: số tài khoản duy nhất có phát sinh hoạt động
     const currentActiveActors = new Set<string>();
     activityEvents.forEach((ev) => {
       if (ev.timestamp >= currentWindowStart && ev.timestamp <= now) {
         currentActiveActors.add(ev.actorId);
       }
     });
-    // Ensure the currently active administrator session is reflected
+    // Đảm bảo phiên quản trị viên hiện tại luôn được tính
     currentActiveActors.add('acc_admin@fhub.com.vn');
     const activeUsersCount = currentActiveActors.size;
 
-    // Active users in previous comparison window
+    // Người dùng hoạt động trong khung thời gian liền trước để đối chiếu
     const prevActiveActors = new Set<string>();
     activityEvents.forEach((ev) => {
       if (ev.timestamp >= prevWindowStart && ev.timestamp < currentWindowStart) {
@@ -363,7 +356,7 @@ export async function fetchAdminDashboardStats(timeframe: 'Today' | '7 Days' | '
     });
     const prevActiveCount = prevActiveActors.size;
 
-    // Exact dynamic active users percentage delta
+    // Tính phần trăm thay đổi (delta) người dùng hoạt động
     let activeDelta = '+0%';
     if (prevActiveCount === 0) {
       activeDelta = activeUsersCount > 0 ? `+${activeUsersCount * 100}%` : '0%';
@@ -373,7 +366,7 @@ export async function fetchAdminDashboardStats(timeframe: 'Today' | '7 Days' | '
       activeDelta = `${pct >= 0 ? '+' : ''}${pct}%`;
     }
 
-    // New signups in current window vs previous window
+    // Lượt đăng ký mới trong khung hiện tại so với khung trước
     const newSignupsCount = allAccounts.filter((acc: any) => {
       const created = acc.createdAt ? new Date(acc.createdAt).getTime() : 0;
       return created >= currentWindowStart && created <= now;
@@ -387,17 +380,17 @@ export async function fetchAdminDashboardStats(timeframe: 'Today' | '7 Days' | '
     const diffSignups = newSignupsCount - prevSignupsCount;
     const newSignupsDelta = `${diffSignups >= 0 ? '+' : ''}${diffSignups}`;
 
-    // Total Users Delta: signups in the past 7 days
+    // Biến động tổng người dùng trong 7 ngày gần nhất
     const recentSignups7d = allAccounts.filter((acc: any) => {
       const created = acc.createdAt ? new Date(acc.createdAt).getTime() : 0;
       return created >= (now - 7 * 86400000);
     }).length;
     const usersDelta = recentSignups7d > 0 ? `+${recentSignups7d} this week` : 'Stable';
 
-    // Real dynamic chart points based on actual timestamps
+    // Tính các điểm dữ liệu biểu đồ dựa trên mốc thời gian thực
     let chartPoints: number[] = [];
     if (timeframe === 'Today') {
-      // 7 points: 6 x 4-hour slots of today + 'Now'
+      // 7 điểm: 6 khung 4 giờ trong ngày + mốc 'Hiện tại'
       const startOfDay = new Date();
       startOfDay.setHours(0, 0, 0, 0);
       const dayStartMs = startOfDay.getTime();
@@ -414,11 +407,11 @@ export async function fetchAdminDashboardStats(timeframe: 'Today' | '7 Days' | '
         });
         points.push(actorsInSlot.size);
       }
-      // Point 7 ('Now'): current active count
+      // Điểm thứ 7 ('Hiện tại'): số người dùng đang hoạt động
       points.push(activeUsersCount);
       chartPoints = points;
     } else if (timeframe === '7 Days') {
-      // 7 points: 1 per day for the last 7 calendar days
+      // 7 điểm: mỗi ngày 1 điểm trong 7 ngày gần nhất
       const points: number[] = [];
       for (let i = 6; i >= 0; i--) {
         const d = new Date(now - i * 86400000);
@@ -438,7 +431,7 @@ export async function fetchAdminDashboardStats(timeframe: 'Today' | '7 Days' | '
       }
       chartPoints = points;
     } else {
-      // 30 Days: 5 points (Week 1, Week 2, Week 3, Week 4, Current)
+      // 30 ngày: 5 điểm (Tuần 1, Tuần 2, Tuần 3, Tuần 4, Hiện tại)
       const points: number[] = [];
       for (let i = 4; i >= 0; i--) {
         const weekStart = now - (i + 1) * 6 * 86400000;
@@ -548,9 +541,7 @@ export async function fetchAdminDashboardStats(timeframe: 'Today' | '7 Days' | '
   }
 }
 
-/**
- * 2. Fetch Major Detail with 9-Semester Matrix
- */
+// 2. Lấy chi tiết chuyên ngành kèm ma trận chương trình học 9 kỳ
 export async function fetchMajorDetail(codeOrId: string) {
   const headers = getAdminHeaders();
 
@@ -570,9 +561,7 @@ export async function fetchMajorDetail(codeOrId: string) {
   return null;
 }
 
-/**
- * 3. Add Course to Major Semester
- */
+// 3. Thêm môn học vào học kỳ của chuyên ngành
 export async function addCourseToSemester(majorId: number, payload: {
   semesterNumber: number;
   courseCode: string;
@@ -591,9 +580,7 @@ export async function addCourseToSemester(majorId: number, payload: {
   return res.ok ? await res.json() : null;
 }
 
-/**
- * 4. Remove Course from Major Semester
- */
+// 4. Xóa môn học khỏi học kỳ của chuyên ngành
 export async function removeCourseFromSemester(majorId: number, courseCode: string, semesterNumber: number) {
   const headers = getAdminHeaders();
   const res = await fetch(`${API_BASE_URL}/api/majors/${majorId}/curriculum-courses/${encodeURIComponent(courseCode)}?semester=${semesterNumber}`, {
@@ -604,9 +591,7 @@ export async function removeCourseFromSemester(majorId: number, courseCode: stri
   return res.ok ? await res.json() : null;
 }
 
-/**
- * 5. Assign User Role (e.g. promote to CommunityModerator)
- */
+// 5. Gán vai trò cho người dùng (ví dụ: nâng cấp lên CommunityModerator)
 export async function assignUserRole(userId: number | string, roleCode: string) {
   const headers = getAdminHeaders();
   const res = await fetch(`${API_BASE_URL}/api/users/${userId}/roles`, {
@@ -618,9 +603,7 @@ export async function assignUserRole(userId: number | string, roleCode: string) 
   return res.ok ? await res.json() : null;
 }
 
-/**
- * 6. Revoke User Role
- */
+// 6. Thu hồi vai trò của người dùng
 export async function revokeUserRole(userId: number | string, roleCode: string) {
   const headers = getAdminHeaders();
   const res = await fetch(`${API_BASE_URL}/api/users/${userId}/roles/${encodeURIComponent(roleCode)}`, {
@@ -631,9 +614,7 @@ export async function revokeUserRole(userId: number | string, roleCode: string) 
   return res.ok ? await res.json() : null;
 }
 
-/**
- * Fetch staff accounts with search, role, and campus filtering
- */
+// Lấy danh sách tài khoản nhân sự có lọc theo từ khóa, vai trò và cơ sở
 export async function fetchStaffList(params?: {
   search?: string;
   role?: string;
@@ -660,9 +641,7 @@ export async function fetchStaffList(params?: {
   return res.ok ? await res.json() : null;
 }
 
-/**
- * Create a new staff account (SchoolRepresentative, CommunityModerator, Admin)
- */
+// Tạo tài khoản nhân sự mới (SchoolRepresentative, CommunityModerator, Admin)
 export async function createStaff(payload: {
   email: string;
   fullName?: string;
@@ -682,9 +661,7 @@ export async function createStaff(payload: {
   return res.ok ? await res.json() : null;
 }
 
-/**
- * Update staff profile, department, campus, or role
- */
+// Cập nhật thông tin hồ sơ, phòng ban, cơ sở hoặc vai trò của nhân sự
 export async function updateStaff(staffId: number | string, payload: {
   fullName?: string;
   department?: string;
@@ -701,9 +678,7 @@ export async function updateStaff(staffId: number | string, payload: {
   return res.ok ? await res.json() : null;
 }
 
-/**
- * Soft delete a staff account
- */
+// Xóa mềm tài khoản nhân sự
 export async function deleteStaff(staffId: number | string, reason = 'Deleted by administrator') {
   const url = `${API_BASE_URL}/api/staff/${staffId}`;
   const res = await fetch(url, {

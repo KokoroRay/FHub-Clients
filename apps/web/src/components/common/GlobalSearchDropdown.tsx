@@ -18,6 +18,7 @@ import {
 import { searchApi, SemanticSearchResultItem, SemanticEntityType } from '../../services/api/searchApi';
 import { useLanguage } from '../../context/LanguageContext';
 
+// Props cho dropdown tìm kiếm ngữ nghĩa toàn cục
 export interface GlobalSearchDropdownProps {
   isOpen: boolean;
   onClose: () => void;
@@ -43,6 +44,7 @@ const SUGGESTED_SEARCHES = [
   'Sinh viên Kỹ thuật phần mềm SE',
 ];
 
+// Component dropdown gợi ý và hiển thị kết quả tìm kiếm ngữ nghĩa AI
 export const GlobalSearchDropdown: React.FC<GlobalSearchDropdownProps> = ({
   isOpen,
   onClose,
@@ -58,14 +60,14 @@ export const GlobalSearchDropdown: React.FC<GlobalSearchDropdownProps> = ({
   const [selectedIndex, setSelectedIndex] = useState<number>(-1);
   const [isPending, startTransition] = useTransition();
 
-  // Reset tab on close
+  // Đặt lại chỉ mục đang chọn khi đóng dropdown
   useEffect(() => {
     if (!isOpen) {
       setSelectedIndex(-1);
     }
   }, [isOpen]);
 
-  // Debounced AI semantic search
+  // Gọi API tìm kiếm ngữ nghĩa AI với cơ chế debounce 280ms
   useEffect(() => {
     if (!isOpen) return;
     const trimmed = query.trim();
@@ -102,6 +104,7 @@ export const GlobalSearchDropdown: React.FC<GlobalSearchDropdownProps> = ({
 
   if (!isOpen) return null;
 
+  // Điều hướng đến trang chi tiết tương ứng với loại thực thể được chọn
   const handleNavigateToResult = (item: SemanticSearchResultItem) => {
     onClose();
     switch (item.entity_type?.toUpperCase()) {
@@ -172,7 +175,7 @@ export const GlobalSearchDropdown: React.FC<GlobalSearchDropdownProps> = ({
       onClick={(e) => e.stopPropagation()}
       className={`absolute top-full left-0 mt-2 ${dropdownWidthClass} bg-white dark:bg-[#1e1f20] rounded-2xl shadow-2xl border border-slate-200/90 dark:border-slate-700/80 z-50 overflow-hidden flex flex-col max-h-[580px] animate-in fade-in slide-in-from-top-2 duration-150`}
     >
-      {/* 1. Header Filter Section: Dropdown / Tabs situated directly under the search bar */}
+      {/* 1. Phần đầu bộ lọc: các tab lọc theo loại thực thể ngay dưới thanh tìm kiếm */}
       <div className="p-2.5 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/80 dark:bg-slate-900/40">
         <div className="flex items-center justify-between gap-2 mb-2 px-1">
           <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
@@ -186,7 +189,7 @@ export const GlobalSearchDropdown: React.FC<GlobalSearchDropdownProps> = ({
           </div>
         </div>
 
-        {/* Filter Pills / Tabs */}
+        {/* Các nút lọc theo loại nội dung */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           {TAB_OPTIONS.map((tab) => {
             const Icon = tab.icon;
@@ -210,7 +213,7 @@ export const GlobalSearchDropdown: React.FC<GlobalSearchDropdownProps> = ({
         </div>
       </div>
 
-      {/* 2. Middle Section: Related Results */}
+      {/* 2. Phần giữa: danh sách kết quả tìm kiếm liên quan */}
       <div className="overflow-y-auto flex-1 divide-y divide-slate-100 dark:divide-slate-800/60">
         {isLoading ? (
           <div className="p-8 text-center flex flex-col items-center justify-center gap-2 text-slate-400">
@@ -237,12 +240,12 @@ export const GlobalSearchDropdown: React.FC<GlobalSearchDropdownProps> = ({
                       : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
                   }`}
                 >
-                  {/* Entity Icon Badge */}
+                  {/* Biểu tượng loại thực thể */}
                   <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0 border border-slate-200/70 dark:border-slate-700/70 group-hover:scale-105 transition-transform mt-0.5">
                     {icon}
                   </div>
 
-                  {/* Main Content */}
+                  {/* Nội dung chính của kết quả */}
                   <div className="flex-1 min-w-0 space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${badge.color}`}>
@@ -285,7 +288,7 @@ export const GlobalSearchDropdown: React.FC<GlobalSearchDropdownProps> = ({
             </div>
           )
         ) : (
-          /* Empty query: Show Popular / Suggested Searches */
+          /* Khi chưa nhập từ khóa: hiển thị các gợi ý tìm kiếm phổ biến */
           <div className="p-4 space-y-3">
             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">
               <TrendingUp className="w-3.5 h-3.5 text-[#0076D1]" />
@@ -312,7 +315,7 @@ export const GlobalSearchDropdown: React.FC<GlobalSearchDropdownProps> = ({
         )}
       </div>
 
-      {/* 3. Footer Section */}
+      {/* 3. Phần chân dropdown */}
       {query.trim() && (
         <div className="p-2.5 px-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/60 flex items-center justify-between">
           <span className="text-[11px] text-slate-400">

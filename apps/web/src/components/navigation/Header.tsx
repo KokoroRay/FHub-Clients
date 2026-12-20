@@ -26,6 +26,7 @@ import { LanguageSwitcher } from '../common/LanguageSwitcher';
 import { UserAvatarDropdown } from './UserAvatarDropdown';
 import { GlobalSearchDropdown } from '../common/GlobalSearchDropdown';
 
+// Component thanh điều hướng đầu trang (Header) chứa logo, chọn cơ sở, tìm kiếm, tạo nhanh, thông báo và tài khoản
 export const Header: React.FC = () => {
   const { currentUser, currentCampus, setCurrentCampus } = useAuth();
   const { locale, t, language } = useLanguage();
@@ -44,6 +45,7 @@ export const Header: React.FC = () => {
   const [notifLoading, setNotifLoading] = useState(false);
   const navigate = useNavigate();
 
+  // Tải danh sách thông báo cá nhân của người dùng
   const fetchNotifications = async () => {
     try {
       setNotifLoading(true);
@@ -62,7 +64,7 @@ export const Header: React.FC = () => {
     }
   }, [currentUser]);
 
-  // Real-time synchronization for personal notifications
+  // Đồng bộ thông báo cá nhân và tin nhắn mới theo thời gian thực qua WebSocket
   React.useEffect(() => {
     const unsubNew = on('NOTIFICATION_NEW', () => {
       setHasSeenNotifs(false);
@@ -130,6 +132,7 @@ export const Header: React.FC = () => {
     }
   };
 
+  // Tải danh sách các cơ sở FPT từ API (chỉ gọi khi đã có token đăng nhập)
   React.useEffect(() => {
     let isMounted = true;
     const fetchCampuses = async () => {
@@ -152,6 +155,7 @@ export const Header: React.FC = () => {
     return () => { isMounted = false; };
   }, [currentUser]);
 
+  // Lắng nghe phím tắt Ctrl+K / Cmd+K để mở tìm kiếm và click ra ngoài để đóng dropdown
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -250,7 +254,7 @@ export const Header: React.FC = () => {
   return (
     <header className="fixed top-0 inset-x-0 z-50 w-full h-16 bg-white dark:bg-slate-900 border-b border-slate-200/90 dark:border-slate-800 transition-colors shrink-0 shadow-2xs">
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-        {/* Logo & Branding */}
+        {/* Logo và thương hiệu */}
         <div className="flex items-center gap-4">
           <Link to="/" className="flex items-center gap-2.5 group">
             <div className="w-8 h-8 rounded-lg overflow-hidden flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
@@ -264,7 +268,7 @@ export const Header: React.FC = () => {
               {t("FHub Community")}</span>
           </Link>
 
-          {/* Campus Selector */}
+          {/* Bộ chọn cơ sở (Campus) */}
           <div className="hidden lg:flex items-center">
             <Dropdown
               trigger={
@@ -279,7 +283,7 @@ export const Header: React.FC = () => {
           </div>
         </div>
 
-        {/* Global Search Bar with Attached Dropdown */}
+        {/* Thanh tìm kiếm toàn cục kèm dropdown kết quả AI */}
         <form
           ref={searchContainerRef}
           onSubmit={handleSearch}
@@ -310,7 +314,7 @@ export const Header: React.FC = () => {
             </span>
           </div>
 
-          {/* Search Dropdown directly below search input */}
+          {/* Dropdown kết quả tìm kiếm ngay bên dưới ô nhập */}
           <GlobalSearchDropdown
             isOpen={isSearchDropdownOpen}
             onClose={() => setIsSearchDropdownOpen(false)}
@@ -322,11 +326,11 @@ export const Header: React.FC = () => {
           />
         </form>
 
-        {/* Action Controls: User Actions */}
+        {/* Khu vực nút thao tác người dùng */}
         <div className="flex items-center gap-2 sm:gap-3">
           {currentUser ? (
             <>
-              {/* Quick Create Dropdown */}
+              {/* Dropdown tạo nội dung nhanh */}
               <Dropdown
                 trigger={
                   <button className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0076D1] hover:bg-blue-600 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer">
@@ -337,7 +341,7 @@ export const Header: React.FC = () => {
                 items={createMenu}
               />
 
-              {/* Direct Messages Quick Link (Facebook Messenger style) */}
+              {/* Liên kết nhanh đến trang tin nhắn */}
               <Link
                 to="/messages"
                 onClick={() => {
@@ -355,7 +359,7 @@ export const Header: React.FC = () => {
                 )}
               </Link>
 
-              {/* Notifications Link & Live Drawer */}
+              {/* Nút chuông và ngăn kéo hiển thị thông báo trực tiếp */}
               <div className="relative">
                 <button
                   onClick={handleToggleNotifDrawer}
@@ -438,7 +442,7 @@ export const Header: React.FC = () => {
                 )}
               </div>
 
-              {/* User Avatar & Dropdown (Includes Liquid Glass Theme & Creative Language Switchers) */}
+              {/* Ảnh đại diện và menu thả xuống của người dùng */}
               <UserAvatarDropdown />
             </>
           ) : (

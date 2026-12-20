@@ -26,6 +26,7 @@ let libraryPromise: Promise<GoogleIdentity> | undefined;
 let initialized = false;
 let credentialHandler: ((response: CredentialResponse) => void) | undefined;
 
+// Nạp script Google Identity Services (GSI) một lần duy nhất và dùng lại promise đang chờ
 function loadIdentity(): Promise<GoogleIdentity> {
   const identity = getIdentity();
   if (identity) return Promise.resolve(identity);
@@ -65,6 +66,7 @@ function loadIdentity(): Promise<GoogleIdentity> {
   return libraryPromise;
 }
 
+// Component nút đăng nhập bằng Google thông qua Google Identity Services popup
 export function GoogleSignInButton({ onSuccess, disabled = false }: {
   onSuccess: (idToken: string) => void | Promise<void>;
   disabled?: boolean;
@@ -76,8 +78,10 @@ export function GoogleSignInButton({ onSuccess, disabled = false }: {
   const [attempt, setAttempt] = useState(0);
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
+  // Cập nhật ref callback/disabled mới nhất để tránh re-render lại nút Google
   useEffect(() => { latest.current = { onSuccess, disabled }; }, [onSuccess, disabled]);
 
+  // Khởi tạo GSI và render nút đăng nhập Google vào container
   useEffect(() => {
     if (!clientId) return;
     const container = containerRef.current;
@@ -96,7 +100,7 @@ export function GoogleSignInButton({ onSuccess, disabled = false }: {
           callback: (response) => credentialHandler?.(response),
           ux_mode: 'popup',
           auto_select: false,
-          // Keep the full Google popup instead of the browser's small FedCM UI.
+          // Giữ popup đầy đủ của Google thay vì giao diện FedCM thu gọn của trình duyệt
           use_fedcm_for_button: false,
           button_auto_select: false,
         });

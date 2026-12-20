@@ -6,6 +6,7 @@ import { Textarea } from './Input';
 import { governanceModerationApi } from '../../services/api/adminApi';
 import { useLanguage } from '../../context/LanguageContext';
 
+// Các loại đối tượng nội dung có thể báo cáo vi phạm
 export type ReportTargetType =
   | 'ARTICLE'
   | 'QUESTION'
@@ -15,6 +16,7 @@ export type ReportTargetType =
   | 'REVIEW'
   | 'OTHER';
 
+// Props cho Modal báo cáo nội dung vi phạm
 export interface ReportContentModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -23,6 +25,7 @@ export interface ReportContentModalProps {
   targetTitle: string;
 }
 
+// Component Modal cho phép người dùng gửi báo cáo vi phạm nội dung lên hệ thống kiểm duyệt
 export const ReportContentModal: React.FC<ReportContentModalProps> = ({
   isOpen,
   onClose,
@@ -68,6 +71,7 @@ export const ReportContentModal: React.FC<ReportContentModalProps> = ({
     onClose();
   };
 
+  // Gửi báo cáo vi phạm lên API kiểm duyệt
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!details.trim()) {
@@ -137,7 +141,7 @@ export const ReportContentModal: React.FC<ReportContentModalProps> = ({
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-          {/* Target preview */}
+          {/* Xem trước đối tượng bị báo cáo */}
           <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200/80 dark:border-slate-700 space-y-1">
             <div className="flex items-center gap-1.5 text-slate-500">
               <Flag className="w-3.5 h-3.5 text-rose-500" />
@@ -148,7 +152,7 @@ export const ReportContentModal: React.FC<ReportContentModalProps> = ({
             </p>
           </div>
 
-          {/* Reason selection */}
+          {/* Danh sách lựa chọn lý do báo cáo */}
           <div className="space-y-2">
             <label className="font-bold text-slate-700 dark:text-slate-300 block">
               {t('Lý do bạn báo cáo nội dung này (*):', 'Lý do bạn báo cáo nội dung này (*):')}
@@ -177,7 +181,7 @@ export const ReportContentModal: React.FC<ReportContentModalProps> = ({
             </div>
           </div>
 
-          {/* Details */}
+          {/* Mô tả chi tiết vi phạm */}
           <div className="space-y-1">
             <Textarea
               label={t('Mô tả cụ thể vi phạm (*)', 'Mô tả cụ thể vi phạm (*)')}

@@ -7,13 +7,14 @@ import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import { LoadingFallback } from '../components/common/LoadingFallback';
 import { MessengerPopupToast } from '../components/common/MessengerPopupToast';
 
+// Layout chính của cổng sinh viên với Header, LeftSidebar, nội dung chính và RightSidebar
 export const MainLayout: React.FC = () => {
   const location = useLocation();
-  // In Figma #86:2, only Global Feed (/) has the 3-column layout with RightSidebar
+  // Chỉ trang Global Feed (/) hiển thị bố cục 3 cột kèm RightSidebar
   const showRightSidebar = location.pathname === '/';
   const isMessagesPage = location.pathname.startsWith('/messages');
 
-  // Sidebar Pin & Hover State for CSS Variable synchronization
+  // State ghim và hover sidebar để đồng bộ biến CSS chiều rộng
   const [isSidebarPinned, setIsSidebarPinned] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return localStorage.getItem('fhub_sidebar_pinned') === 'true';
@@ -43,7 +44,7 @@ export const MainLayout: React.FC = () => {
     >
       <Header />
       <div className="pt-[var(--header-height,64px)] flex-1 w-full grid grid-cols-1 lg:grid-cols-[var(--sidebar-width,64px)_minmax(0,1fr)] transition-[grid-template-columns] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]">
-        {/* Left Column: Sidebar Slot */}
+        {/* Cột trái: Vị trí đặt LeftSidebar */}
         <div className="hidden lg:block relative">
           <LeftSidebar
             isPinned={isSidebarPinned}
@@ -53,7 +54,7 @@ export const MainLayout: React.FC = () => {
           />
         </div>
 
-        {/* Right Column: Main Content Area */}
+        {/* Cột phải: Vùng nội dung chính */}
         <div className="min-w-0 w-full flex flex-col">
           <div
             className={`flex-1 w-full flex gap-6 items-start ${

@@ -2,11 +2,13 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Globe, Check, ChevronDown } from 'lucide-react';
 import { useLanguage, SupportedLanguage } from '../../context/LanguageContext';
 
+// Props cho component chuyển đổi ngôn ngữ
 interface LanguageSwitcherProps {
   className?: string;
   variant?: 'compact' | 'full' | 'inline';
 }
 
+// Component chuyển đổi ngôn ngữ hiển thị (dạng compact, full hoặc inline)
 export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
   className = '',
   variant = 'compact',
@@ -17,6 +19,7 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
 
   const currentOption = options.find((opt) => opt.code === language) || options[0];
 
+  // Đóng dropdown khi người dùng click ra ngoài
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {

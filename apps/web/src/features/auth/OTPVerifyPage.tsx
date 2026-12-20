@@ -7,10 +7,11 @@ import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { User } from '../../types';
 
+// Trang xác thực mã OTP cho luồng đăng ký hoặc quên mật khẩu
 export const OTPVerifyPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const mode = searchParams.get('mode') || 'forgot'; // 'forgot' or 'register'
+  const mode = searchParams.get('mode') || 'forgot'; // 'forgot' (quên mật khẩu) hoặc 'register' (đăng ký)
   const { login } = useAuth();
   const { t } = useLanguage();
 
@@ -21,12 +22,13 @@ export const OTPVerifyPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  // Lấy thông tin đăng ký tạm thời từ bộ nhớ hoặc sessionStorage
   const getPendingReg = () => {
-    // 1. Check secure in-memory ephemeral store first
+    // 1. Kiểm tra bộ nhớ tạm trong RAM trước để bảo mật
     const inMemory = getPendingRegistration();
     if (inMemory) return inMemory;
 
-    // 2. Fallback to router state or session storage for non-sensitive data
+    // 2. Dự phòng lấy từ router state hoặc sessionStorage cho dữ liệu không nhạy cảm
     try {
       if (location.state && typeof location.state === 'object' && (location.state as any).email) {
         return location.state as any;
@@ -44,6 +46,7 @@ export const OTPVerifyPage: React.FC = () => {
     ? pendingData?.email || ''
     : sessionStorage.getItem('fhub_reset_email') || '';
 
+  // Bộ đếm ngược thời gian cho phép gửi lại mã OTP
   useEffect(() => {
     let interval: ReturnType<typeof setInterval>;
     if (timerSeconds > 0) {
@@ -60,6 +63,7 @@ export const OTPVerifyPage: React.FC = () => {
     return () => clearInterval(interval);
   }, [timerSeconds]);
 
+  // Xử lý nhập từng chữ số OTP và tự động chuyển ô focus
   const handleOtpChange = (index: number, val: string) => {
     const digits = val.replace(/\D/g, '');
     if (digits.length > 1) {
@@ -84,6 +88,7 @@ export const OTPVerifyPage: React.FC = () => {
     }
   };
 
+  // Xử lý dán chuỗi 6 số OTP từ clipboard
   const handleOtpPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
     e.preventDefault();
     const pastedData = e.clipboardData.getData('text').trim();
@@ -101,6 +106,7 @@ export const OTPVerifyPage: React.FC = () => {
     nextInput?.focus();
   };
 
+  // Quay lại ô trước đó khi nhấn Backspace ở ô trống
   const handleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Backspace' && !otp[index] && index > 0) {
       const prevInput = document.getElementById(`otp-box-${index - 1}`);
@@ -108,6 +114,7 @@ export const OTPVerifyPage: React.FC = () => {
     }
   };
 
+  // Gửi lại mã OTP mới và đặt lại bộ đếm ngược
   const handleResend = async () => {
     if (!canResend || isLoading) return;
     setIsLoading(true);
@@ -127,6 +134,7 @@ export const OTPVerifyPage: React.FC = () => {
     }
   };
 
+  // Xác thực mã OTP: chuyển sang đặt lại mật khẩu hoặc hoàn tất đăng ký
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     const code = otp.join('');
@@ -143,7 +151,7 @@ export const OTPVerifyPage: React.FC = () => {
         sessionStorage.setItem('fhub_reset_otp', code);
         navigate('/reset-password');
       } else {
-        // Register mode: finalize account creation
+        // Chế độ đăng ký: hoàn tất tạo tài khoản
         const pendingReg = getPendingReg();
         if (!pendingReg?.email || !pendingReg?.password) {
           setErrorMessage(t("Không tìm thấy thông tin đăng ký hoặc phiên đã hết hạn. Vui lòng quay lại trang Đăng ký."));
@@ -151,7 +159,7 @@ export const OTPVerifyPage: React.FC = () => {
           return;
         }
 
-        // Contract fix: Attach entered OTP code to the registration request
+        // Gắn mã OTP vừa nhập vào payload gửi API đăng ký
         const result = await authApi.register({
           ...pendingReg,
           otpCode: code,
@@ -186,6 +194,7 @@ export const OTPVerifyPage: React.FC = () => {
     }
   };
 
+  // Điều hướng quay lại bước trước tùy theo chế độ
   const handleBack = () => {
     if (mode === 'register') {
       clearPendingRegistration();
@@ -198,7 +207,7 @@ export const OTPVerifyPage: React.FC = () => {
   return (
     <div className="w-full max-w-lg mx-auto space-y-6">
       <div className="bg-white rounded-2xl shadow-xl border border-slate-200/80 p-8 sm:p-10 space-y-6">
-        {/* Header with Back button */}
+        {/* Phần đầu trang kèm nút quay lại */}
         <div className="flex items-center justify-between">
           <button
             type="button"
@@ -266,7 +275,7 @@ export const OTPVerifyPage: React.FC = () => {
             )}
           </div>
 
-          {/* Button: "Verify OTP" for registration, "Confirm OTP" for password recovery */}
+          {/* Nút xác nhận OTP theo chế độ đăng ký hoặc quên mật khẩu */}
           <button
             type="submit"
             disabled={isLoading || otp.join('').length < 6}

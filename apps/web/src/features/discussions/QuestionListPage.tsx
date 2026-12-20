@@ -37,6 +37,7 @@ import {
   SemanticTagItem,
 } from '../../utils/tagUtils';
 
+// Trang danh sách câu hỏi và thảo luận học thuật
 export const QuestionListPage: React.FC = () => {
   const { currentCampus, currentUser } = useAuth();
   const { locale, t } = useLanguage();
@@ -50,6 +51,7 @@ export const QuestionListPage: React.FC = () => {
   const [shareModalData, setShareModalData] = useState<{ isOpen: boolean; title: string; url: string; description?: string } | null>(null);
   const [deletingQuestion, setDeletingQuestion] = useState<{ id: string; title: string } | null>(null);
 
+  // Sao chép liên kết chia sẻ câu hỏi vào clipboard
   const handleShare = (id: string, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -62,6 +64,7 @@ export const QuestionListPage: React.FC = () => {
     }
   };
 
+  // Xóa câu hỏi qua API và cập nhật lại danh sách local
   const handleDeleteQuestion = async (id: string | number) => {
     const numId = Number(String(id).replace(/\D/g, ''));
     if (numId) {
@@ -88,6 +91,7 @@ export const QuestionListPage: React.FC = () => {
   const pageSize = 10;
 
   
+  // Tải danh sách câu hỏi đã bookmark của người dùng
   useEffect(() => {
     let isMounted = true;
     bookmarkApi.getBookmarks('Question')
@@ -103,6 +107,7 @@ export const QuestionListPage: React.FC = () => {
       .catch(() => {});
     return () => { isMounted = false; };
   }, []);
+  // Tải danh sách môn học và thẻ chủ đề (semantic tags)
   useEffect(() => {
     let isMounted = true;
     const loadMetadata = async () => {
@@ -142,6 +147,7 @@ export const QuestionListPage: React.FC = () => {
     };
   }, []);
 
+  // Tải danh sách câu hỏi theo bộ lọc tìm kiếm và sắp xếp
   useEffect(() => {
     let isMounted = true;
     const fetchQuestions = async () => {
@@ -208,7 +214,7 @@ export const QuestionListPage: React.FC = () => {
           });
           setVotesState(initialVotesState);
 
-          // Fetch accurate live vote stats for loaded questions
+          // Tải thống kê vote trực tiếp từ API cho các câu hỏi đã nạp
           Promise.allSettled(
             items.map(async (item: any) => {
               const numId = Number(String(item.questionId || item.id).replace(/\D/g, ''));
@@ -248,6 +254,7 @@ export const QuestionListPage: React.FC = () => {
     };
   }, [searchQuery, sortBy]);
 
+  // Tổng hợp danh sách tất cả chủ đề từ tags hệ thống và câu hỏi hiện có
   const allTopics = useMemo(() => {
     const list: string[] = allTags.map((t) => t.name);
     questions.forEach((q) => {
@@ -260,7 +267,8 @@ export const QuestionListPage: React.FC = () => {
     return list;
   }, [allTags, questions]);
 
-    const toggleBookmark = async (id: string, e: React.MouseEvent) => {
+  // Bật/tắt bookmark lưu câu hỏi
+  const toggleBookmark = async (id: string, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     const isBookmarked = bookmarkedIds.has(id);
@@ -295,6 +303,7 @@ export const QuestionListPage: React.FC = () => {
     }
   };
 
+  // Xử lý upvote/downvote câu hỏi kèm optimistic update và gửi thông báo
   const handleVote = async (id: string, dir: 'UP' | 'DOWN', e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -386,10 +395,12 @@ export const QuestionListPage: React.FC = () => {
     }
   };
 
+  // Đặt lại trang về 1 khi thay đổi điều kiện lọc hoặc sắp xếp
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery, statusTab, selectedCourse, selectedTopic, sortBy]);
 
+  // Đặt lại toàn bộ Filter và từ khóa tìm kiếm về mặc định
   const resetFilters = () => {
     setSearchQuery('');
     setStatusTab('all');
@@ -398,10 +409,11 @@ export const QuestionListPage: React.FC = () => {
     setSortBy('recent');
   };
 
+  // Lọc và sắp xếp danh sách câu hỏi theo campus, từ khóa, trạng thái, môn học và thẻ
   const filteredQuestions = useMemo(() => {
     return questions
       .filter((q) => {
-        // Campus Filter: If a specific campus is selected in Header (not ALL/GLOBAL), filter by author campus
+        // Filter theo campus: nếu chọn campus cụ thể trên Header thì lọc theo campus của tác giả
         if (currentCampus && currentCampus !== 'ALL' && (currentCampus as any) !== 'GLOBAL') {
           if (q.author.campus && q.author.campus.toUpperCase() !== currentCampus.toUpperCase()) {
             return false;
@@ -452,7 +464,7 @@ export const QuestionListPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* 1. Content Header Block (Figma #87:957) */}
+      {/* 1. Khối tiêu đề trang và nút đặt câu hỏi */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black text-[#181C22] dark:text-slate-100 tracking-tight">
@@ -472,9 +484,9 @@ export const QuestionListPage: React.FC = () => {
         </button>
       </div>
 
-      {/* 2. Search & Filter Card (Figma #87:976) */}
+      {/* 2. Thẻ tìm kiếm và Filter */}
       <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-4 space-y-3.5">
-        {/* Row 1: Search Input */}
+        {/* Hàng 1: Ô nhập từ khóa tìm kiếm */}
         <div className="relative w-full">
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
@@ -486,9 +498,9 @@ export const QuestionListPage: React.FC = () => {
           />
         </div>
 
-        {/* Row 2: Secondary Dropdowns and Status Tabs (Figma #87:983) */}
+        {/* Hàng 2: Tab trạng thái và các dropdown Filter / sắp xếp */}
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 pt-1 border-t border-slate-100 dark:border-slate-800">
-          {/* Status Tabs (Figma #87:984) */}
+          {/* Tab lọc theo trạng thái trả lời */}
           <div className="flex items-center bg-slate-100/90 dark:bg-slate-800 p-1 rounded-lg shrink-0">
             <button
               onClick={() => setStatusTab('all')}
@@ -522,9 +534,9 @@ export const QuestionListPage: React.FC = () => {
             </button>
           </div>
 
-          {/* Filters & Sorting Dropdowns (Figma #87:991) */}
+          {/* Các dropdown Filter và sắp xếp */}
           <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-            {/* Course Filter */}
+            {/* Lọc theo môn học */}
             <div className="relative flex-1 sm:w-36">
               <select
                 value={selectedCourse}
@@ -542,7 +554,7 @@ export const QuestionListPage: React.FC = () => {
               <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
             </div>
 
-            {/* Topic Tag Filter */}
+            {/* Lọc theo thẻ chủ đề */}
             <div className="relative flex-1 sm:w-36">
               <select
                 value={selectedTopic}
@@ -559,7 +571,7 @@ export const QuestionListPage: React.FC = () => {
               <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
             </div>
 
-            {/* Sort Option */}
+            {/* Tùy chọn sắp xếp */}
             <div className="relative flex-1 sm:w-40">
               <select
                 value={sortBy}
@@ -573,7 +585,7 @@ export const QuestionListPage: React.FC = () => {
               <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
             </div>
 
-            {/* Reset Button */}
+            {/* Nút đặt lại bộ lọc */}
             <button
               onClick={resetFilters}
               title={t('Làm mới')}
@@ -585,7 +597,7 @@ export const QuestionListPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 3. Active Filter Notification Bar (Figma #87:1023) */}
+      {/* 3. Thanh thông báo kết quả lọc hiện tại */}
       <div className="flex items-center justify-between px-3.5 py-2 rounded-lg bg-blue-50/60 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900 text-xs text-[#404753] dark:text-slate-300">
         <div className="flex items-center gap-1.5">
           <span>{t('Showing')}</span>
@@ -599,7 +611,7 @@ export const QuestionListPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 4. Questions List Container (Figma #87:1035) */}
+      {/* 4. Danh sách câu hỏi thảo luận */}
       <div className="space-y-3.5">
         {paginatedQuestions.length === 0 ? (
           <div className="p-12 text-center text-slate-400 text-xs bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
@@ -616,9 +628,9 @@ export const QuestionListPage: React.FC = () => {
                 key={q.id}
                 className="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-5 flex flex-col sm:flex-row items-start gap-4 hover:border-slate-300 hover:shadow-xs transition-all"
               >
-                {/* Left Metric Box (Figma #87:1037) */}
+                {/* Cột chỉ số vote và số câu trả lời bên trái */}
                 <div className="flex sm:flex-col items-center justify-between sm:justify-start gap-3 sm:gap-2 shrink-0 w-full sm:w-20 text-center border-b sm:border-b-0 sm:border-r border-slate-100 pb-3 sm:pb-0 sm:pr-4">
-                  {/* Upvote / Downvote Action */}
+                  {/* Nút Upvote / Downvote */}
                   <div className="flex sm:flex-col items-center gap-1">
                     <button
                       onClick={(e) => handleVote(q.id, 'UP', e)}
@@ -643,7 +655,7 @@ export const QuestionListPage: React.FC = () => {
                     </button>
                   </div>
 
-                  {/* Answers Count Pill (Figma #87:1047) */}
+                  {/* Thẻ hiển thị số lượng câu trả lời */}
                   <div
                     className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold ${
                       q.isSolved || q.isModVerified
@@ -657,9 +669,9 @@ export const QuestionListPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Center Content (Figma #87:1051) */}
+                {/* Nội dung chính ở giữa */}
                 <div className="flex-1 space-y-2 min-w-0">
-                  {/* Tags row */}
+                  {/* Hàng hiển thị mã môn và thẻ */}
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       {q.courseCode ? (
@@ -693,7 +705,7 @@ export const QuestionListPage: React.FC = () => {
                     )}
                   </div>
 
-                  {/* Heading 2 - Title */}
+                  {/* Tiêu đề câu hỏi */}
                   <Link
                     to={`/discussions/${q.id}`}
                     className="font-bold text-sm sm:text-base text-[#181C22] dark:text-slate-100 hover:text-[#0076D1] transition-colors line-clamp-2 leading-snug block"
@@ -701,12 +713,12 @@ export const QuestionListPage: React.FC = () => {
                     {q.title}
                   </Link>
 
-                  {/* Preview snippet */}
+                  {/* Đoạn trích nội dung xem trước */}
                   <p className="text-xs text-[#404753] dark:text-slate-400 line-clamp-2 leading-relaxed">
                     {q.content}
                   </p>
 
-                  {/* Metadata row */}
+                  {/* Hàng thông tin tác giả và thao tác */}
                   <div className="pt-2 flex items-center justify-between gap-3 text-xs text-slate-400">
                     <div className="flex items-center gap-2">
                       {q.author.isAnonymous ? (
@@ -807,7 +819,7 @@ export const QuestionListPage: React.FC = () => {
         )}
       </div>
 
-      {/* Pagination Controls */}
+      {/* Điều khiển phân trang (Pagination) */}
       {totalPages > 1 && (
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 py-4 px-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
           <p className="text-xs text-slate-500">
@@ -895,7 +907,7 @@ export const QuestionListPage: React.FC = () => {
         </div>
       )}
 
-      {/* Ask Question Modal */}
+      {/* Modal tạo câu hỏi mới */}
       <AskQuestionModal
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}

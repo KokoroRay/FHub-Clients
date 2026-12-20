@@ -10,6 +10,7 @@ import { StudyMaterial } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 
+// Props của Modal tải lên tài liệu học tập
 export interface UploadStudyMaterialModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -20,6 +21,7 @@ const MAX_FILES = 10;
 const MAX_SINGLE_FILE_MB = 50;
 const MAX_TOTAL_MB = 200;
 
+// Suy luận loại tài liệu dựa trên phần mở rộng của tên tệp
 const inferFileType = (fileName: string): 'PDF' | 'DOCX' | 'ZIP' | 'PPTX' | 'CODE' => {
   const ext = fileName.split('.').pop()?.toLowerCase();
   if (ext === 'pdf') return 'PDF';
@@ -30,6 +32,7 @@ const inferFileType = (fileName: string): 'PDF' | 'DOCX' | 'ZIP' | 'PPTX' | 'COD
   return 'PDF';
 };
 
+// Định dạng dung lượng tệp sang KB hoặc MB
 const formatFileSize = (bytes: number): string => {
   if (bytes < 1024 * 1024) {
     return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -37,6 +40,7 @@ const formatFileSize = (bytes: number): string => {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 };
 
+// Modal tải lên một hoặc nhiều tệp tài liệu học tập
 export const UploadStudyMaterialModal: React.FC<UploadStudyMaterialModalProps> = ({
   isOpen,
   onClose,
@@ -60,6 +64,7 @@ export const UploadStudyMaterialModal: React.FC<UploadStudyMaterialModalProps> =
   const totalSizeBytes = selectedFiles.reduce((sum, f) => sum + f.size, 0);
   const totalSizeMb = Number((totalSizeBytes / (1024 * 1024)).toFixed(2));
 
+  // Kiểm tra dung lượng, số lượng, trùng lặp và thêm tệp vào danh sách chọn
   const addFiles = (incoming: FileList | File[]) => {
     const incomingArray = Array.from(incoming);
     if (incomingArray.length === 0) return;
@@ -124,6 +129,7 @@ export const UploadStudyMaterialModal: React.FC<UploadStudyMaterialModalProps> =
     }
   };
 
+  // Xử lý khi chọn tệp từ input file
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       addFiles(e.target.files);
@@ -131,6 +137,7 @@ export const UploadStudyMaterialModal: React.FC<UploadStudyMaterialModalProps> =
     }
   };
 
+  // Xử lý kéo thả tệp vào vùng tải lên
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragging(false);
@@ -139,6 +146,7 @@ export const UploadStudyMaterialModal: React.FC<UploadStudyMaterialModalProps> =
     }
   };
 
+  // Xóa một tệp khỏi danh sách đã chọn theo vị trí
   const removeFileAt = (index: number) => {
     setSelectedFiles((prev) => {
       const next = prev.filter((_, idx) => idx !== index);
@@ -150,6 +158,7 @@ export const UploadStudyMaterialModal: React.FC<UploadStudyMaterialModalProps> =
     setErrorMessage(null);
   };
 
+  // Tạo FormData và gọi API tải lên tài liệu
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (selectedFiles.length === 0) {
@@ -275,7 +284,7 @@ export const UploadStudyMaterialModal: React.FC<UploadStudyMaterialModalProps> =
           </div>
         )}
 
-        {/* Drag Drop Area (Multi-file) */}
+        {/* Vùng kéo thả nhiều tệp */}
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -314,7 +323,7 @@ export const UploadStudyMaterialModal: React.FC<UploadStudyMaterialModalProps> =
           </div>
         </div>
 
-        {/* Selected Files List */}
+        {/* Danh sách các tệp đã chọn */}
         {selectedFiles.length > 0 && (
           <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
             <div className="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs">

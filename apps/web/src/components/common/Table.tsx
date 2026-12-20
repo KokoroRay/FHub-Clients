@@ -2,6 +2,7 @@ import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 
+// Định nghĩa cấu trúc cột cho bảng dữ liệu
 export interface Column<T> {
   header: React.ReactNode;
   accessorKey?: keyof T;
@@ -9,6 +10,7 @@ export interface Column<T> {
   className?: string;
 }
 
+// Props cho component bảng Table
 export interface TableProps<T> {
   columns: Column<T>[];
   data: T[];
@@ -18,6 +20,7 @@ export interface TableProps<T> {
   isLoading?: boolean;
 }
 
+// Component bảng dữ liệu dùng chung hỗ trợ trạng thái tải và dữ liệu trống
 export function Table<T>({
   columns,
   data,
@@ -82,6 +85,7 @@ export function Table<T>({
   );
 }
 
+// Props cho component phân trang Pagination
 export interface PaginationProps {
   currentPage: number;
   totalPages: number;
@@ -90,6 +94,7 @@ export interface PaginationProps {
   pageSize?: number;
 }
 
+// Component phân trang dùng chung hiển thị số bản ghi và các nút chuyển trang
 export const Pagination: React.FC<PaginationProps> = ({
   currentPage,
   totalPages,

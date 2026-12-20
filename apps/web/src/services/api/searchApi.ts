@@ -1,7 +1,9 @@
 import { apiClient } from './client';
 
+// Loại thực thể hỗ trợ tìm kiếm ngữ nghĩa AI
 export type SemanticEntityType = 'COURSE' | 'USER' | 'ARTICLE' | 'QUESTION' | 'STUDY_MATERIAL' | 'WORKFLOW';
 
+// Payload yêu cầu tìm kiếm ngữ nghĩa toàn cục
 export interface SemanticSearchRequest {
   query: string;
   entity_types?: SemanticEntityType[];
@@ -28,6 +30,7 @@ export interface CourseSearchRequest {
   score_threshold?: number;
 }
 
+// Kết quả từng mục trả về từ tìm kiếm ngữ nghĩa AI
 export interface SemanticSearchResultItem {
   entity_type: SemanticEntityType | string;
   entity_id: number;
@@ -35,7 +38,7 @@ export interface SemanticSearchResultItem {
   content_snippet?: string;
   score: number;
   point_id?: string;
-  // Specific properties
+  // Thuộc tính riêng theo từng loại thực thể
   course_code?: string;
   course_name?: string;
   full_name?: string;
@@ -72,10 +75,9 @@ export interface SemanticSearchResponse {
   results: SemanticSearchResultItem[];
 }
 
+// API tìm kiếm ngữ nghĩa AI và gợi ý học thuật cá nhân hóa
 export const searchApi = {
-  /**
-   * Unified global AI semantic search across Courses, Users, Articles, Questions, and Study Materials
-   */
+  // Tìm kiếm ngữ nghĩa AI toàn cục trên Môn học, Sinh viên, Bài viết, Câu hỏi và Tài liệu
   search: async (req: SemanticSearchRequest): Promise<SemanticSearchResponse> => {
     const res = await apiClient.post<SemanticSearchResponse>('/api/ai/search', {
       query: req.query,
@@ -89,9 +91,7 @@ export const searchApi = {
     return res.data;
   },
 
-  /**
-   * Specialized semantic & keyword search for Users / Students
-   */
+  // Tìm kiếm ngữ nghĩa và từ khóa chuyên biệt cho Sinh viên / Người dùng
   searchUsers: async (req: UserSearchRequest): Promise<SemanticSearchResponse> => {
     const res = await apiClient.post<SemanticSearchResponse>('/api/ai/search/users', {
       query: req.query,
@@ -103,9 +103,7 @@ export const searchApi = {
     return res.data;
   },
 
-  /**
-   * Specialized semantic search for Courses
-   */
+  // Tìm kiếm ngữ nghĩa chuyên biệt cho Môn học
   searchCourses: async (req: CourseSearchRequest): Promise<SemanticSearchResponse> => {
     const res = await apiClient.post<SemanticSearchResponse>('/api/ai/search/courses', {
       query: req.query,
@@ -117,9 +115,7 @@ export const searchApi = {
     return res.data;
   },
 
-  /**
-   * Personalized academic recommendations (UC20.2) powered by AI Service & Qdrant
-   */
+  // Gợi ý nội dung học thuật cá nhân hóa (UC20.2) sử dụng AI Service & Qdrant
   getRecommendations: async (req: RecommendationRequest): Promise<SemanticSearchResponse> => {
     const res = await apiClient.post<SemanticSearchResponse>('/api/ai/recommendations', {
       user_id: req.user_id,
@@ -135,9 +131,7 @@ export const searchApi = {
     return res.data;
   },
 
-  /**
-   * Healthcheck for AI Semantic service
-   */
+  // Kiểm tra trạng thái hoạt động của dịch vụ AI Semantic
   checkHealth: async (): Promise<any> => {
     const res = await apiClient.get('/api/ai/health');
     return res.data;

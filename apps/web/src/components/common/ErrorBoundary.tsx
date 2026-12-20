@@ -2,17 +2,20 @@ import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle, RotateCcw, Home } from 'lucide-react';
 import { LanguageContext } from '../../context/LanguageContext';
 
+// Props cho ErrorBoundary
 interface Props {
   children: ReactNode;
   fallback?: ReactNode;
 }
 
+// State lưu trạng thái lỗi của ErrorBoundary
 interface State {
   hasError: boolean;
   error: Error | null;
   errorInfo: ErrorInfo | null;
 }
 
+// Component bắt lỗi runtime của cây React và hiển thị giao diện dự phòng thân thiện
 export class ErrorBoundary extends Component<Props, State> {
   static contextType = LanguageContext;
   declare context: React.ContextType<typeof LanguageContext>;
@@ -22,20 +25,24 @@ export class ErrorBoundary extends Component<Props, State> {
     errorInfo: null,
   };
 
+  // Cập nhật State khi có lỗi phát sinh trong component con
   public static getDerivedStateFromError(error: Error): State {
     return { hasError: true, error, errorInfo: null };
   }
 
+  // Ghi nhận thông tin chi tiết lỗi để phục vụ debug
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('[FHub ErrorBoundary caught an exception]:', error, errorInfo);
     this.setState({ errorInfo });
   }
 
+  // Đặt lại trạng thái lỗi và tải lại trang
   private handleReset = () => {
     this.setState({ hasError: false, error: null, errorInfo: null });
     window.location.reload();
   };
 
+  // Xóa trạng thái lỗi và điều hướng về trang chủ
   private handleGoHome = () => {
     this.setState({ hasError: false, error: null, errorInfo: null });
     window.location.href = '/';

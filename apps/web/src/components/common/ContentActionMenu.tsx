@@ -3,6 +3,7 @@ import { MoreVertical, Flag, Link2, Check, Trash2, Eye, EyeOff, Edit3 } from 'lu
 import { ReportContentModal, ReportTargetType } from './ReportContentModal';
 import { useLanguage } from '../../context/LanguageContext';
 
+// Props cho menu thao tác nội dung (sao chép link, sửa, ẩn, xóa, báo cáo)
 export interface ContentActionMenuProps {
   targetType: ReportTargetType;
   targetId: string | number;
@@ -21,6 +22,7 @@ export interface ContentActionMenuProps {
   editLabel?: string;
 }
 
+// Component menu thả xuống chứa các thao tác trên bài viết, câu hỏi hoặc tài liệu
 export const ContentActionMenu: React.FC<ContentActionMenuProps> = ({
   targetType,
   targetId,
@@ -45,6 +47,7 @@ export const ContentActionMenu: React.FC<ContentActionMenuProps> = ({
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
+  // Đóng menu khi người dùng click ra ngoài vùng menu
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
@@ -131,7 +134,7 @@ export const ContentActionMenu: React.FC<ContentActionMenuProps> = ({
             )}
           </button>
 
-          {/* Edit Option (only for author) */}
+          {/* Tùy chọn chỉnh sửa (chỉ dành cho tác giả) */}
           {canEdit && onEdit && (
             <button
               type="button"
@@ -148,7 +151,7 @@ export const ContentActionMenu: React.FC<ContentActionMenuProps> = ({
             </button>
           )}
 
-          {/* Hide / Unhide Option (for post owner or mod) */}
+          {/* Tùy chọn ẩn/hiện nội dung (dành cho chủ bài viết hoặc kiểm duyệt viên) */}
           {canHide && onHide && (
             <button
               type="button"
@@ -174,7 +177,7 @@ export const ContentActionMenu: React.FC<ContentActionMenuProps> = ({
             </button>
           )}
 
-          {/* Delete Option (for post owner or author) */}
+          {/* Tùy chọn xóa nội dung (dành cho chủ sở hữu hoặc tác giả) */}
           {isOwner && onDelete && (
             showDeleteConfirm ? (
               <div className="px-3 py-2 space-y-1.5 bg-rose-50/70 dark:bg-rose-950/40 rounded-lg mx-1 border border-rose-200 dark:border-rose-900/60">
@@ -216,7 +219,7 @@ export const ContentActionMenu: React.FC<ContentActionMenuProps> = ({
 
           <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
 
-          {/* Report Option (always available) */}
+          {/* Tùy chọn báo cáo vi phạm (luôn hiển thị) */}
           <button
             type="button"
             onClick={handleOpenReport}
@@ -228,7 +231,7 @@ export const ContentActionMenu: React.FC<ContentActionMenuProps> = ({
         </div>
       )}
 
-      {/* Report Modal */}
+      {/* Modal báo cáo nội dung vi phạm */}
       <ReportContentModal
         isOpen={isReportModalOpen}
         onClose={() => setIsReportModalOpen(false)}

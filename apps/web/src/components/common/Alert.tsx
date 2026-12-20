@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertCircle, CheckCircle2, Info, AlertTriangle, X } from 'lucide-react';
 
+// Props cho component thông báo Alert
 export interface AlertProps {
   type?: 'info' | 'success' | 'warning' | 'error';
   title?: string;
@@ -9,6 +10,7 @@ export interface AlertProps {
   className?: string;
 }
 
+// Component hiển thị hộp thông báo theo mức độ (info, success, warning, error)
 export const Alert: React.FC<AlertProps> = ({
   type = 'info',
   title,

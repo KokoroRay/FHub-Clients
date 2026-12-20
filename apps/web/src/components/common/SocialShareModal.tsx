@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Check, Copy, Share2, ExternalLink } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 
+// Props cho Modal chia sẻ mạng xã hội
 export interface SocialShareModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -10,6 +11,7 @@ export interface SocialShareModalProps {
   description?: string;
 }
 
+// Component Modal chia sẻ liên kết lên các nền tảng mạng xã hội và sao chép link
 export const SocialShareModal: React.FC<SocialShareModalProps> = ({
   isOpen,
   onClose,
@@ -47,7 +49,7 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
           url: fullUrl,
         });
       } catch {
-        // User cancelled share
+        // Người dùng đã hủy thao tác chia sẻ
       }
     }
   };
@@ -137,7 +139,7 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
         className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden transform transition-all animate-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
+        {/* Phần đầu Modal */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-2">
             <Share2 className="w-5 h-5 text-[#0076D1]" />
@@ -154,7 +156,7 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
           </button>
         </div>
 
-        {/* Content Snippet */}
+        {/* Đoạn tóm tắt nội dung chia sẻ */}
         <div className="px-5 pt-4 pb-2">
           <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-700/60 mb-4">
             <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 line-clamp-2 leading-relaxed">
@@ -171,7 +173,7 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
             {t('common.shareViaPlatforms', 'Chia sẻ lên các nền tảng:')}
           </p>
 
-          {/* Social Icons Grid */}
+          {/* Lưới biểu tượng các nền tảng mạng xã hội */}
           <div className="grid grid-cols-3 gap-2.5 mb-5">
             {socialPlatforms.map((p) => (
               <a
@@ -192,7 +194,7 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
             ))}
           </div>
 
-          {/* Copy Link Input Section */}
+          {/* Ô sao chép liên kết trực tiếp */}
           <div className="mb-2">
             <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">
               {t('common.orCopyLink', 'Hoặc sao chép liên kết trực tiếp:')}
@@ -228,7 +230,7 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
             </div>
           </div>
 
-          {/* Native Web Share button (for mobile) */}
+          {/* Nút chia sẻ gốc của thiết bị (hỗ trợ trình duyệt di động) */}
           {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (
             <button
               type="button"

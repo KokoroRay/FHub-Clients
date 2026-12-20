@@ -45,6 +45,7 @@ import {
   useCourseNodes,
 } from '../services/api';
 
+// Layout dành cho subdomain quản trị/vận hành (Admin, Community Moderator, School Representative)
 export const AdminSubdomainLayout: React.FC = () => {
   const { currentUser, currentCampus, setCurrentCampus, logout } = useAuth();
   const { t } = useLanguage();
@@ -56,7 +57,7 @@ export const AdminSubdomainLayout: React.FC = () => {
   const [selectedPartition, setSelectedPartition] = useState<string>('ALL');
   const navigate = useNavigate();
 
-  // Real backend queries for accurate navigation telemetry
+  // Truy vấn dữ liệu thật từ backend để hiển thị số liệu đếm trên thanh điều hướng
   const { data: accountsData } = useGovernanceAccounts({ pageSize: 1 });
   const { data: ticketsData } = useSupportTickets({ pageSize: 1 });
   const { data: campusesData } = useCampuses();
@@ -194,6 +195,7 @@ export const AdminSubdomainLayout: React.FC = () => {
     { name: t('nav.helpDocs', 'Help & Docs'), path: '/help', icon: HelpCircle },
   ];
 
+  // Lắng nghe phím tắt Ctrl+K / Cmd+K để mở tìm kiếm và click ra ngoài để đóng dropdown
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -240,10 +242,10 @@ export const AdminSubdomainLayout: React.FC = () => {
 
   return (
     <div className="h-screen bg-[#f8fafc] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-blue-100 selection:text-blue-700 overflow-hidden">
-      {/* Top Header */}
+      {/* Thanh điều hướng đầu trang */}
       <header className="sticky top-0 z-50 w-full bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shrink-0">
         <div className="w-full px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          {/* Brand Logo & Tag */}
+          {/* Logo thương hiệu và nhãn vai trò */}
           <div className="flex items-center gap-3 shrink-0">
             <Link to={isMod ? '/moderation' : '/'} className="flex items-center gap-2.5 group">
               <div className="w-9 h-9 rounded-lg overflow-hidden flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
@@ -272,7 +274,7 @@ export const AdminSubdomainLayout: React.FC = () => {
             </Link>
           </div>
 
-          {/* Search Bar with Attached Dropdown */}
+          {/* Thanh tìm kiếm kèm dropdown kết quả AI */}
           <form
             ref={adminSearchContainerRef}
             onSubmit={handleGlobalSearch}
@@ -303,7 +305,7 @@ export const AdminSubdomainLayout: React.FC = () => {
               </span>
             </div>
 
-            {/* Dropdown directly below search input */}
+            {/* Dropdown kết quả tìm kiếm ngay bên dưới ô nhập */}
             <GlobalSearchDropdown
               isOpen={isSearchDropdownOpen}
               onClose={() => setIsSearchDropdownOpen(false)}
@@ -315,15 +317,15 @@ export const AdminSubdomainLayout: React.FC = () => {
             />
           </form>
 
-          {/* Right Header Actions */}
+          {/* Các nút thao tác bên phải Header */}
           <div className="flex items-center gap-2 sm:gap-3">
-            {/* Theme Toggle Button */}
+            {/* Nút chuyển đổi giao diện Sáng / Tối */}
             <ThemeToggle size="sm" />
 
-            {/* Language Selector Dropdown */}
+            {/* Bộ chọn ngôn ngữ */}
             <LanguageSwitcher variant="compact" />
 
-            {/* Campus Switcher */}
+            {/* Bộ chọn cơ sở (Campus) */}
             <Dropdown
               trigger={
                 <button className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-colors cursor-pointer">
@@ -348,7 +350,7 @@ export const AdminSubdomainLayout: React.FC = () => {
               ]}
             />
 
-            {/* Exit to Main Student Portal Button */}
+            {/* Nút quay về Cổng sinh viên chính */}
             <button
               onClick={handleSwitchToMainPortal}
               className="hidden sm:flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100/80 dark:hover:bg-blue-900/50 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer border border-blue-200/60 dark:border-blue-800"
@@ -358,12 +360,12 @@ export const AdminSubdomainLayout: React.FC = () => {
               <ArrowUpRight className="w-3.5 h-3.5" />
             </button>
 
-                        {/* Realtime Live Engine Status Indicator */}
+                        {/* Chỉ báo trạng thái kết nối Realtime */}
             <div className="flex items-center gap-1.5 px-2 py-1 rounded-full text-[11px] font-medium bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800" title="Real-time Engine Active">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
               <span className="hidden md:inline">Live</span>
             </div>
-            {/* Notification Bell */}
+            {/* Chuông thông báo */}
             <Link
               to="/tickets"
               className="p-2 text-slate-500 dark:text-slate-400 hover:text-blue-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors relative"
@@ -373,7 +375,7 @@ export const AdminSubdomainLayout: React.FC = () => {
               <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-amber-500 rounded-full ring-2 ring-white dark:ring-slate-900" />
             </Link>
 
-            {/* Admin Profile */}
+            {/* Hồ sơ quản trị viên */}
             <Dropdown
               trigger={
                 <div className="flex items-center gap-2 pl-1 cursor-pointer">
@@ -404,9 +406,9 @@ export const AdminSubdomainLayout: React.FC = () => {
         </div>
       </header>
 
-      {/* Main Layout Body (Sidebar + Content) */}
+      {/* Phần thân layout chính (Sidebar + Vùng nội dung) */}
       <div className="w-full flex-1 flex overflow-hidden">
-        {/* Left Sidebar */}
+        {/* Thanh điều hướng bên trái */}
         <aside className="w-60 shrink-0 hidden lg:flex flex-col justify-between bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 h-full overflow-y-auto p-4 space-y-6">
           <div className="space-y-6">
             {navGroups.map((group) => (
@@ -446,7 +448,7 @@ export const AdminSubdomainLayout: React.FC = () => {
             ))}
           </div>
 
-          {/* Bottom Navigation */}
+          {/* Điều hướng phía dưới sidebar */}
           <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-1">
             {bottomNavItems.map((item) => {
               const Icon = item.icon;
@@ -475,7 +477,7 @@ export const AdminSubdomainLayout: React.FC = () => {
           </div>
         </aside>
 
-        {/* Main Content Area */}
+        {/* Vùng nội dung chính */}
         <main className="flex-1 min-w-0 h-full overflow-y-auto p-6 lg:p-8">
           <ErrorBoundary>
             <Suspense fallback={<LoadingFallback />}>

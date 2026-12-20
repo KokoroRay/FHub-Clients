@@ -5,6 +5,7 @@ import { useRealtime } from '../../context/RealtimeContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 
+// Cấu trúc dữ liệu thông báo tin nhắn nổi
 interface MessengerToastData {
   id: string;
   conversationId: string | number;
@@ -17,6 +18,7 @@ interface MessengerToastData {
   time: string;
 }
 
+// Component hiển thị popup thông báo tin nhắn mới theo thời gian thực ở góc dưới phải
 export const MessengerPopupToast: React.FC = () => {
   const { on, playNotificationSound } = useRealtime();
   const { currentUser } = useAuth();
@@ -26,20 +28,21 @@ export const MessengerPopupToast: React.FC = () => {
 
   const [toasts, setToasts] = useState<MessengerToastData[]>([]);
 
+  // Lắng nghe sự kiện tin nhắn mới từ WebSocket
   useEffect(() => {
     const unsub = on('CHAT_MESSAGE_RECEIVED', (evt) => {
       const { conversationId, message, senderId } = evt.payload || {};
       const sId = String(senderId || '');
       
-      // Do not notify self
+      // Không hiển thị thông báo cho tin nhắn do chính mình gửi
       if (currentUser?.id && String(currentUser.id) === sId) {
         return;
       }
 
-      // If user is already on /messages and viewing this conversation, skip popup
+      // Nếu người dùng đang ở trang /messages thì bỏ qua popup
       const isViewingThisChat = location.pathname.startsWith('/messages');
       if (isViewingThisChat) {
-        // Can still play sound or let page handle it
+        // Vẫn có thể phát âm thanh hoặc để trang tự xử lý
         return;
       }
 
@@ -59,7 +62,7 @@ export const MessengerPopupToast: React.FC = () => {
 
       setToasts((prev) => [newToast, ...prev.slice(0, 2)]);
 
-      // Auto dismiss after 6 seconds
+      // Tự động ẩn thông báo sau 6.5 giây
       setTimeout(() => {
         setToasts((prev) => prev.filter((item) => item.id !== newToast.id));
       }, 6500);
@@ -91,7 +94,7 @@ export const MessengerPopupToast: React.FC = () => {
           className="pointer-events-auto bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-blue-100 dark:border-slate-800 p-3.5 flex items-start gap-3 cursor-pointer hover:bg-blue-50/50 dark:hover:bg-slate-800/80 transition-all transform hover:-translate-y-0.5 animate-in slide-in-from-bottom-5 duration-300"
           style={{ boxShadow: '0 10px 30px -5px rgba(0, 118, 209, 0.25)' }}
         >
-          {/* Avatar with Messenger-style badge */}
+          {/* Ảnh đại diện kèm huy hiệu tin nhắn */}
           <div className="relative shrink-0 mt-0.5">
             <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-[#0076D1] to-blue-400 text-white flex items-center justify-center font-bold text-sm shadow-xs overflow-hidden">
               {toast.avatarUrl ? (
@@ -100,13 +103,13 @@ export const MessengerPopupToast: React.FC = () => {
                 toast.senderName.slice(0, 2).toUpperCase()
               )}
             </div>
-            {/* FB Messenger blue dot icon badge */}
+            {/* Huy hiệu icon tin nhắn màu xanh dương */}
             <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#0076D1] text-white flex items-center justify-center ring-2 ring-white dark:ring-slate-900">
               <MessageSquare className="w-2.5 h-2.5 fill-current" />
             </span>
           </div>
 
-          {/* Message Content */}
+          {/* Nội dung tin nhắn */}
           <div className="flex-1 min-w-0 pr-1">
             <div className="flex items-center justify-between gap-2 mb-0.5">
               <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
@@ -134,7 +137,7 @@ export const MessengerPopupToast: React.FC = () => {
             </p>
           </div>
 
-          {/* Close button */}
+          {/* Nút đóng thông báo */}
           <button
             type="button"
             onClick={(e) => removeToast(toast.id, e)}
