@@ -538,6 +538,7 @@ export interface VoteRequest {
   target_type: 'ARTICLE' | 'QUESTION' | 'COMMENT' | 'WORKFLOW' | 'STUDY_MATERIAL' | 'ANSWER';
   target_id: number | string;
   vote_value: 1 | -1;
+  owner_user_id?: number;
 }
 
 export interface VoteResponse {
@@ -567,6 +568,7 @@ export const voteApi = {
       target_type: payload.target_type,
       target_id: Number(payload.target_id) || 1,
       vote_value: payload.vote_value,
+      ...(payload.owner_user_id && payload.owner_user_id > 0 ? { owner_user_id: payload.owner_user_id } : {}),
     });
     const d = (res.data as any).data || res.data;
     return {

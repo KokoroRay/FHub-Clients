@@ -73,11 +73,13 @@ export const voteApi = {
     target_type: 'ARTICLE' | 'QUESTION' | 'COMMENT' | 'WORKFLOW' | 'STUDY_MATERIAL' | 'ANSWER';
     target_id: number | string;
     vote_value: 1 | -1;
+    owner_user_id?: number;
   }) => {
     const res = await apiClient.put<any>('/api/votes', {
       target_type: payload.target_type,
       target_id: Number(payload.target_id),
       vote_value: payload.vote_value,
+      ...(payload.owner_user_id && payload.owner_user_id > 0 ? { owner_user_id: payload.owner_user_id } : {}),
     });
     return res.data?.data ?? res.data;
   },

@@ -600,6 +600,13 @@ export const QuestionDetailPage: React.FC = () => {
     const numId = Number(id.replace(/\D/g, ''));
     if (!numId) return;
 
+    // Chặn tự vote câu hỏi của chính mình (BR-40, BR-79, CR-04)
+    const questionAuthorId = Number(String(question?.author?.id || '').replace(/\D/g, ''));
+    const myUserId = Number(String(currentUser?.id || '').replace(/\D/g, ''));
+    if (questionAuthorId > 0 && myUserId > 0 && questionAuthorId === myUserId) {
+      return;
+    }
+
     const prevVote = userVote;
     const prevScore = upvotes;
 
@@ -626,6 +633,7 @@ export const QuestionDetailPage: React.FC = () => {
           target_type: 'QUESTION',
           target_id: numId,
           vote_value: type === 'UP' ? 1 : -1,
+          ...(questionAuthorId > 0 ? { owner_user_id: questionAuthorId } : {}),
         });
       }
       const stats = await voteApi.getStats('QUESTION', numId);
@@ -684,6 +692,12 @@ export const QuestionDetailPage: React.FC = () => {
     if (!numAnsId) return;
 
     const currentAns = answers.find((a) => a.id === ansId);
+    // Chặn tự vote câu trả lời của chính mình (BR-40, BR-79, CR-04)
+    const ansAuthorId = Number(String(currentAns?.author?.id || '').replace(/\D/g, ''));
+    const myUserId = Number(String(currentUser?.id || '').replace(/\D/g, ''));
+    if (ansAuthorId > 0 && myUserId > 0 && ansAuthorId === myUserId) {
+      return;
+    }
     const prevVote = currentAns?.userVote || null;
     const prevScore = currentAns?.upvotes || 0;
 
@@ -711,6 +725,7 @@ export const QuestionDetailPage: React.FC = () => {
           target_type: 'ANSWER',
           target_id: numAnsId,
           vote_value: type === 'UP' ? 1 : -1,
+          ...(ansAuthorId > 0 ? { owner_user_id: ansAuthorId } : {}),
         });
       }
       const stats = await voteApi.getStats('ANSWER', numAnsId);
