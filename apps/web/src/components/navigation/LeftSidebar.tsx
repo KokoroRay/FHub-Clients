@@ -8,7 +8,7 @@ import {
   Workflow,
   Download,
   Bookmark,
-  MessageSquare,
+  Users,
   LifeBuoy,
   Megaphone,
   Newspaper,
@@ -409,7 +409,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
             item: {
               name: t('nav.messages', 'Messages'),
               path: '/messages',
-              icon: MessageSquare,
+              icon: Users,
               requiresAuth: true,
               color: {
                 bg: 'bg-sky-50',
@@ -719,10 +719,11 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           )}
         </button>
 
-        {/* Danh sách mục con xổ xuống kiểu cây thư mục FAP */}
+        {/* Danh sách mục con xổ xuống kèm icon gốc của từng tính năng */}
         {isExpanded && isOpen && (
           <div className="ml-[22px] pl-3 border-l border-slate-200 dark:border-slate-700/80 space-y-0.5 py-0.5">
             {group.children.map((child) => {
+              const ChildIcon = child.icon;
               const childLocked = !currentUser && child.requiresAuth;
               return (
                 <NavLink
@@ -730,7 +731,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                   to={child.path}
                   end={child.end}
                   className={({ isActive }) =>
-                    `flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[12px] transition-colors cursor-pointer ${
+                    `flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-[12px] transition-colors cursor-pointer ${
                       isActive
                         ? 'text-[#0076D1] dark:text-sky-300 font-bold bg-blue-50/70 dark:bg-blue-950/30'
                         : 'text-slate-600 dark:text-slate-400 font-medium hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/80 dark:hover:bg-slate-800/60'
@@ -741,12 +742,14 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                     <>
                       <div className="flex items-center gap-2 min-w-0">
                         <span
-                          className={`w-1.5 h-1.5 rounded-full shrink-0 transition-colors ${
+                          className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition-colors ${
                             isActive
-                              ? 'bg-[#0076D1] dark:bg-sky-400'
-                              : 'bg-slate-300 dark:bg-slate-600'
+                              ? 'bg-[#0076D1]/15 text-[#0076D1] dark:bg-sky-500/20 dark:text-sky-300'
+                              : `${child.color.bg} ${child.color.text} ${child.color.darkBg} ${child.color.darkText}`
                           }`}
-                        />
+                        >
+                          <ChildIcon className="w-3.5 h-3.5 shrink-0" />
+                        </span>
                         <span className="truncate whitespace-nowrap">{child.name}</span>
                       </div>
 

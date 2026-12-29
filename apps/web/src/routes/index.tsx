@@ -47,6 +47,7 @@ const DirectMessagesPage = lazyNamed(() => import('../features/communication/Dir
 const NotificationsPage = lazyNamed(() => import('../features/communication/NotificationsPage'), 'NotificationsPage');
 const SupportTicketsPage = lazyNamed(() => import('../features/governance/SupportTicketsPage'), 'SupportTicketsPage');
 const BookmarksPage = lazyNamed(() => import('../features/bookmarks/BookmarksPage'), 'BookmarksPage');
+const AIAssistantPage = lazyNamed(() => import('../features/ai/AIAssistantPage'), 'AIAssistantPage');
 
 // Các trang dành cho vai trò đặc biệt (Moderator, Đại diện trường, Cựu sinh viên)
 const ModeratorToolsPage = lazyNamed(() => import('../features/moderator/ModeratorToolsPage'), 'ModeratorToolsPage');
@@ -184,6 +185,7 @@ const getMainPortalRoutes = () => [
       { path: 'alumni', element: <ProtectedRoute><AlumniKarmaPage /></ProtectedRoute> },
       { path: 'reputation-rules', element: <StudentReputationRulesPage /> },
       { path: 'search', element: <SearchResultsPage /> },
+      { path: 'ai-assistant', element: <AIAssistantPage /> },
       { path: 'course-ratings', element: <Navigate to="/course-evaluations" replace /> },
       { path: 'tech-blog', element: <Navigate to="/articles" replace /> },
       { path: 'my-appeals', element: <Navigate to="/profile?tab=quarantine" replace /> },

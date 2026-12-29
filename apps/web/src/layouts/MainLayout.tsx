@@ -13,7 +13,8 @@ export const MainLayout: React.FC = () => {
   const location = useLocation();
   // Chỉ trang Global Feed (/) hiển thị bố cục 3 cột kèm RightSidebar
   const showRightSidebar = location.pathname === '/';
-  const isMessagesPage = location.pathname.startsWith('/messages');
+  const isFullHeightWorkspace =
+    location.pathname.startsWith('/messages') || location.pathname.startsWith('/ai-assistant');
 
   // State ghim và hover sidebar để đồng bộ biến CSS chiều rộng
   const [isSidebarPinned, setIsSidebarPinned] = useState<boolean>(() => {
@@ -59,12 +60,12 @@ export const MainLayout: React.FC = () => {
         <div className="min-w-0 w-full flex flex-col">
           <div
             className={`flex-1 w-full flex gap-6 items-start ${
-              isMessagesPage
+              isFullHeightWorkspace
                 ? 'py-4 pl-4 sm:pl-6 pr-4 sm:pr-6'
                 : 'max-w-[1280px] mx-auto px-4 sm:px-6 py-6'
             }`}
             style={
-              isMessagesPage
+              isFullHeightWorkspace
                 ? {
                     paddingLeft: 'max(1.5rem, calc((100% - 1280px) / 2 + 1.5rem))',
                     paddingRight: '1.5rem',
@@ -72,7 +73,7 @@ export const MainLayout: React.FC = () => {
                 : undefined
             }
           >
-            <main className={`flex-1 min-w-0 w-full ${isMessagesPage ? 'pb-2' : 'pb-16'}`}>
+            <main className={`flex-1 min-w-0 w-full ${isFullHeightWorkspace ? 'pb-2' : 'pb-16'}`}>
               <ErrorBoundary>
                 <Suspense fallback={<LoadingFallback />}>
                   <Outlet />
