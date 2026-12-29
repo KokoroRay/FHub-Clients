@@ -273,6 +273,20 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
               },
             },
           },
+          {
+            kind: 'leaf',
+            item: {
+              name: t('nav.aiAssistant', 'FHub AI Assistant'),
+              path: '/ai-assistant',
+              icon: Sparkles,
+              color: {
+                bg: 'bg-blue-50',
+                text: 'text-[#0076D1]',
+                darkBg: 'dark:bg-blue-950/40',
+                darkText: 'dark:text-sky-400',
+              },
+            },
+          },
         ],
       },
       {

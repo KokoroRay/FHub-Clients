@@ -56,22 +56,14 @@ export const MainLayout: React.FC = () => {
           />
         </div>
 
-        {/* Cột phải: Vùng nội dung chính */}
+        {/* Cột phải: Vùng nội dung chính trải rộng sát thanh điều hướng trái cho toàn bộ trang */}
         <div className="min-w-0 w-full flex flex-col">
           <div
             className={`flex-1 w-full flex gap-6 items-start ${
               isFullHeightWorkspace
-                ? 'py-4 pl-4 sm:pl-6 pr-4 sm:pr-6'
-                : 'max-w-[1280px] mx-auto px-4 sm:px-6 py-6'
+                ? 'py-4 px-4 sm:px-5'
+                : 'px-4 sm:px-6 py-5'
             }`}
-            style={
-              isFullHeightWorkspace
-                ? {
-                    paddingLeft: 'max(1.5rem, calc((100% - 1280px) / 2 + 1.5rem))',
-                    paddingRight: '1.5rem',
-                  }
-                : undefined
-            }
           >
             <main className={`flex-1 min-w-0 w-full ${isFullHeightWorkspace ? 'pb-2' : 'pb-16'}`}>
               <ErrorBoundary>
