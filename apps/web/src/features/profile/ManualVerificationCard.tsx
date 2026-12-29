@@ -4,24 +4,32 @@ import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { Modal } from '../../components/common/Modal';
 import { Button } from '../../components/common/Button';
-import { Input, Textarea, Select } from '../../components/common/Input';
+import { Input, Textarea } from '../../components/common/Input';
 import {
   manualVerificationStudentApi,
   ManualVerificationRecord,
 } from '../../services/api/studentApi';
 import { contentMediaApi } from '../../services/api/contentApi';
-import { isUserAlumni, extractCohortFromStudent } from '../../utils/fptEmailValidator';
+import { isUserAlumni, isUserExternal } from '../../utils/fptEmailValidator';
 
-// Thẻ gửi và theo dõi trạng thái yêu cầu xác minh thủ công (thẻ SV, cựu sinh viên, tổ chức)
+// Thẻ gửi và theo dõi trạng thái yêu cầu xác minh thủ công:
+// - Người ngoài hệ thống -> gửi xác thực là Sinh viên trường (STUDENT_ID: nội dung + ảnh thẻ SV + MSSV)
+// - Sinh viên trường (bao gồm người ngoài đã duyệt lên SV trường) -> chỉ hiện mục gửi đơn thành Cựu sinh viên (PROFESSIONAL)
+// - Cựu sinh viên (Alumni) -> không hiển thị
 export const ManualVerificationCard: React.FC = () => {
   const { currentUser } = useAuth();
   const { t } = useLanguage();
+
+  const isExternal = isUserExternal(currentUser);
+  const isAlreadyAlumni = isUserAlumni(currentUser);
+  const isStudentAccount = currentUser?.role === 'Student';
+
+  const targetVerificationType: 'STUDENT_ID' | 'PROFESSIONAL' = isExternal ? 'STUDENT_ID' : 'PROFESSIONAL';
 
   const [existingReq, setExistingReq] = useState<ManualVerificationRecord | null>(null);
   const [loading, setLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const [verificationType, setVerificationType] = useState<'STUDENT_ID' | 'ORGANIZATION' | 'PROFESSIONAL'>('STUDENT_ID');
   const [studentCode, setStudentCode] = useState(currentUser?.studentId || '');
   const [evidenceUrl, setEvidenceUrl] = useState('');
   const [requestReason, setRequestReason] = useState('');
@@ -31,10 +39,16 @@ export const ManualVerificationCard: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (currentUser?.studentId && !studentCode) {
+      setStudentCode(currentUser.studentId);
+    }
+  }, [currentUser?.studentId]);
+
   // Tải trạng thái yêu cầu xác minh hiện tại của người dùng
   useEffect(() => {
     const uid = Number(currentUser?.id);
-    if (!uid || Number.isNaN(uid)) return;
+    if (!uid || Number.isNaN(uid) || isAlreadyAlumni || !isStudentAccount) return;
     let mounted = true;
     setLoading(true);
     manualVerificationStudentApi
@@ -48,7 +62,12 @@ export const ManualVerificationCard: React.FC = () => {
     return () => {
       mounted = false;
     };
-  }, [currentUser?.id]);
+  }, [currentUser?.id, isAlreadyAlumni, isStudentAccount]);
+
+  // Đối với Cựu sinh viên (hoặc tài khoản không phải Student) -> không hiển thị mục gửi đơn xác thực
+  if (!currentUser || isAlreadyAlumni || !isStudentAccount) {
+    return null;
+  }
 
   // Tải ảnh minh chứng lên media service và điền URL vào form
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -74,22 +93,34 @@ export const ManualVerificationCard: React.FC = () => {
     setErrorMsg(null);
     setSuccessMsg(null);
 
-    if (verificationType === 'STUDENT_ID' && !studentCode.trim()) {
-      setErrorMsg(t('Vui lòng nhập Mã sinh viên (MSSV) khi xác minh thẻ sinh viên.'));
-      return;
+    if (targetVerificationType === 'STUDENT_ID') {
+      if (!studentCode.trim()) {
+        setErrorMsg(t('Vui lòng nhập Mã sinh viên (MSSV) khi xác thực sinh viên trường.'));
+        return;
+      }
+      if (!evidenceUrl.trim()) {
+        setErrorMsg(t('Vui lòng tải lên ảnh thẻ sinh viên để xác thực.'));
+        return;
+      }
+      if (!requestReason.trim()) {
+        setErrorMsg(t('Vui lòng nhập nội dung xác thực gửi Ban quản trị.'));
+        return;
+      }
     }
 
     setSubmitting(true);
     try {
       const created = await manualVerificationStudentApi.submitRequest({
-        verificationType,
+        verificationType: targetVerificationType,
         studentCode: studentCode.trim() || undefined,
         evidenceUrl: evidenceUrl.trim() || undefined,
         requestReason: requestReason.trim() || undefined,
       });
       setExistingReq(created);
       setSuccessMsg(
-        t('Đã gửi yêu cầu xác minh thành công! Hồ sơ của bạn đang chờ Admin/Moderator duyệt.')
+        targetVerificationType === 'STUDENT_ID'
+          ? t('Đã gửi đơn xác thực sinh viên trường thành công! Hồ sơ của bạn đang chờ Admin/Moderator duyệt.')
+          : t('Đã gửi đơn xác thực cựu sinh viên thành công! Hồ sơ của bạn đang chờ Admin/Moderator duyệt.')
       );
       setIsModalOpen(false);
     } catch (err: any) {
@@ -105,37 +136,44 @@ export const ManualVerificationCard: React.FC = () => {
     }
   };
 
-  const isAlreadyAlumni = isUserAlumni(currentUser);
-  const alumniCohort = extractCohortFromStudent(currentUser?.studentId || currentUser?.email);
+  const existingStatus = (existingReq?.status || '').toUpperCase();
+  const existingType = (existingReq?.verificationType || '').toUpperCase();
+  // Người ngoài đã được duyệt lên sinh viên trường -> vẫn được phép tiếp tục nộp đơn lên Cựu sinh viên
+  const isApprovedStudentCanApplyAlumni =
+    !isExternal && existingStatus === 'APPROVED' && existingType === 'STUDENT_ID';
+
+  const canSubmitNew =
+    !existingReq ||
+    existingStatus === 'REJECTED' ||
+    isApprovedStudentCanApplyAlumni;
 
   // Render huy hiệu trạng thái duyệt yêu cầu xác minh
   const statusBadge = () => {
-    const st = (existingReq?.status || '').toUpperCase();
-    if (st === 'APPROVED') {
+    if (isApprovedStudentCanApplyAlumni) {
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+          <BadgeCheck className="w-3 h-3" /> {t('Đã xác thực SV trường')}
+        </span>
+      );
+    }
+    if (existingStatus === 'APPROVED') {
       return (
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
           <BadgeCheck className="w-3 h-3" /> {t('Đã duyệt')}
         </span>
       );
     }
-    if (st === 'PENDING') {
+    if (existingStatus === 'PENDING') {
       return (
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
           <Clock className="w-3 h-3" /> {t('Chờ duyệt')}
         </span>
       );
     }
-    if (st === 'REJECTED') {
+    if (existingStatus === 'REJECTED') {
       return (
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
           <XCircle className="w-3 h-3" /> {t('Từ chối')}
-        </span>
-      );
-    }
-    if (isAlreadyAlumni) {
-      return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-          <BadgeCheck className="w-3 h-3" /> {t('Đã xác minh (Alumni)')}
         </span>
       );
     }
@@ -146,23 +184,30 @@ export const ManualVerificationCard: React.FC = () => {
     );
   };
 
-  const canSubmitNew = !isAlreadyAlumni && (!existingReq || existingReq.status?.toUpperCase() === 'REJECTED');
+  const cardTitle = isExternal
+    ? t('Xác thực Sinh viên trường')
+    : t('Xác thực Cựu sinh viên');
+
+  const cardDescription = isExternal
+    ? t('Tài khoản của bạn hiện đang là Sinh viên ngoài hệ thống. Gửi nội dung kèm ảnh thẻ sinh viên FPT để được xác nhận là sinh viên trường.')
+    : t('Gửi đơn kèm minh chứng tốt nghiệp để Admin/Moderator xét duyệt nâng cấp tài khoản lên Cựu sinh viên (Alumni).');
+
+  const buttonLabel = isExternal
+    ? t('Gửi đơn xác thực Sinh viên trường')
+    : t('Gửi đơn xác thực Cựu sinh viên');
 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-100 dark:border-slate-800 shadow-xs space-y-4">
       <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
         <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
           <BadgeCheck className="w-4 h-4 text-[#0076D1]" />
-          <span>{t('settings.manualVerificationTitle', 'Xác minh Vai trò & Thẻ SV')}</span>
+          <span>{cardTitle}</span>
         </h3>
         {statusBadge()}
       </div>
 
       <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-        {t(
-          'settings.manualVerificationDesc',
-          'Gửi thẻ sinh viên hoặc minh chứng để Admin/Moderator xét duyệt thủ công (Student ID, Cựu sinh viên Alumni, hoặc Tổ chức).'
-        )}
+        {cardDescription}
       </p>
 
       {successMsg && (
@@ -180,11 +225,11 @@ export const ManualVerificationCard: React.FC = () => {
           <div className="flex justify-between">
             <span className="text-slate-500">{t('Loại xác minh:')}</span>
             <strong className="text-slate-800 dark:text-slate-200">
-              {existingReq.verificationType === 'PROFESSIONAL'
+              {existingType === 'PROFESSIONAL' || existingType === 'ALUMNI'
                 ? t('Cựu sinh viên (Alumni)')
-                : existingReq.verificationType === 'ORGANIZATION'
+                : existingType === 'ORGANIZATION'
                 ? t('Đại diện tổ chức / CLB')
-                : t('Thẻ Sinh viên (Student ID)')}
+                : t('Sinh viên trường (Thẻ SV)')}
             </strong>
           </div>
           {existingReq.studentCode && (
@@ -198,24 +243,11 @@ export const ManualVerificationCard: React.FC = () => {
               {t('Ghi chú duyệt:')} {(existingReq as any).reviewNote || existingReq.decisionNote}
             </p>
           )}
-        </div>
-      ) : isAlreadyAlumni ? (
-        <div className="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-[11px] space-y-1.5">
-          <div className="flex justify-between">
-            <span className="text-slate-500 dark:text-slate-400">{t('Vai trò đã xác minh:')}</span>
-            <strong className="text-emerald-700 dark:text-emerald-300">{t('Cựu sinh viên (Alumni)')}</strong>
-          </div>
-          {currentUser?.studentId && (
-            <div className="flex justify-between">
-              <span className="text-slate-500 dark:text-slate-400">{t('MSSV:')}</span>
-              <strong className="text-slate-800 dark:text-slate-200">
-                {currentUser.studentId}{alumniCohort ? ` (K${alumniCohort})` : ''}
-              </strong>
-            </div>
+          {isApprovedStudentCanApplyAlumni && (
+            <p className="text-emerald-700 dark:text-emerald-300 pt-1 font-medium">
+              {t('Tài khoản đã được xác nhận là Sinh viên trường. Bạn có thể tiếp tục nộp đơn xác thực lên Cựu sinh viên khi đủ điều kiện.')}
+            </p>
           )}
-          <p className="text-emerald-700/90 dark:text-emerald-300/90 pt-1">
-            {t('Tài khoản của bạn đã được xác minh là Cựu sinh viên (Alumni) và đã mở khóa đầy đủ chức năng Alumni Desk.')}
-          </p>
         </div>
       ) : null}
 
@@ -226,18 +258,24 @@ export const ManualVerificationCard: React.FC = () => {
           className="w-full"
           onClick={() => {
             setErrorMsg(null);
+            setEvidenceUrl('');
+            setRequestReason('');
             setIsModalOpen(true);
           }}
           leftIcon={<Send className="w-3.5 h-3.5" />}
         >
-          {t('Gửi yêu cầu xác minh')}
+          {buttonLabel}
         </Button>
       )}
 
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title={t('Gửi yêu cầu xác minh thủ công (Manual Verification)')}
+        title={
+          isExternal
+            ? t('Gửi đơn xác thực Sinh viên trường FPT')
+            : t('Gửi đơn xác thực Cựu sinh viên (Alumni)')
+        }
         footer={
           <>
             <Button variant="outline" onClick={() => setIsModalOpen(false)}>
@@ -261,37 +299,42 @@ export const ManualVerificationCard: React.FC = () => {
             </div>
           )}
 
-          <Select
-            label={t('Loại xác minh')}
-            value={verificationType}
-            onChange={(e) =>
-              setVerificationType(e.target.value as 'STUDENT_ID' | 'ORGANIZATION' | 'PROFESSIONAL')
-            }
-            options={[
-              { value: 'STUDENT_ID', label: t('STUDENT_ID — Xác minh Thẻ sinh viên FPT') },
-              { value: 'PROFESSIONAL', label: t('PROFESSIONAL — Xác minh Cựu sinh viên (Alumni) / Chuyên gia') },
-              { value: 'ORGANIZATION', label: t('ORGANIZATION — Xác minh Tổ chức / Đại diện Nhà trường') },
-            ]}
-          />
+          <div className="p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-800/60 text-blue-800 dark:text-blue-200">
+            <span className="font-bold block">
+              {isExternal
+                ? t('Loại đơn: Xác thực Sinh viên trường (STUDENT_ID)')
+                : t('Loại đơn: Xác thực Cựu sinh viên (Alumni)')}
+            </span>
+            <span className="text-[11px] opacity-90">
+              {isExternal
+                ? t('Sau khi Admin/Moderator duyệt thành công, nhãn Sinh viên ngoài hệ thống sẽ được gỡ và tài khoản trở thành Sinh viên trường.')
+                : t('Sau khi duyệt thành công, tài khoản sẽ được nâng cấp lên vai trò Cựu sinh viên (Alumni).')}
+            </span>
+          </div>
 
           <Input
             label={
-              verificationType === 'STUDENT_ID'
+              isExternal
                 ? t('Mã sinh viên (MSSV) *')
                 : t('Mã sinh viên / Mã định danh (tùy chọn)')
             }
             placeholder={t('Ví dụ: CE181522 hoặc HE140001')}
             value={studentCode}
-            onChange={(e) => setStudentCode(e.target.value)}
-            required={verificationType === 'STUDENT_ID'}
+            onChange={(e) => setStudentCode(e.target.value.toUpperCase())}
+            required={isExternal}
           />
 
           <div className="space-y-2">
             <Input
-              label={t('Link ảnh minh chứng (Thẻ SV / Bằng tốt nghiệp)')}
+              label={
+                isExternal
+                  ? t('Ảnh thẻ sinh viên (URL hoặc tải ảnh lên) *')
+                  : t('Link ảnh minh chứng (Bằng tốt nghiệp / Minh chứng Alumni)')
+              }
               placeholder="https://..."
               value={evidenceUrl}
               onChange={(e) => setEvidenceUrl(e.target.value)}
+              required={isExternal}
             />
             <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer font-semibold">
               {uploading ? (
@@ -299,7 +342,13 @@ export const ManualVerificationCard: React.FC = () => {
               ) : (
                 <Upload className="w-3.5 h-3.5" />
               )}
-              <span>{uploading ? t('Đang tải ảnh...') : t('Hoặc tải ảnh minh chứng từ máy')}</span>
+              <span>
+                {uploading
+                  ? t('Đang tải ảnh...')
+                  : isExternal
+                  ? t('Tải ảnh thẻ sinh viên từ máy')
+                  : t('Hoặc tải ảnh minh chứng từ máy')}
+              </span>
               <input
                 type="file"
                 accept="image/*"
@@ -311,11 +360,20 @@ export const ManualVerificationCard: React.FC = () => {
           </div>
 
           <Textarea
-            label={t('Lý do / Ghi chú gửi Admin & Moderator')}
-            placeholder={t('Ví dụ: Em nộp ảnh thẻ sinh viên để xác minh tài khoản FPTU Cần Thơ...')}
+            label={
+              isExternal
+                ? t('Nội dung xác thực gửi Admin & Moderator *')
+                : t('Nội dung / Lý do gửi Admin & Moderator')
+            }
+            placeholder={
+              isExternal
+                ? t('Ví dụ: Em là sinh viên khóa K19 cơ sở Cần Thơ, gửi ảnh thẻ SV để xác nhận là sinh viên trường...')
+                : t('Ví dụ: Em đã tốt nghiệp khóa K16 ngành SE, gửi minh chứng để xác thực Cựu sinh viên...')
+            }
             rows={3}
             value={requestReason}
             onChange={(e) => setRequestReason(e.target.value)}
+            required={isExternal}
           />
         </form>
       </Modal>

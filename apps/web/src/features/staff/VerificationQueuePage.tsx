@@ -162,7 +162,7 @@ export const VerificationQueuePage: React.FC = () => {
       const note = reviewNote.trim() || 'Approved by Administrator';
       await userManagementApi.processVerification(numId, { status: 'APPROVED', reviewNote: note });
 
-      // Nếu sinh viên yêu cầu xác minh Cựu sinh viên (PROFESSIONAL / ALUMNI) -> tự động gán vai trò Alumni bên Identity Service
+      // Tự động đồng bộ vai trò / trạng thái sinh viên trường sang Identity Service
       let roleNotice = '';
       let grantedAlumni = req.requesterHasAlumniRole;
       if (req.requesterUserId > 0) {
@@ -175,6 +175,18 @@ export const VerificationQueuePage: React.FC = () => {
           } catch (roleErr: any) {
             const roleErrMsg = roleErr?.response?.data?.message || roleErr?.message || 'Lỗi không xác định';
             roleNotice = ` (Lưu ý: Chưa thể tự động gán vai trò Alumni: ${roleErrMsg})`;
+          }
+        } else if (vType === 'STUDENT_ID') {
+          try {
+            await userManagementApi.assignRole(
+              req.requesterUserId,
+              'Student',
+              req.studentId && req.studentId !== 'N/A' ? req.studentId : undefined
+            );
+            roleNotice = ' Đã tự động xác nhận tài khoản là Sinh viên trường.';
+          } catch (roleErr: any) {
+            const roleErrMsg = roleErr?.response?.data?.message || roleErr?.message || 'Lỗi không xác định';
+            roleNotice = ` (Lưu ý: Chưa thể tự động cập nhật trạng thái Sinh viên trường: ${roleErrMsg})`;
           }
         }
       }

@@ -130,6 +130,7 @@ export const ArticleDetailPage: React.FC = () => {
                     : isAuthorSelf
                     ? (currentUser?.role || prev.author.role)
                     : (roleInfo?.role || prev.author.role),
+                  isExternal: isAuthorSelf ? Boolean(currentUser?.isExternal) : Boolean(roleInfo?.isExternal),
                   studentId: isAuthorSelf ? (currentUser?.studentId || prev.author.studentId || '') : (roleInfo?.studentCode || prev.author.studentId || ''),
                   avatarUrl: p?.avatarUrl || prev.author.avatarUrl,
                   campus: resolveUserCampus(p) || roleInfo?.campus || prev.author.campus || '',
@@ -297,6 +298,10 @@ export const ArticleDetailPage: React.FC = () => {
 
   // Xử lý bình chọn (upvote/downvote) với optimistic update và gửi thông báo cho tác giả
   const handleVote = async (direction: 'UP' | 'DOWN') => {
+    if (!currentUser) {
+      navigate('/login');
+      return;
+    }
     if (!id) return;
     const numId = Number(id.replace(/\D/g, ''));
     if (!numId) return;
@@ -390,6 +395,10 @@ export const ArticleDetailPage: React.FC = () => {
   // Gửi bình luận mới, thông báo cho tác giả bài viết và tất cả người dùng được @mention
   const handleAddComment = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    if (!currentUser) {
+      navigate('/login');
+      return;
+    }
     if (!commentText.trim()) return;
     const authorName = currentUser?.fullName || (currentUser as any)?.displayName || 'Bạn (Sinh viên FHub)';
     const textToSend = commentText;
@@ -552,8 +561,12 @@ export const ArticleDetailPage: React.FC = () => {
                             const effectiveRole = isOwnArticle && currentUser?.role ? currentUser.role : article.author.role;
                             return (
                               <>
-                                <Badge variant={effectiveRole === 'Alumni' ? 'warning' : 'neutral'} size="sm">{t(effectiveRole)}</Badge>
-                                {effectiveRole !== 'Alumni' && isUserAlumni(article.author) && (
+                                {(article.author as any)?.isExternal ? (
+                                  <Badge variant="info" size="sm">{t('Sinh viên ngoài hệ thống')}</Badge>
+                                ) : (
+                                  <Badge variant={effectiveRole === 'Alumni' ? 'warning' : 'neutral'} size="sm">{t(effectiveRole)}</Badge>
+                                )}
+                                {!(article.author as any)?.isExternal && effectiveRole !== 'Alumni' && isUserAlumni(article.author) && (
                                   <Badge variant="warning" size="sm" icon={<Award className="w-3 h-3" />}>
                                     Alumni
                                   </Badge>

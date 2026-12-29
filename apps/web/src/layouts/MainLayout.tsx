@@ -6,6 +6,7 @@ import { RightSidebar } from '../components/navigation/RightSidebar';
 import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import { LoadingFallback } from '../components/common/LoadingFallback';
 import { MessengerPopupToast } from '../components/common/MessengerPopupToast';
+import { AIChatWidget } from '../components/common/AIChatWidget';
 
 // Layout chính của cổng sinh viên với Header, LeftSidebar, nội dung chính và RightSidebar
 export const MainLayout: React.FC = () => {
@@ -83,6 +84,7 @@ export const MainLayout: React.FC = () => {
         </div>
       </div>
       <MessengerPopupToast />
+      <AIChatWidget />
     </div>
   );
 };

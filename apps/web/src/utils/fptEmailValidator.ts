@@ -40,6 +40,24 @@ export const MAJOR_LETTER_MAP: Record<string, string> = {
 };
 
 /**
+ * Kiểm tra định dạng email tổng quát hợp lệ (cho phép cả email FPT và email ngoài hệ thống)
+ */
+export function isValidGeneralEmail(rawEmail: string): boolean {
+  const email = (rawEmail || '').trim();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+/**
+ * Kiểm tra người dùng có phải là sinh viên / tài khoản ngoài hệ thống FPT hay không
+ */
+export function isUserExternal(user: any): boolean {
+  if (!user) return false;
+  if (user.isExternal === true) return true;
+  if (String(user.academicStatus || '').toUpperCase() === 'EXTERNAL') return true;
+  return false;
+}
+
+/**
  * Validate email và trích xuất thông tin sinh viên FPT
  */
 export function validateFptEmail(rawEmail: string): FptEmailValidationResult {
@@ -167,6 +185,7 @@ export function extractCohortFromStudent(studentIdOrEmail: string = ''): number 
  */
 export function isUserAlumni(user: any): boolean {
   if (!user) return false;
+  if (isUserExternal(user)) return false;
   if (user.role === 'Alumni') return true;
 
   const raw = user.studentId || user.email || (typeof user === 'string' ? user : '');

@@ -46,6 +46,8 @@ export interface LoginResponse {
     fullName?: string;
     campusCode?: string;
     avatarUrl?: string;
+    academicStatus?: string;
+    isExternal?: boolean;
   };
 }
 
@@ -317,8 +319,11 @@ export const userManagementApi = {
     return res.data.data;
   },
 
-  assignRole: async (id: number | string, roleCode: string) => {
-    const res = await apiClient.post<ApiResponse<any>>(`/api/users/${id}/roles`, { roleCode });
+  assignRole: async (id: number | string, roleCode: string, studentCode?: string) => {
+    const res = await apiClient.post<ApiResponse<any>>(`/api/users/${id}/roles`, {
+      roleCode,
+      ...(studentCode ? { studentCode } : {}),
+    });
     return res.data.data;
   },
 

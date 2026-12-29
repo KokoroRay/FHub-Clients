@@ -24,29 +24,10 @@ export const AuthOptionsPage: React.FC = () => {
   }, []);
 
 
-  // Xử lý đăng nhập Google SSO: kiểm tra email FPT từ JWT và lưu phiên đăng nhập
+  // Xử lý đăng nhập Google SSO (cho phép cả email FPT và email ngoài hệ thống)
   const handleGoogleSuccess = async (idToken: string) => {
     setIsLoading(true);
     setErrorMessage(null);
-
-    // Kiểm tra định dạng email FPT từ payload của JWT
-    try {
-      const payloadBase64 = idToken.split('.')[1];
-      if (payloadBase64) {
-        const payloadJson = JSON.parse(atob(payloadBase64.replace(/-/g, '+').replace(/_/g, '/')));
-        const googleEmail = (payloadJson.email || '').trim().toLowerCase();
-        if (googleEmail) {
-          const emailCheck = validateFptEmail(googleEmail);
-          if (!emailCheck.isValid) {
-            setErrorMessage(emailCheck.error || t("Email không đúng định dạng quy định của Trường Đại học FPT."));
-            setIsLoading(false);
-            return;
-          }
-        }
-      }
-    } catch {
-      // Bỏ qua nếu không giải mã được payload client, để backend xác thực
-    }
 
     try {
       const result = await authApi.googleLogin(idToken);
@@ -64,16 +45,22 @@ export const AuthOptionsPage: React.FC = () => {
       else if (roles.includes('SchoolRepresentative')) mappedRole = 'School Representative';
       else if (roles.includes('Alumni')) mappedRole = 'Alumni';
 
+      const isExternalAccount =
+        result.user?.isExternal === true ||
+        String(result.user?.academicStatus || '').toUpperCase() === 'EXTERNAL';
+
       const userObj: User = {
         id: String(result.user?.userId || `u-${Date.now()}`),
         email: result.user?.email || '',
-        fullName: result.user?.fullName || 'FPT Student',
-        studentId: result.user?.studentCode || validateFptEmail(result.user?.email || '').studentCode || '',
+        fullName: result.user?.fullName || 'FHub Member',
+        studentId: result.user?.studentCode || (isExternalAccount ? '' : validateFptEmail(result.user?.email || '').studentCode || ''),
         role: mappedRole,
         campus: (result.user?.campusCode as any) || validateFptEmail(result.user?.email || '').campusCode || (selectedCampus as any) || 'HN',
         avatarUrl: result.user?.avatarUrl || '',
         karma: 0,
         status: 'ACTIVE',
+        academicStatus: result.user?.academicStatus,
+        isExternal: isExternalAccount,
         badges: [],
       };
       login(userObj, result.accessToken, result.refreshToken);

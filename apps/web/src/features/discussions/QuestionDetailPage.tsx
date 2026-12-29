@@ -287,8 +287,12 @@ export const QuestionDetailPage: React.FC = () => {
   ) => {
     if (isAnon) return 'Student';
     const numId = Number(authorId);
-    if (numId && currentUser?.id && String(numId) === String(currentUser.id) && currentUser.role) {
-      return currentUser.role;
+    if (numId && currentUser?.id && String(numId) === String(currentUser.id)) {
+      if (currentUser.isExternal) return 'Sinh viên ngoài hệ thống';
+      if (currentUser.role) return currentUser.role;
+    }
+    if (numId && (authorProfiles[numId] as any)?.isExternal) {
+      return 'Sinh viên ngoài hệ thống';
     }
     if (numId && authorProfiles[numId]?.role) {
       return authorProfiles[numId].role!;
@@ -469,7 +473,7 @@ export const QuestionDetailPage: React.FC = () => {
             ])
               .then(([profileResults, roleResults]) => {
                 if (!isMounted) return;
-                const mapped: Record<number, { fullName: string; avatarUrl?: string; campus?: string; role?: string }> = {};
+                const mapped: Record<number, { fullName: string; avatarUrl?: string; campus?: string; role?: string; isExternal?: boolean }> = {};
                 authorIdsToFetch.forEach((uid, idx) => {
                   const pRes = profileResults[idx];
                   const rRes = roleResults[idx];
@@ -482,6 +486,7 @@ export const QuestionDetailPage: React.FC = () => {
                       avatarUrl: p?.avatarUrl || '',
                       campus: resolveUserCampus(p) || roleInfo?.campus || '',
                       role: roleInfo?.role,
+                      isExternal: Boolean(roleInfo?.isExternal),
                     };
                   }
                 });
@@ -596,6 +601,10 @@ export const QuestionDetailPage: React.FC = () => {
   const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
 
   const handleVoteQuestion = async (type: 'UP' | 'DOWN') => {
+    if (!currentUser) {
+      navigate('/login');
+      return;
+    }
     if (!id) return;
     const numId = Number(id.replace(/\D/g, ''));
     if (!numId) return;
@@ -688,6 +697,10 @@ export const QuestionDetailPage: React.FC = () => {
   };
 
   const handleVoteAnswer = async (ansId: string, type: 'UP' | 'DOWN') => {
+    if (!currentUser) {
+      navigate('/login');
+      return;
+    }
     const numAnsId = Number(ansId.replace(/\D/g, ''));
     if (!numAnsId) return;
 
@@ -829,6 +842,10 @@ export const QuestionDetailPage: React.FC = () => {
 
   const handleSubmitAnswer = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!currentUser) {
+      navigate('/login');
+      return;
+    }
     if (!question || !newAnswerContent.trim()) return;
 
     const numQId = Number(question.id.replace(/\D/g, ''));
@@ -947,6 +964,10 @@ export const QuestionDetailPage: React.FC = () => {
   };
 
   const handleAddComment = async (ansId: string) => {
+    if (!currentUser) {
+      navigate('/login');
+      return;
+    }
     const text = commentInputs[ansId];
     if (!text || !text.trim()) return;
 
@@ -1123,10 +1144,13 @@ export const QuestionDetailPage: React.FC = () => {
                         className="w-8 h-8 rounded-full object-cover group-hover:ring-2 group-hover:ring-[#0076D1] transition-all"
                       />
                       <div>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="font-bold text-slate-800 dark:text-slate-200 group-hover:text-[#0076D1] dark:group-hover:text-blue-400 group-hover:underline transition-colors">
                             {getAuthorDisplayName(question.author.id, question.author.fullName, question.author.isAnonymous)}
                           </span>
+                          {getAuthorRole(question.author.id, question.author.role, question.author.isAnonymous) === 'Sinh viên ngoài hệ thống' && (
+                            <Badge variant="info" size="sm">{t('Sinh viên ngoài hệ thống')}</Badge>
+                          )}
                           {getAuthorCampus(question.author.id, question.author.campus, question.author.isAnonymous) ? (
                             <Badge variant="neutral" size="sm">{getAuthorCampus(question.author.id, question.author.campus, question.author.isAnonymous)}</Badge>
                           ) : null}
@@ -1342,7 +1366,7 @@ export const QuestionDetailPage: React.FC = () => {
                             {(() => {
                               const ansRole = getAuthorRole(ans.author.id, ans.author.role, ans.author.isAnonymous);
                               return (
-                                <Badge variant={ansRole === 'Alumni' ? 'warning' : 'purple'} size="sm">
+                                <Badge variant={ansRole === 'Alumni' ? 'warning' : ansRole === 'Sinh viên ngoài hệ thống' ? 'info' : 'purple'} size="sm">
                                   {t(ansRole)}
                                 </Badge>
                               );

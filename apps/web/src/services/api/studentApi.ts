@@ -375,6 +375,8 @@ export interface UserRoleInfo {
   studentCode?: string;
   email?: string;
   campus?: string;
+  academicStatus?: string;
+  isExternal?: boolean;
 }
 
 export function resolvePrimaryRoleFromRoles(roles?: string[] | null, singleRole?: string | null, studentCode?: string | null, email?: string | null): UserRole {
@@ -438,12 +440,15 @@ export const profileApi = {
             : u.role
               ? [u.role]
               : [];
+        const isExternal = u.isExternal === true || String(u.academicStatus || '').toUpperCase() === 'EXTERNAL';
         const info: UserRoleInfo = {
-          role: resolvePrimaryRoleFromRoles(roles, u.role, u.studentCode || u.studentId, u.email),
+          role: isExternal ? 'Student' : resolvePrimaryRoleFromRoles(roles, u.role, u.studentCode || u.studentId, u.email),
           roles,
           studentCode: u.studentCode || u.studentId || undefined,
           email: u.email || undefined,
           campus: u.campus || u.campusCode || undefined,
+          academicStatus: u.academicStatus || undefined,
+          isExternal,
         };
         userRoleInfoCache.set(numId, { value: info, expiresAt: Date.now() + USER_ROLE_CACHE_TTL_MS });
         return info;

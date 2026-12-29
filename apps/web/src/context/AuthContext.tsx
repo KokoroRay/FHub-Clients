@@ -330,12 +330,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           String(verif.status || '').toUpperCase() === 'APPROVED' &&
           ['PROFESSIONAL', 'ALUMNI'].includes(String(verif.verificationType || '').toUpperCase());
 
+        const isApprovedStudentKyc =
+          verif &&
+          String(verif.status || '').toUpperCase() === 'APPROVED' &&
+          String(verif.verificationType || '').toUpperCase() === 'STUDENT_ID';
+
         const remoteEmail = String(roleInfo?.email || '').trim().toLowerCase();
         const emailMatches = !jwtEmail || !remoteEmail || jwtEmail === remoteEmail;
 
         let resolvedRole: UserRole = currentUser.role;
         let resolvedRoles: string[] = Array.isArray((currentUser as any).roles) ? (currentUser as any).roles : [];
         let resolvedStudentCode: string | undefined;
+        let resolvedAcademicStatus: string | undefined =
+          roleInfo?.academicStatus || (jwtPayload?.academic_status ? String(jwtPayload.academic_status) : currentUser.academicStatus);
+        let resolvedIsExternal: boolean =
+          roleInfo?.isExternal !== undefined
+            ? roleInfo.isExternal
+            : String(jwtPayload?.is_external || '').toLowerCase() === 'true' ||
+              String(resolvedAcademicStatus || '').toUpperCase() === 'EXTERNAL' ||
+              Boolean(currentUser.isExternal);
 
         if (roleInfo && emailMatches) {
           resolvedRole = roleInfo.role;
@@ -349,8 +362,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           resolvedRoles = [...jwtRoles];
         }
 
+        // Nếu hồ sơ KYC Sinh viên trường đã được duyệt -> gỡ trạng thái ngoài hệ thống
+        if (isApprovedStudentKyc && resolvedIsExternal) {
+          resolvedIsExternal = false;
+          resolvedAcademicStatus = 'STUDYING';
+          if (verif?.studentCode && !resolvedStudentCode) {
+            resolvedStudentCode = verif.studentCode;
+          }
+        }
+
         // Nếu hồ sơ KYC Cựu sinh viên (Alumni) đã được duyệt -> đảm bảo vai trò Alumni được kích hoạt
         if (isApprovedAlumniKyc) {
+          resolvedIsExternal = false;
+          resolvedAcademicStatus = 'ALUMNI';
           if (!resolvedRoles.some((r) => String(r).toLowerCase() === 'alumni')) {
             resolvedRoles = [...resolvedRoles, 'Alumni'];
           }
@@ -362,6 +386,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const roleUpdates: Partial<User> & { roles?: string[] } = {};
         if (resolvedRole && resolvedRole !== currentUser.role) {
           roleUpdates.role = resolvedRole;
+        }
+        if (resolvedAcademicStatus && resolvedAcademicStatus !== currentUser.academicStatus) {
+          roleUpdates.academicStatus = resolvedAcademicStatus;
+        }
+        if (resolvedIsExternal !== Boolean(currentUser.isExternal)) {
+          roleUpdates.isExternal = resolvedIsExternal;
         }
         if (resolvedRoles.length > 0) {
           const prevRoles = Array.isArray((currentUser as any).roles) ? (currentUser as any).roles : [];
@@ -375,8 +405,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         if (Object.keys(roleUpdates).length > 0) {
           updateUser(roleUpdates);
-          // Nếu vai trò vừa thay đổi (VD Student -> Alumni), chủ động làm mới JWT để backend nhận ngay claim mới
-          if (roleUpdates.role) {
+          // Nếu vai trò hoặc trạng thái ngoài hệ thống vừa thay đổi, chủ động làm mới JWT để backend nhận ngay claim mới
+          if (roleUpdates.role || roleUpdates.isExternal !== undefined) {
             const refreshToken = localStorage.getItem('fhub_refresh_token') || sessionStorage.getItem('fhub_refresh_token');
             if (refreshToken) {
               try {

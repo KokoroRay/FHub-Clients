@@ -137,8 +137,15 @@ apiClient.interceptors.response.use(
         return Promise.reject(extractErrorMessage(error));
       }
 
+      const accessToken =
+        localStorage.getItem('fhub_token') || sessionStorage.getItem('fhub_token');
       const refreshToken =
         localStorage.getItem('fhub_refresh_token') || sessionStorage.getItem('fhub_refresh_token');
+
+      // Nếu là khách vãng lai (chưa đăng nhập, không có token) thì không kích hoạt đăng xuất/chuyển hướng
+      if (!accessToken && !refreshToken) {
+        return Promise.reject(extractErrorMessage(error));
+      }
 
       if (!refreshToken) {
         clearAuthAndRedirect('TOKEN_EXPIRED');

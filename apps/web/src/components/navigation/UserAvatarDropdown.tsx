@@ -15,7 +15,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useLanguage, SupportedLanguage } from '../../context/LanguageContext';
 import { useTheme } from '../../context/ThemeContext';
 import { normalizeMediaUrl } from '../../utils/mediaUtils';
-import { extractStudentIdFromEmail } from '../../utils/fptEmailValidator';
+import { extractStudentIdFromEmail, isUserExternal } from '../../utils/fptEmailValidator';
 
 // Component menu thả xuống từ ảnh đại diện người dùng (gồm đổi giao diện, ngôn ngữ và điều hướng nhanh)
 export const UserAvatarDropdown: React.FC = () => {
@@ -90,7 +90,9 @@ export const UserAvatarDropdown: React.FC = () => {
             {studentName}
           </span>
           <span className="text-[10px] text-slate-400 font-medium">
-            {t(`role.${currentUser.role}`, currentUser.role)} {currentUser.studentId ? `· ${currentUser.studentId}` : ''}
+            {isUserExternal(currentUser)
+              ? t('Sinh viên ngoài hệ thống')
+              : `${t(`role.${currentUser.role}`, currentUser.role)}${currentUser.studentId ? ` · ${currentUser.studentId}` : ''}`}
           </span>
         </div>
         <ChevronDown
@@ -124,11 +126,17 @@ export const UserAvatarDropdown: React.FC = () => {
               <p className="text-[10px] text-slate-400 truncate">
                 {currentUser.email || currentUser.studentId}
               </p>
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-blue-100 dark:bg-blue-900/60 text-[#0076D1] dark:text-blue-300">
-                  {t(`role.${currentUser.role}`, currentUser.role)}
-                </span>
-                {currentUser.campus && (
+              <div className="flex items-center flex-wrap gap-1.5 mt-0.5">
+                {isUserExternal(currentUser) ? (
+                  <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800">
+                    {t('Sinh viên ngoài hệ thống')}
+                  </span>
+                ) : (
+                  <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-blue-100 dark:bg-blue-900/60 text-[#0076D1] dark:text-blue-300">
+                    {t(`role.${currentUser.role}`, currentUser.role)}
+                  </span>
+                )}
+                {currentUser.campus && !isUserExternal(currentUser) && (
                   <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-semibold bg-slate-200/80 dark:bg-[#333] text-slate-600 dark:text-slate-300">
                     {currentUser.campus}
                   </span>

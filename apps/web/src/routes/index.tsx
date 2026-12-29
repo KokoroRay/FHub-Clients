@@ -146,14 +146,10 @@ const getSubdomainRoutes = () => [
 
 // Định nghĩa danh sách route cho cổng chính (fhub.com.vn / localhost)
 const getMainPortalRoutes = () => [
-  // Cổng học thuật & sinh viên chính (bắt buộc đăng nhập)
+  // Cổng học thuật & sinh viên chính: mở chế độ xem (view-only) cho Guest; các tính năng cá nhân/tương tác yêu cầu đăng nhập
   {
     path: '/',
-    element: (
-      <ProtectedRoute>
-        <MainLayout />
-      </ProtectedRoute>
-    ),
+    element: <MainLayout />,
     children: [
       { index: true, element: <FeedPage /> },
       { path: 'courses', element: <CourseListPage /> },
@@ -161,8 +157,8 @@ const getMainPortalRoutes = () => [
       { path: 'discussions', element: <QuestionListPage /> },
       { path: 'discussions/:id', element: <QuestionDetailPage /> },
       { path: 'articles', element: <ArticleListPage /> },
-      { path: 'articles/create', element: <CreateArticlePage /> },
-      { path: 'articles/:id/edit', element: <CreateArticlePage /> },
+      { path: 'articles/create', element: <ProtectedRoute><CreateArticlePage /></ProtectedRoute> },
+      { path: 'articles/:id/edit', element: <ProtectedRoute><CreateArticlePage /></ProtectedRoute> },
       { path: 'articles/:id', element: <ArticleDetailPage /> },
       { path: 'series/:id', element: <SeriesDetailPage /> },
       { path: 'workflows', element: <WorkflowListPage /> },
@@ -173,19 +169,19 @@ const getMainPortalRoutes = () => [
       { path: 'course-evaluations/:id', element: <CourseEvaluationDetailPage /> },
       { path: 'evaluations', element: <CourseEvaluationListPage /> },
       { path: 'evaluations/:id', element: <CourseEvaluationDetailPage /> },
-      { path: 'profile', element: <ProfilePage /> },
+      { path: 'profile', element: <ProtectedRoute><ProfilePage /></ProtectedRoute> },
       { path: 'profile/:id', element: <ProfilePage /> },
-      { path: 'settings', element: <ProfileSettingsPage /> },
-      { path: 'messages', element: <DirectMessagesPage /> },
-      { path: 'messages/:id', element: <DirectMessagesPage /> },
-      { path: 'notifications', element: <NotificationsPage /> },
-      { path: 'tickets', element: <SupportTicketsPage /> },
-      { path: 'tickets/:id', element: <SupportTicketsPage /> },
-      { path: 'bookmarks', element: <BookmarksPage /> },
-      { path: 'moderator', element: <ModeratorToolsPage /> },
-      { path: 'broadcasts', element: <OfficialBroadcastsPage /> },
-      { path: 'news', element: <NewsManagementPage /> },
-      { path: 'alumni', element: <AlumniKarmaPage /> },
+      { path: 'settings', element: <ProtectedRoute><ProfileSettingsPage /></ProtectedRoute> },
+      { path: 'messages', element: <ProtectedRoute><DirectMessagesPage /></ProtectedRoute> },
+      { path: 'messages/:id', element: <ProtectedRoute><DirectMessagesPage /></ProtectedRoute> },
+      { path: 'notifications', element: <ProtectedRoute><NotificationsPage /></ProtectedRoute> },
+      { path: 'tickets', element: <ProtectedRoute><SupportTicketsPage /></ProtectedRoute> },
+      { path: 'tickets/:id', element: <ProtectedRoute><SupportTicketsPage /></ProtectedRoute> },
+      { path: 'bookmarks', element: <ProtectedRoute><BookmarksPage /></ProtectedRoute> },
+      { path: 'moderator', element: <ProtectedRoute><ModeratorToolsPage /></ProtectedRoute> },
+      { path: 'broadcasts', element: <ProtectedRoute><OfficialBroadcastsPage /></ProtectedRoute> },
+      { path: 'news', element: <ProtectedRoute><NewsManagementPage /></ProtectedRoute> },
+      { path: 'alumni', element: <ProtectedRoute><AlumniKarmaPage /></ProtectedRoute> },
       { path: 'reputation-rules', element: <StudentReputationRulesPage /> },
       { path: 'search', element: <SearchResultsPage /> },
       { path: 'course-ratings', element: <Navigate to="/course-evaluations" replace /> },

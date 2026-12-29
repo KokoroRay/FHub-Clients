@@ -44,7 +44,7 @@ export const ProfilePage: React.FC = () => {
   const { formatDate, formatTime, locale, t } = useLanguage();
 
   const myStudentCode = (currentUser as any)?.studentCode || currentUser?.studentId || extractStudentIdFromEmail(currentUser?.email) || '';
-  const isOwnProfile = !id || id === 'me' || String(id).toUpperCase() === String(currentUser?.id).toUpperCase() || (myStudentCode && String(id).toUpperCase() === String(myStudentCode).toUpperCase());
+  const isOwnProfile = Boolean(currentUser) && (!id || id === 'me' || String(id).toUpperCase() === String(currentUser?.id).toUpperCase() || (myStudentCode && String(id).toUpperCase() === String(myStudentCode).toUpperCase()));
 
   // ID người dùng dạng số đã được phân giải
   const [targetUserId, setTargetUserId] = useState<number>(() => {
@@ -71,7 +71,8 @@ export const ProfilePage: React.FC = () => {
         specializationId: (currentUser as any)?.specializationId as number | undefined,
         specializationCode: (currentUser as any)?.specializationCode as string | undefined,
         role: currentUser?.role || 'Student',
-        status: 'Sinh viên FPTU',
+        isExternal: Boolean(currentUser?.isExternal || String(currentUser?.academicStatus || '').toUpperCase() === 'EXTERNAL'),
+        status: currentUser?.isExternal ? 'Sinh viên ngoài hệ thống' : 'Sinh viên FPTU',
         memberSince: 'Gần đây',
         bio: 'Chưa có thông tin giới thiệu.',
         detailedBio: '',
@@ -107,6 +108,7 @@ export const ProfilePage: React.FC = () => {
       specializationId: undefined,
       specializationCode: undefined,
       role: 'Student',
+      isExternal: false,
       status: 'Sinh viên FPTU',
       memberSince: 'Gần đây',
       bio: 'Chưa có thông tin giới thiệu.',
@@ -284,13 +286,15 @@ export const ProfilePage: React.FC = () => {
         }
 
         // Dự phòng: kiểm tra profile-service có phân giải được theo MSSV hoặc ID không
-        try {
-          const prof = await profileApi.getProfile(id);
-          if (prof && (prof.userId || prof.id)) {
-            setTargetUserId(Number(prof.userId || prof.id));
-            return;
-          }
-        } catch (_) {}
+        if (id) {
+          try {
+            const prof = await profileApi.getProfile(id);
+            if (prof && (prof.userId || prof.id)) {
+              setTargetUserId(Number(prof.userId || prof.id));
+              return;
+            }
+          } catch (_) {}
+        }
 
         // Dự phòng cho các MSSV sinh tự động cũ (ví dụ CE1801215 -> userId 15)
         const legacyMatch = cleanQuery.match(/(?:CE18012|CE|SE)(\d+)$/i);
@@ -341,7 +345,7 @@ export const ProfilePage: React.FC = () => {
       try {
         const [stats, statusRes] = await Promise.allSettled([
           followApi.getFollowStats(targetUserId),
-          !isOwnProfile ? followApi.getFollowStatus(targetUserId) : Promise.resolve({ is_following: false })
+          currentUser && !isOwnProfile ? followApi.getFollowStatus(targetUserId) : Promise.resolve({ is_following: false })
         ]);
         if (isMounted) {
           const s = stats.status === 'fulfilled' ? stats.value : { user_id: targetUserId, followers_count: 0, following_count: 0, is_following: false };
@@ -428,15 +432,23 @@ export const ProfilePage: React.FC = () => {
     const fetchProfile = async () => {
       try {
         const isPrivilegedViewer = currentUser?.role === 'Admin' || currentUser?.role === 'Community Moderator';
-        const [live, identityRes] = await Promise.allSettled([
+        const [live, identityRes, roleBadgeRes] = await Promise.allSettled([
           profileApi.getProfile(targetUserId),
           (isOwnProfile || isPrivilegedViewer)
             ? apiClient.get<any>(`/api/users/${targetUserId}`).catch(() => null)
-            : Promise.resolve(null)
+            : Promise.resolve(null),
+          profileApi.getUserRoleInfo(targetUserId).catch(() => null)
         ]);
 
         const profileDataLive = live.status === 'fulfilled' ? live.value : null;
         const identityUser = identityRes.status === 'fulfilled' && identityRes.value ? (identityRes.value.data?.data || identityRes.value.data) : null;
+        const roleBadgeInfo = roleBadgeRes.status === 'fulfilled' ? roleBadgeRes.value : null;
+        const resolvedIsExternal = Boolean(
+          roleBadgeInfo?.isExternal ??
+          identityUser?.isExternal ??
+          (isOwnProfile ? currentUser?.isExternal : false)
+        );
+        const resolvedRole = roleBadgeInfo?.role || identityUser?.role || (isOwnProfile ? currentUser?.role : 'Student') || 'Student';
 
         if (isMounted && (profileDataLive || identityUser)) {
           const resolvedMajor = profileDataLive ? resolveUserMajorName(profileDataLive) : (identityUser?.major || 'Kỹ thuật phần mềm (SE)');
@@ -466,6 +478,9 @@ export const ProfilePage: React.FC = () => {
             avatarUrl: profileDataLive?.avatarUrl || identityUser?.avatarUrl || (isOwnProfile ? currentUser?.avatarUrl || '' : ''),
             coverUrl: cover,
             studentId: studentCode || (isOwnProfile ? myStudentCode : ''),
+            role: resolvedRole,
+            isExternal: resolvedIsExternal,
+            status: resolvedIsExternal ? 'Sinh viên ngoài hệ thống' : 'Sinh viên FPTU',
             major: resolvedMajor || identityUser?.major,
             campus: resolvedCampus || identityUser?.campus,
             campusId: profileDataLive?.campusId,
@@ -743,7 +758,7 @@ export const ProfilePage: React.FC = () => {
                 <Settings className="w-4 h-4" />
               </button>
             </>
-          ) : (
+          ) : currentUser ? (
             <>
               {/* Nút Theo dõi / Đang theo dõi */}
               <button
@@ -788,6 +803,14 @@ export const ProfilePage: React.FC = () => {
                 </button>
               )}
             </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => navigate('/login')}
+              className="px-4 py-2 text-xs font-bold text-white bg-[#0076D1] hover:bg-blue-700 rounded-xl shadow-xs transition-colors cursor-pointer"
+            >
+              {t('Đăng nhập để tương tác')}
+            </button>
           )}
         </div>
       </div>
@@ -860,9 +883,15 @@ export const ProfilePage: React.FC = () => {
                       Đang trực tuyến
                     </span>
                   )}
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800">
-                    {t(profileData.role) || profileData.role}
-                  </span>
+                  {profileData.isExternal ? (
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800">
+                      {t('Sinh viên ngoài hệ thống')}
+                    </span>
+                  ) : (
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800">
+                      {t(profileData.role) || profileData.role}
+                    </span>
+                  )}
                   {profileData.studentId && (
                     <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold text-blue-700 bg-blue-50 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800">
                       {profileData.studentId}

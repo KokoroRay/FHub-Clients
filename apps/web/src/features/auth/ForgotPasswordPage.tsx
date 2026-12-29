@@ -3,7 +3,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 import { Mail, ArrowLeft, ArrowRight, KeyRound } from 'lucide-react';
 import { authApi } from '../../services/api/adminApi';
-import { validateFptEmail } from '../../utils/fptEmailValidator';
+import { isValidGeneralEmail } from '../../utils/fptEmailValidator';
 
 // Trang quên mật khẩu, gửi mã OTP khôi phục tới email FPT của người dùng
 export const ForgotPasswordPage: React.FC = () => {
@@ -21,9 +21,8 @@ export const ForgotPasswordPage: React.FC = () => {
       return;
     }
 
-    const emailCheck = validateFptEmail(email.trim());
-    if (!emailCheck.isValid) {
-      setErrorMessage(emailCheck.error || t("Email không đúng định dạng của trường."));
+    if (!isValidGeneralEmail(email.trim())) {
+      setErrorMessage(t("Vui lòng nhập địa chỉ email hợp lệ."));
       return;
     }
 

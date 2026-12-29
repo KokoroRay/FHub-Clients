@@ -421,16 +421,23 @@ export const FeedPage: React.FC = () => {
       ).filter((id) => !globalAuthorProfileCache[id]);
 
       if (missingAuthorIds.length > 0) {
-        Promise.allSettled(missingAuthorIds.map((id) => profileApi.getProfile(id)))
-          .then((results) => {
-            const mappedProfiles: Record<number, { fullName: string; avatarUrl?: string }> = {};
-            results.forEach((r, idx) => {
-              if (r.status === 'fulfilled' && r.value) {
-                const val = r.value;
-                const authorId = missingAuthorIds[idx];
+        Promise.all([
+          Promise.allSettled(missingAuthorIds.map((id) => profileApi.getProfile(id))),
+          Promise.allSettled(missingAuthorIds.map((id) => profileApi.getUserRoleInfo(id))),
+        ])
+          .then(([profileResults, roleResults]) => {
+            const mappedProfiles: Record<number, { fullName: string; avatarUrl?: string; role?: string; isExternal?: boolean }> = {};
+            missingAuthorIds.forEach((authorId, idx) => {
+              const pRes = profileResults[idx];
+              const rRes = roleResults[idx];
+              const val = pRes?.status === 'fulfilled' ? pRes.value : null;
+              const roleInfo = rRes?.status === 'fulfilled' ? rRes.value : null;
+              if (val || roleInfo) {
                 const prof = {
-                  fullName: val.displayName || val.fullName || '',
-                  avatarUrl: val.avatarUrl || '',
+                  fullName: val?.displayName || val?.fullName || '',
+                  avatarUrl: val?.avatarUrl || '',
+                  role: roleInfo?.role,
+                  isExternal: Boolean(roleInfo?.isExternal),
                 };
                 globalAuthorProfileCache[authorId] = prof;
                 mappedProfiles[authorId] = prof;
@@ -541,6 +548,10 @@ export const FeedPage: React.FC = () => {
 
   // Xử lý bình chọn (Upvote/Downvote) với cập nhật optimistic và gửi thông báo cho tác giả
   const handleVote = async (item: UnifiedFeedItem, direction: 'UP' | 'DOWN') => {
+    if (!currentUser) {
+      navigate('/login');
+      return;
+    }
     const current = votes[item.id] || { count: 0, userVote: null };
     const voteValue = direction === 'UP' ? 1 : -1;
 
@@ -610,6 +621,10 @@ export const FeedPage: React.FC = () => {
 
   // Bật/tắt lưu (Bookmark) một mục trên bảng tin
   const toggleBookmark = async (item: UnifiedFeedItem) => {
+    if (!currentUser) {
+      navigate('/login');
+      return;
+    }
     const isBookmarked = bookmarkedIds.has(item.id);
     const existingBookmarkId = bookmarkMap.get(item.id);
 
@@ -869,7 +884,13 @@ export const FeedPage: React.FC = () => {
           {/* Nút mở Modal đặt câu hỏi nhanh */}
           <div className="flex items-center gap-2 self-start md:self-auto">
             <button
-              onClick={() => setIsAskModalOpen(true)}
+              onClick={() => {
+                if (!currentUser) {
+                  navigate('/login');
+                  return;
+                }
+                setIsAskModalOpen(true);
+              }}
               className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#0076D1] hover:bg-blue-700 transition-all cursor-pointer shadow-xs shrink-0"
             >
               <Plus className="w-4 h-4" />
@@ -1016,7 +1037,13 @@ export const FeedPage: React.FC = () => {
               {t('feed.emptyFeedDesc', 'Hãy là người đầu tiên đặt câu hỏi hoặc chia sẻ bài viết để xây dựng cộng đồng FPT!')}
             </p>
             <button
-              onClick={() => setIsAskModalOpen(true)}
+              onClick={() => {
+                if (!currentUser) {
+                  navigate('/login');
+                  return;
+                }
+                setIsAskModalOpen(true);
+              }}
               className="mt-3 px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-[#0076D1] hover:bg-blue-700 transition-colors shadow-2xs"
             >
               + {t('feed.askQuestionNow', 'Đặt câu hỏi ngay')}
@@ -1112,7 +1139,11 @@ export const FeedPage: React.FC = () => {
                               <span className="font-bold text-slate-800 dark:text-slate-200 group-hover:text-[#0076D1] dark:group-hover:text-blue-400 group-hover:underline transition-colors">
                                 {authorName}
                               </span>
-                              {(item.isAlumni || isUserAlumni({
+                              {((authorId === Number(currentUser?.id) && currentUser?.isExternal) || (authorProfiles[authorId] as any)?.isExternal) ? (
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 shadow-2xs">
+                                  {t('Sinh viên ngoài hệ thống')}
+                                </span>
+                              ) : (item.isAlumni || isUserAlumni({
                                 studentId: (authorProfiles[authorId] as any)?.studentId || authorName,
                                 email: (authorProfiles[authorId] as any)?.email,
                                 role: (authorProfiles[authorId] as any)?.role,

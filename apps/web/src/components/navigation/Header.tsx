@@ -132,12 +132,10 @@ export const Header: React.FC = () => {
     }
   };
 
-  // Tải danh sách các cơ sở FPT từ API (chỉ gọi khi đã có token đăng nhập)
+  // Tải danh sách các cơ sở FPT từ API (hỗ trợ cả khách vãng lai xem)
   React.useEffect(() => {
     let isMounted = true;
     const fetchCampuses = async () => {
-      const token = localStorage.getItem('fhub_token') || sessionStorage.getItem('fhub_token');
-      if (!token) return;
       try {
         const res = await campusesApi.getCampuses();
         const items = (res as any)?.items || res || [];

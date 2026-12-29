@@ -24,7 +24,7 @@ import { ThemeToggle } from '../../components/common/ThemeToggle';
 import { LanguageSwitcher } from '../../components/common/LanguageSwitcher';
 import { useAuth } from '../../context/AuthContext';
 import { authApi, campusesApi, LoginResponse } from '../../services/api/adminApi';
-import { validateFptEmail, FptEmailValidationResult, MAJOR_LETTER_MAP } from '../../utils/fptEmailValidator';
+import { validateFptEmail, isValidGeneralEmail, FptEmailValidationResult, MAJOR_LETTER_MAP } from '../../utils/fptEmailValidator';
 import { User, CampusCode } from '../../types';
 
 const VIETNAMESE_NAME_REGEX = /^[a-zA-ZÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠàáâãèéêìíòóôõùúăđĩũơƯĂẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀỀỂưăạảấầẩẫậắằẳẵặẹẻẽềềểỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪễệỉịọỏốồổỗộớờởỡợụủứừỬỮỰỲỴÝỶỸửữựỳỵỷỹ\s]{2,50}$/;
@@ -161,40 +161,47 @@ export const LandingPage: React.FC = () => {
     else if (roles.includes('Alumni')) mappedRole = 'Alumni';
 
     const parsedCampus = (result.user?.campusCode || validateFptEmail(result.user?.email || userEmail).campusCode || 'HL') as CampusCode;
+    const isExternalAccount =
+      result.user?.isExternal === true ||
+      String(result.user?.academicStatus || '').toUpperCase() === 'EXTERNAL';
 
     const userObj: User = {
       id: String(result.user?.userId || `u-${Date.now()}`),
       email: result.user?.email || userEmail,
       fullName: result.user?.fullName || userEmail.split('@')[0],
-      studentId: result.user?.studentCode || validateFptEmail(result.user?.email || userEmail).studentCode || '',
+      studentId: result.user?.studentCode || (isExternalAccount ? '' : validateFptEmail(result.user?.email || userEmail).studentCode || ''),
       role: mappedRole,
       campus: parsedCampus,
       avatarUrl: result.user?.avatarUrl || '',
       karma: 0,
       status: 'ACTIVE',
+      academicStatus: result.user?.academicStatus,
+      isExternal: isExternalAccount,
       badges: [],
     };
 
     login(userObj, result.accessToken, result.refreshToken);
 
+    const fromState = (location.state as { from?: { pathname?: string; search?: string } } | null)?.from;
+    const redirectParam = searchParams.get('redirect');
+    const returnTarget = redirectParam || (fromState?.pathname ? `${fromState.pathname}${fromState.search || ''}` : null);
+
     if (mappedRole === 'Admin') navigate('/admin-console');
     else if (mappedRole === 'Community Moderator') navigate('/admin-console/moderation');
+    else if (returnTarget && !returnTarget.startsWith('/landing') && !returnTarget.startsWith('/login') && !returnTarget.startsWith('/register')) navigate(returnTarget);
     else navigate('/');
   };
 
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!loginEmail.trim()) {
-      setLoginErrorMessage(t("Vui lòng nhập email trường hoặc mã sinh viên."));
+      setLoginErrorMessage(t("Vui lòng nhập email hoặc mã sinh viên."));
       return;
     }
 
-    if (loginEmail.trim().includes('@') && !loginEmail.trim().toLowerCase().endsWith('@fhub.com.vn')) {
-      const emailCheck = validateFptEmail(loginEmail.trim());
-      if (!emailCheck.isValid) {
-        setLoginErrorMessage(emailCheck.error || t("Email không đúng định dạng quy định của Trường Đại học FPT."));
-        return;
-      }
+    if (loginEmail.trim().includes('@') && !isValidGeneralEmail(loginEmail.trim())) {
+      setLoginErrorMessage(t("Vui lòng nhập địa chỉ email hợp lệ."));
+      return;
     }
 
     if (!loginPassword) {
@@ -225,26 +232,8 @@ export const LandingPage: React.FC = () => {
     setLoginErrorMessage(null);
 
     try {
-      const payloadBase64 = idToken.split('.')[1];
-      if (payloadBase64) {
-        const payloadJson = JSON.parse(atob(payloadBase64.replace(/-/g, '+').replace(/_/g, '/'))) as { email?: string };
-        const googleEmail = (payloadJson.email || '').trim().toLowerCase();
-        if (googleEmail) {
-          const emailCheck = validateFptEmail(googleEmail);
-          if (!emailCheck.isValid) {
-            setLoginErrorMessage(emailCheck.error || t("Email không đúng định dạng quy định của Trường Đại học FPT."));
-            setIsLoginLoading(false);
-            return;
-          }
-        }
-      }
-    } catch {
-      // Proceed gracefully
-    }
-
-    try {
       const result = await authApi.googleLogin(idToken);
-      handleLoginSuccess(result, result.user?.email || 'google.student@fpt.edu.vn');
+      handleLoginSuccess(result, result.user?.email || '');
     } catch (err) {
       const apiErr = err as ApiErrorResponse;
       setLoginErrorMessage(apiErr.response?.data?.message || apiErr.message || t("Đăng nhập Google SSO không thành công."));
@@ -282,19 +271,24 @@ export const LandingPage: React.FC = () => {
       return;
     }
 
-    const trimmedStudentId = (studentId.trim() || emailInfo?.studentCode || '').toUpperCase();
-    if (!trimmedStudentId) {
-      setRegErrorMessage(t("Vui lòng nhập Mã số sinh viên (MSSV)."));
-      return;
-    }
-    if (!FPT_STUDENT_CODE_REGEX.test(trimmedStudentId)) {
-      setRegErrorMessage(t("Mã số sinh viên (MSSV) không hợp lệ. Định dạng yêu cầu: 2 chữ cái ngành/cơ sở theo sau bởi các chữ số (ví dụ: SE180000, CE190370)."));
+    if (!isValidGeneralEmail(regEmail)) {
+      setRegErrorMessage(t("Vui lòng nhập địa chỉ email hợp lệ."));
       return;
     }
 
     const emailCheck = validateFptEmail(regEmail);
-    if (!emailCheck.isValid) {
-      setRegErrorMessage(emailCheck.error || t("Email không hợp lệ theo quy chế FPT."));
+    const trimmedStudentId = (studentId.trim() || emailCheck.studentCode || '').toUpperCase();
+    if (emailCheck.isValid) {
+      if (!trimmedStudentId) {
+        setRegErrorMessage(t("Vui lòng nhập Mã số sinh viên (MSSV)."));
+        return;
+      }
+      if (!FPT_STUDENT_CODE_REGEX.test(trimmedStudentId)) {
+        setRegErrorMessage(t("Mã số sinh viên (MSSV) không hợp lệ. Định dạng yêu cầu: 2 chữ cái ngành/cơ sở theo sau bởi các chữ số (ví dụ: SE180000, CE190370)."));
+        return;
+      }
+    } else if (trimmedStudentId && !FPT_STUDENT_CODE_REGEX.test(trimmedStudentId)) {
+      setRegErrorMessage(t("Mã số sinh viên (MSSV) không hợp lệ. Bạn có thể bỏ trống nếu không phải sinh viên FPT."));
       return;
     }
 
@@ -423,17 +417,23 @@ export const LandingPage: React.FC = () => {
       });
 
       const parsedCampus = (result.user?.campusCode || finalCampus) as CampusCode;
+      const isExternalAccount =
+        result.user?.isExternal === true ||
+        String(result.user?.academicStatus || '').toUpperCase() === 'EXTERNAL' ||
+        !validateFptEmail(regEmail.trim()).isValid;
 
       const userObj: User = {
         id: String(result.user?.userId || `u-${Date.now()}`),
         email: result.user?.email || regEmail.trim(),
         fullName: result.user?.fullName || fullName.trim(),
-        studentId: result.user?.studentCode || finalStudentCode || '',
+        studentId: result.user?.studentCode || (isExternalAccount ? '' : finalStudentCode) || '',
         role: 'Student',
         campus: parsedCampus,
         avatarUrl: result.user?.avatarUrl || '',
         karma: 0,
         status: 'ACTIVE',
+        academicStatus: result.user?.academicStatus || (isExternalAccount ? 'EXTERNAL' : 'STUDYING'),
+        isExternal: isExternalAccount,
         badges: [],
       };
 
@@ -1015,10 +1015,10 @@ export const LandingPage: React.FC = () => {
                   <div>
                     <div className="flex items-center justify-between mb-1">
                       <label className={labelBaseClass}>
-                        {t("Email sinh viên *")}
+                        {t("Email *")}
                       </label>
                       <span className="text-[10px] text-slate-400 dark:text-[#94A3B8] font-medium">
-                        {t("K18: @fpt.edu.vn • K19+: @gmail.com")}
+                        {t("Hỗ trợ cả email FPT và email ngoài hệ thống")}
                       </span>
                     </div>
                     <div className="relative">
@@ -1027,12 +1027,14 @@ export const LandingPage: React.FC = () => {
                         type="email"
                         value={regEmail}
                         onChange={(e) => handleRegEmailChange(e.target.value)}
-                        placeholder={t("TanLT.CE190370@gmail.com")}
+                        placeholder={t("email@fpt.edu.vn hoặc email@gmail.com")}
                         className={`${inputBaseClass} pl-10 pr-3 ${
                           emailInfo
                             ? emailInfo.isValid
                               ? 'border-emerald-400 focus:ring-emerald-500/20 focus:border-emerald-600'
-                              : 'border-amber-300 focus:ring-amber-500/20 focus:border-amber-600'
+                              : isValidGeneralEmail(regEmail)
+                                ? 'border-sky-400 focus:ring-sky-500/20 focus:border-sky-600'
+                                : 'border-amber-300 focus:ring-amber-500/20 focus:border-amber-600'
                             : ''
                         }`}
                         required
@@ -1051,9 +1053,13 @@ export const LandingPage: React.FC = () => {
                                 : t("Đã nhận diện: Email giáo dục FPT (@fpt.edu.vn / @fe.edu.vn)")}
                             </span>
                           </div>
+                        ) : isValidGeneralEmail(regEmail) ? (
+                          <div className="text-sky-700 dark:text-sky-300 font-medium bg-sky-50 dark:bg-sky-950/40 px-2 py-0.5 rounded-lg border border-sky-200/60 dark:border-sky-800/60">
+                            ℹ️ {t("Email ngoài hệ thống FPT: tài khoản sẽ gắn nhãn 'Sinh viên ngoài hệ thống' và có thể xác thực thẻ SV sau.")}
+                          </div>
                         ) : (
                           <div className="text-amber-700 dark:text-amber-400 font-medium bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-lg border border-amber-200/60 dark:border-amber-800/60">
-                            ⚠️ {emailInfo.error}
+                            ⚠️ {t("Vui lòng nhập địa chỉ email hợp lệ.")}
                           </div>
                         )}
                       </div>

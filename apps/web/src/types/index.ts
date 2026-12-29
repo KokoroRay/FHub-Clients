@@ -46,6 +46,8 @@ export interface User {
   linkedinUrl?: string;
   karma: number;
   status: 'ACTIVE' | 'MUTED' | 'SUSPENDED' | 'LOCKED' | 'UNVERIFIED' | 'PENDING_VERIFICATION' | 'DELETED';
+  academicStatus?: string;
+  isExternal?: boolean;
   verifiedAt?: string;
   badges: BadgeItem[];
 }
