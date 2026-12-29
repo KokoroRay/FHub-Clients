@@ -185,7 +185,7 @@ const getMainPortalRoutes = () => [
       { path: 'alumni', element: <ProtectedRoute><AlumniKarmaPage /></ProtectedRoute> },
       { path: 'reputation-rules', element: <StudentReputationRulesPage /> },
       { path: 'search', element: <SearchResultsPage /> },
-      { path: 'ai-assistant', element: <AIAssistantPage /> },
+      { path: 'ai-assistant', element: <ProtectedRoute><AIAssistantPage /></ProtectedRoute> },
       { path: 'course-ratings', element: <Navigate to="/course-evaluations" replace /> },
       { path: 'tech-blog', element: <Navigate to="/articles" replace /> },
       { path: 'my-appeals', element: <Navigate to="/profile?tab=quarantine" replace /> },

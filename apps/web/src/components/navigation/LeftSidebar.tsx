@@ -273,20 +273,6 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
               },
             },
           },
-          {
-            kind: 'leaf',
-            item: {
-              name: t('nav.aiAssistant', 'FHub AI Assistant'),
-              path: '/ai-assistant',
-              icon: Sparkles,
-              color: {
-                bg: 'bg-blue-50',
-                text: 'text-[#0076D1]',
-                darkBg: 'dark:bg-blue-950/40',
-                darkText: 'dark:text-sky-400',
-              },
-            },
-          },
         ],
       },
       {
@@ -435,6 +421,30 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           },
         ],
       },
+      ...(currentUser
+        ? [
+            {
+              id: 'ai-assistant',
+              title: t('nav.aiAssistantSection', 'TRỢ LÝ AI'),
+              entries: [
+                {
+                  kind: 'leaf' as const,
+                  item: {
+                    name: t('nav.aiAssistant', 'FHub AI Assistant'),
+                    path: '/ai-assistant',
+                    icon: Sparkles,
+                    color: {
+                      bg: 'bg-blue-50',
+                      text: 'text-[#0076D1]',
+                      darkBg: 'dark:bg-blue-950/40',
+                      darkText: 'dark:text-sky-400',
+                    },
+                  },
+                },
+              ],
+            },
+          ]
+        : []),
       {
         id: 'personal',
         title: t('nav.personal', 'CÁ NHÂN'),
@@ -524,7 +534,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
         ],
       },
     ];
-  }, [t, isSchoolRep, isAlumni, unreadNotifications, myProfilePath]);
+  }, [t, currentUser, isSchoolRep, isAlumni, unreadNotifications, myProfilePath]);
 
   // Kiểm tra đường dẫn hiện tại có khớp một mục con hay không
   const isPathMatch = useCallback(

@@ -306,7 +306,7 @@ export const AIChatWidget: React.FC = () => {
     }
   };
 
-  if (isAIPage || (isMessagesPage && !isOpen)) {
+  if (!currentUser || isAIPage || (isMessagesPage && !isOpen)) {
     return null;
   }
 
